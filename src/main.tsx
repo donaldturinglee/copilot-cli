@@ -279,6 +279,11 @@ function registerSubcommands<
       await handler(...args)
       return
     }
+    if (name === 'agents') {
+      const { agentsHandler } = await import('./cli/handlers/agents.js')
+      await agentsHandler()
+      return
+    }
     if (name === 'auth:status') {
       const cmdOptions = (args[0] as { json?: boolean; text?: boolean } | undefined) ?? {}
       const { getAccountInformation, getAuthTokenSource, isClaudeAiSubscriber } =

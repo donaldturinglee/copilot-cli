@@ -33,6 +33,13 @@ export function clearDumpedRequestsForTesting(): void {
   recentRequests.length = 0
 }
 
+/**
+ * Clears any per-agent prompt dump state on subagent exit.
+ */
+export function clearDumpState(_agentId?: string): void {
+  // Stateless ring buffer requires no per-agent teardown.
+}
+
 function computeInitFingerprint(parsedBody: Record<string, unknown>): string {
   const model = typeof parsedBody.model === 'string' ? parsedBody.model : ''
   const tools = Array.isArray(parsedBody.tools)

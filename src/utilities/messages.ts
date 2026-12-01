@@ -71,6 +71,21 @@ export const SYNTHETIC_MESSAGES: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * Returns the last `AssistantMessage` in `messages`, or `undefined` if none exists.
+ */
+export function getLastAssistantMessage(
+  messages: readonly Message[],
+): AssistantMessage | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i]
+    if (msg?.type === 'assistant') {
+      return msg
+    }
+  }
+  return undefined
+}
+
+/**
  * Thrown when an inline base64 image block exceeds the 5 MB API limit.
  */
 export class ImageSizeError extends Error {

@@ -52,7 +52,12 @@ import {
   sortLogs,
   type TranscriptMessage,
 } from '../types/logs.js'
-import type { AssistantMessage, Message, UserMessage } from '../types/message.js'
+import type {
+  AssistantMessage,
+  Message,
+  UserMessage,
+} from '../types/message.js'
+import type { QueueOperationMessage } from '../types/message_queue_types.js'
 import { registerCleanup } from './cleanup_registry.js'
 import { logForDebugging } from './debug.js'
 import { isEnvTruthy } from './env_utils.js'
@@ -962,6 +967,15 @@ export async function recordAttributionSnapshot(
   snapshot: AttributionSnapshotMessage,
 ): Promise<void> {
   await getProject().appendEntry(snapshot)
+}
+
+export async function recordQueueOperation(
+  entry: QueueOperationMessage,
+): Promise<void> {
+  const project = getProject()
+  if (project.sessionFile !== null) {
+    await project.appendEntry(entry as unknown as Entry)
+  }
 }
 
 export async function saveCustomTitle(

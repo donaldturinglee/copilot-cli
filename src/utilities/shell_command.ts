@@ -269,6 +269,7 @@ export function wrapSpawn(
     if (overrideTaskId) {
       activeTaskId = overrideTaskId
     }
+    taskOutput.spillToDisk()
     cleanupTimers()
     // Detach foreground promise immediately; child keeps streaming to disk
     resolveForeground({

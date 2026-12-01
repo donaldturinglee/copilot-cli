@@ -566,8 +566,13 @@ export type LocalAgentTaskState = BaseTaskState & {
   evictAfter?: number
 }
 
-export type OtherTaskState = Omit<BaseTaskState, 'type'> & {
+export type OtherTaskState = {
+  id: string
   type: Exclude<TaskType, 'in_process_teammate' | 'local_agent'>
+  status: TaskStatus
+  description?: string
+  abortController?: AbortController
+  [key: string]: unknown
 }
 
 export type TaskState =

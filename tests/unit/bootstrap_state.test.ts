@@ -247,6 +247,7 @@ describe('Step 1.1 runtime utilities', () => {
   })
 
   test('sdk_event_queue buffers only in non-interactive mode and drains with session_id', () => {
+    drainSdkEvents()
     setIsInteractive(true)
     enqueueSdkEvent({
       type: 'system',

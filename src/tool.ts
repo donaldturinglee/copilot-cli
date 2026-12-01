@@ -214,6 +214,7 @@ export type ToolDef<
 
   // Optional Ink/React rendering hooks (wired in Phases 5–6)
   renderToolUseMessage?(input: Partial<Input>, options: Record<string, unknown>): unknown
+  renderToolUseTag?(input: Partial<Input>): unknown
   renderToolResultMessage?(
     content: Output,
     progressMessagesForMessage: ProgressMessage<P>[],

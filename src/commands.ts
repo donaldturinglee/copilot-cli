@@ -1,3 +1,4 @@
+import { agentsCommand } from './commands/agents/index.js'
 import { CONTEXT_SECURITY_COMMANDS } from './commands/context_security_commands.js'
 import { GIT_DIAGNOSTIC_COMMANDS } from './commands/git_diagnostic_commands.js'
 import { mcpSlashCommand } from './commands/mcp/index.js'
@@ -14,6 +15,7 @@ import {
 import { reloadPluginsSlashCommand } from './commands/reload_plugins/index.js'
 import { SESSION_COMMANDS } from './commands/session_commands.js'
 import { skillsSlashCommand } from './commands/skills/index.js'
+import { tasksCommand } from './commands/tasks/index.js'
 import {
   getBundledSkillCommands,
   initBundledSkills,
@@ -44,6 +46,8 @@ const BUILTIN_COMMANDS: readonly Command[] = [
   ...MODEL_SETTINGS_COMMANDS,
   ...CONTEXT_SECURITY_COMMANDS,
   ...GIT_DIAGNOSTIC_COMMANDS,
+  tasksCommand,
+  agentsCommand,
   mcpSlashCommand,
   skillsSlashCommand,
   pluginSlashCommand,

@@ -35,12 +35,17 @@ import { useCanUseTool } from '../hooks/use_can_use_tool.js'
 import { useCancelRequest } from '../hooks/use_cancel_request.js'
 import { useCommandQueue } from '../hooks/use_command_queue.js'
 import { useFileHistorySnapshotInit } from '../hooks/use_file_history_snapshot_init.js'
+import { useInboxPoller } from '../hooks/use_inbox_poller.js'
 import { useLspPluginRecommendation } from '../hooks/use_lsp_plugin_recommendation.js'
 import { useMainLoopModel } from '../hooks/use_main_loop_model.js'
 import { useManagePlugins } from '../hooks/use_manage_plugins.js'
 import { useMergedCommands } from '../hooks/use_merged_commands.js'
 import { useMergedTools } from '../hooks/use_merged_tools.js'
+import { useScheduledTasks } from '../hooks/use_scheduled_tasks.js'
 import { useSkillsChange } from '../hooks/use_skills_change.js'
+import { useSwarmInitialization } from '../hooks/use_swarm_initialization.js'
+import { useSwarmPermissionPoller } from '../hooks/use_swarm_permission_poller.js'
+import { useTeammateViewAutoExit } from '../hooks/use_teammate_view_auto_exit.js'
 import { useTerminalSize } from '../hooks/use_terminal_size.js'
 import { Box } from '../ink/components/box.js'
 import type { ScrollBoxHandle } from '../ink/components/scroll_box.js'
@@ -249,6 +254,16 @@ export function REPL({
   const lspRecommendationOverlay = useLspPluginRecommendation(
     !skipHooks && process.env.NODE_ENV !== 'test',
   )
+  const bgFeaturesEnabled = !skipHooks && process.env.NODE_ENV !== 'test'
+  useScheduledTasks({
+    isLoading,
+    enabled: bgFeaturesEnabled,
+    dir: cwd,
+  })
+  useSwarmInitialization(bgFeaturesEnabled)
+  useInboxPoller(setAppState, { enabled: bgFeaturesEnabled })
+  useSwarmPermissionPoller(setAppState, { enabled: bgFeaturesEnabled })
+  useTeammateViewAutoExit()
 
   const scrollRef = useRef<ScrollBoxHandle | null>(null)
   const [scrollTop, setScrollTop] = useState(0)

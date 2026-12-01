@@ -5,8 +5,11 @@
 import {
   EXTERNAL_PERMISSION_MODES,
   type ExternalPermissionMode,
+  PERMISSION_MODES,
   type PermissionMode,
 } from '../../types/permissions.js'
+
+export { PERMISSION_MODES, type PermissionMode }
 
 const EXTERNAL_MODE_SET = new Set<string>(EXTERNAL_PERMISSION_MODES)
 

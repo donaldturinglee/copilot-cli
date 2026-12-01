@@ -119,6 +119,10 @@ export function drainSdkEvents(): Array<
   }))
 }
 
+export function clearSdkEventsForTesting(): void {
+  queue.length = 0
+}
+
 export function emitTaskTerminatedSdk(
   taskId: string,
   status: 'completed' | 'failed' | 'stopped',
