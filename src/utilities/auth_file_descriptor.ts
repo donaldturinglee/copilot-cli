@@ -23,12 +23,15 @@ export const CCR_SESSION_INGRESS_TOKEN_PATH = join(
   '.session_ingress_token',
 )
 
-function maybePersistTokenForSubprocesses(
+export function maybePersistTokenForSubprocesses(
   filePath: string,
   token: string,
   tokenName: string,
 ): void {
-  if (!isEnvTruthy(process.env.COPILOT_CLI_REMOTE)) {
+  if (
+    !isEnvTruthy(process.env.COPILOT_CLI_REMOTE) &&
+    !isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+  ) {
     return
   }
   try {
@@ -41,7 +44,7 @@ function maybePersistTokenForSubprocesses(
   }
 }
 
-function readTokenFromWellKnownFile(
+export function readTokenFromWellKnownFile(
   filePath: string,
   tokenName: string,
 ): string | null {

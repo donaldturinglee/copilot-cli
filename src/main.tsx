@@ -313,10 +313,69 @@ function registerSubcommands<
       }
       return
     }
+    if (name === 'auth:login') {
+      const cmdOptions =
+        (args[0] as {
+          email?: string
+          sso?: boolean
+          console?: boolean
+          claudeai?: boolean
+        } | undefined) ?? {}
+      const { authLogin } = await import('./cli/handlers/auth.js')
+      await authLogin(cmdOptions)
+      return
+    }
     if (name === 'auth:logout') {
       const { logout } = await import('./utilities/auth.js')
       await logout()
       process.stdout.write('Successfully logged out.\n')
+      return
+    }
+    if (name === 'auto-mode:defaults') {
+      const { autoModeDefaultsHandler } = await import('./cli/handlers/auto_mode.js')
+      autoModeDefaultsHandler()
+      return
+    }
+    if (name === 'auto-mode:config') {
+      const { autoModeConfigHandler } = await import('./cli/handlers/auto_mode.js')
+      autoModeConfigHandler()
+      return
+    }
+    if (name === 'auto-mode:critique') {
+      const opts = (args[0] as { model?: string } | undefined) ?? {}
+      const { autoModeCritiqueHandler } = await import('./cli/handlers/auto_mode.js')
+      await autoModeCritiqueHandler(opts)
+      return
+    }
+    if (name === 'doctor') {
+      const { doctorHandler } = await import('./cli/handlers/util.js')
+      await doctorHandler()
+      return
+    }
+    if (name === 'setup-token') {
+      const { setupTokenHandler } = await import('./cli/handlers/util.js')
+      await setupTokenHandler()
+      return
+    }
+    if (name === 'remote-control') {
+      const opts =
+        (args[0] as {
+          name?: string
+          verbose?: boolean
+          sandbox?: boolean
+          maxSessions?: number
+          spawn?: 'single-session' | 'worktree' | 'same-dir'
+          sessionId?: string
+        } | undefined) ?? {}
+      const { bridgeMain } = await import('./bridge/bridge_main.js')
+      await bridgeMain({
+        name: opts.name,
+        verbose: opts.verbose,
+        sandbox: opts.sandbox,
+        maxSessions: opts.maxSessions,
+        spawnMode: opts.spawn,
+        sessionId: opts.sessionId,
+      })
       return
     }
     if (name.startsWith('mcp:')) {
@@ -592,6 +651,35 @@ function registerSubcommands<
     .command('setup-token')
     .description('Set up a long-lived authentication token')
     .action(dispatchSubcommand('setup-token'))
+
+  const autoModeCommand = program
+    .command('auto-mode')
+    .description('Inspect and critique auto permission mode rules')
+  autoModeCommand
+    .command('defaults')
+    .description('Print default auto mode rules')
+    .action(dispatchSubcommand('auto-mode:defaults'))
+  autoModeCommand
+    .command('config')
+    .description('Print effective auto mode rules')
+    .action(dispatchSubcommand('auto-mode:config'))
+  autoModeCommand
+    .command('critique')
+    .description('Critique custom auto mode rules')
+    .option('--model <model>', 'Model to run rule critique')
+    .action(dispatchSubcommand('auto-mode:critique'))
+
+  program
+    .command('remote-control')
+    .alias('bridge')
+    .description('Start a Remote Control Bridge session')
+    .option('-n, --name <name>', 'Initial session name')
+    .option('--verbose', 'Enable verbose bridge output')
+    .option('--sandbox', 'Enable sandboxed child sessions')
+    .option('--max-sessions <count>', 'Maximum concurrent sessions', parsePositiveInteger)
+    .option('--spawn <mode>', 'Spawn mode (single-session, worktree, same-dir)')
+    .option('--session-id <id>', 'Reconnect to an existing bridge session ID')
+    .action(dispatchSubcommand('remote-control'))
 
   program
     .command('update')

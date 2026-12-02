@@ -31,3 +31,13 @@ export function isSessionActivityTrackingActive(): boolean {
 export function sendSessionActivitySignal(): void {
   activitySignalHandler?.()
 }
+
+export function registerSessionActivityCallback(
+  handler: ActivitySignalHandler,
+): void {
+  setSessionActivitySignalHandler(handler)
+}
+
+export function unregisterSessionActivityCallback(): void {
+  setSessionActivitySignalHandler(null)
+}

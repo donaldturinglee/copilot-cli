@@ -159,7 +159,7 @@ function toWireModelUsage(): Record<string, SdkModelUsageWire> {
 export class QueryEngine {
   private readonly config: QueryEngineConfig
   private mutableMessages: Message[]
-  private readonly abortController: AbortController
+  private abortController: AbortController
   private readonly permissionDenials: SdkPermissionDenial[] = []
   private totalUsage: NonNullableUsage = { ...EMPTY_USAGE }
   private readFileState: FileStateCache
@@ -180,6 +180,35 @@ export class QueryEngine {
    */
   interrupt(): void {
     this.abortController.abort()
+  }
+
+  /**
+   * Updates extended thinking configuration at runtime (`set_max_thinking_tokens`).
+   */
+  setThinkingConfig(thinkingConfig: ThinkingConfig | undefined): void {
+    this.config.thinkingConfig = thinkingConfig
+  }
+
+  /**
+   * Updates custom/appended system prompts at runtime (`initialize`).
+   */
+  setSystemPrompts(
+    customSystemPrompt?: string,
+    appendSystemPrompt?: string,
+  ): void {
+    if (customSystemPrompt !== undefined) {
+      this.config.customSystemPrompt = customSystemPrompt
+    }
+    if (appendSystemPrompt !== undefined) {
+      this.config.appendSystemPrompt = appendSystemPrompt
+    }
+  }
+
+  /**
+   * Updates structured output JSON schema at runtime (`initialize`).
+   */
+  setJsonSchema(jsonSchema: Record<string, unknown> | undefined): void {
+    this.config.jsonSchema = jsonSchema
   }
 
   /**
@@ -251,6 +280,9 @@ export class QueryEngine {
   ): AsyncGenerator<SdkMessage, void> {
     ensurePhase4HooksBootstrapped()
     headlessProfilerStartTurn()
+    if (this.abortController.signal.aborted) {
+      this.abortController = createAbortController()
+    }
     setCwdState(this.config.cwd)
     if (this.config.additionalDirectories?.length) {
       setAdditionalDirectoriesForClaudeMd(this.config.additionalDirectories)

@@ -50,6 +50,8 @@ export function logForDiagnosticsNoPii(
   }
 }
 
+export const logForDiagnosticsNoPII = logForDiagnosticsNoPii
+
 /**
  * Wraps an async function with start/complete/failure diagnostic timing logs.
  */

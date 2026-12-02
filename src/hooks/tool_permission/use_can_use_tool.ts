@@ -103,3 +103,5 @@ export function createCanUseTool(options?: {
     return decision
   }
 }
+
+export type { CanUseToolFn }

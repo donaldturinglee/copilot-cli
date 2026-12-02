@@ -10,12 +10,14 @@ import { DreamTask } from './tasks/dream_task/dream_task.js'
 import { InProcessTeammateTask } from './tasks/in_process_teammate_task/in_process_teammate_task.js'
 import { LocalAgentTask } from './tasks/local_agent_task/local_agent_task.js'
 import { LocalShellTask } from './tasks/local_shell_task/local_shell_task.js'
+import { RemoteAgentTask } from './tasks/remote_agent_task/remote_agent_task.js'
 
 const taskHandlers = new Map<TaskType, Task>([
   [LocalShellTask.type, LocalShellTask],
   [LocalAgentTask.type, LocalAgentTask],
   [InProcessTeammateTask.type, InProcessTeammateTask],
   [DreamTask.type, DreamTask],
+  [RemoteAgentTask.type, RemoteAgentTask],
 ])
 
 /**

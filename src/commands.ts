@@ -1,7 +1,11 @@
 import { agentsCommand } from './commands/agents/index.js'
+import { bridgeCommand } from './commands/bridge/index.js'
+import { bridgeKickCommand } from './commands/bridge_kick.js'
 import { CONTEXT_SECURITY_COMMANDS } from './commands/context_security_commands.js'
+import { desktopCommand } from './commands/desktop/index.js'
 import { GIT_DIAGNOSTIC_COMMANDS } from './commands/git_diagnostic_commands.js'
 import { mcpSlashCommand } from './commands/mcp/index.js'
+import { mobileCommand } from './commands/mobile/index.js'
 import { MODEL_SETTINGS_COMMANDS } from './commands/model_settings_commands.js'
 import { pluginSlashCommand } from './commands/plugin/index.js'
 import {
@@ -13,9 +17,14 @@ import {
   REMOTE_SAFE_COMMANDS,
 } from './commands/registry.js'
 import { reloadPluginsSlashCommand } from './commands/reload_plugins/index.js'
+import { remoteEnvCommand } from './commands/remote_env/index.js'
+import { remoteSetupCommand } from './commands/remote_setup/index.js'
+import { reviewCommand } from './commands/review/index.js'
+import { sessionCommand } from './commands/session/index.js'
 import { SESSION_COMMANDS } from './commands/session_commands.js'
 import { skillsSlashCommand } from './commands/skills/index.js'
 import { tasksCommand } from './commands/tasks/index.js'
+import { ultraplanCommand } from './commands/ultraplan.js'
 import {
   getBundledSkillCommands,
   initBundledSkills,
@@ -52,6 +61,15 @@ const BUILTIN_COMMANDS: readonly Command[] = [
   skillsSlashCommand,
   pluginSlashCommand,
   reloadPluginsSlashCommand,
+  bridgeCommand,
+  bridgeKickCommand,
+  sessionCommand,
+  remoteEnvCommand,
+  remoteSetupCommand,
+  desktopCommand,
+  mobileCommand,
+  reviewCommand,
+  ultraplanCommand,
 ]
 
 let dynamicCommands: Command[] = []

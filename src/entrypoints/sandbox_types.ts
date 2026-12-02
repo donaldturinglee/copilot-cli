@@ -57,3 +57,11 @@ export interface SandboxViolationStoreLike {
   getViolationsForCommand(command: string): SandboxViolationEvent[]
   clear(): void
 }
+
+export type SandboxNetworkConfig = SandboxNetworkRuntimeConfig
+export type SandboxFilesystemConfig = SandboxFilesystemRuntimeConfig
+export type SandboxIgnoreViolations = Record<string, string[]>
+export type SandboxSettings = Partial<SandboxRuntimeConfig> & {
+  enabled?: boolean
+  autoAllowBashIfSandboxed?: boolean
+}

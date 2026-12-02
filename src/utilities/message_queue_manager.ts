@@ -244,6 +244,29 @@ export function dequeueAll(): QueuedCommand[] {
 }
 
 /**
+ * Removes and returns all queued commands matching `predicate` in queue order.
+ */
+export function dequeueAllMatching(
+  predicate: (cmd: QueuedCommand) => boolean,
+): QueuedCommand[] {
+  const removed: QueuedCommand[] = []
+  for (let i = commandQueue.length - 1; i >= 0; i--) {
+    const cmd = commandQueue[i]!
+    if (predicate(cmd)) {
+      removed.unshift(cmd)
+      commandQueue.splice(i, 1)
+    }
+  }
+  if (removed.length > 0) {
+    notifyCommandQueueSubscribers()
+    for (let i = 0; i < removed.length; i++) {
+      logQueueOp('dequeue')
+    }
+  }
+  return removed
+}
+
+/**
  * Peeks at the highest-priority command matching optional `filter` without removing it.
  */
 export function peek(

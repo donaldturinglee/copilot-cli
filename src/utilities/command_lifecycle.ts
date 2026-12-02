@@ -6,6 +6,28 @@
 import { executeCwdChangedHooks, executeFileChangedHooks } from './hooks.js'
 import { updateFileChangedWatchPaths } from './hooks/file_changed_watcher.js'
 
+export type CommandLifecycleState = 'started' | 'completed'
+
+type CommandLifecycleListener = (
+  uuid: string,
+  state: CommandLifecycleState,
+) => void
+
+let lifecycleListener: CommandLifecycleListener | null = null
+
+export function setCommandLifecycleListener(
+  listener: CommandLifecycleListener | null,
+): void {
+  lifecycleListener = listener
+}
+
+export function notifyCommandLifecycle(
+  uuid: string,
+  state: CommandLifecycleState,
+): void {
+  lifecycleListener?.(uuid, state)
+}
+
 export async function notifyCwdChanged(
   oldCwd: string,
   newCwd: string,
