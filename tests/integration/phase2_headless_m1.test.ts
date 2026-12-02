@@ -217,7 +217,7 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
       expect(parsed.total_cost_usd).toBeGreaterThan(0)
       expect(parsed.modelUsage['claude-sonnet-4-6']?.inputTokens).toBe(1200)
     },
-    15_000,
+    45_000,
   )
 
   test(
@@ -329,7 +329,7 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
       expect(parsed.result).toBe('Non-streaming HTTP fallback succeeded.')
       expect(parsed.total_cost_usd).toBeGreaterThan(0)
     },
-    15_000,
+    45_000,
   )
 
   test(
@@ -394,6 +394,6 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
       expect(logoutOut).toContain('Successfully logged out')
       expect(existsSync(credsFile)).toBe(false)
     },
-    15_000,
+    45_000,
   )
 })

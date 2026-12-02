@@ -305,7 +305,16 @@ describe('Phase 8.4: LSP JSON-RPC client, all 9 LSPTool operations, crash recove
   afterEach(async () => {
     await shutdownLspServerManager()
     resetAllLspDiagnosticState()
-    rmSync(tempRoot, { recursive: true, force: true })
+    try {
+      rmSync(tempRoot, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      })
+    } catch {
+      // Ignore transient Windows EBUSY handle release delay on temp dir
+    }
   })
 
   test('lazily starts server on first file operation, executes all 9 LSPTool operations (with -32801 retry), and recovers from crashes', async () => {

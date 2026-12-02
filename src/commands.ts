@@ -1,9 +1,11 @@
 import { agentsCommand } from './commands/agents/index.js'
 import { bridgeCommand } from './commands/bridge/index.js'
 import { bridgeKickCommand } from './commands/bridge_kick.js'
+import { chromeCommand } from './commands/chrome/index.js'
 import { CONTEXT_SECURITY_COMMANDS } from './commands/context_security_commands.js'
 import { desktopCommand } from './commands/desktop/index.js'
 import { GIT_DIAGNOSTIC_COMMANDS } from './commands/git_diagnostic_commands.js'
+import { ideCommand } from './commands/ide/index.js'
 import { installCommand } from './commands/install.js'
 import { installGithubAppCommand } from './commands/install_github_app/index.js'
 import { installSlackAppCommand } from './commands/install_slack_app/index.js'
@@ -30,6 +32,7 @@ import { skillsSlashCommand } from './commands/skills/index.js'
 import { tasksCommand } from './commands/tasks/index.js'
 import { ultraplanCommand } from './commands/ultraplan.js'
 import { upgradeCommand } from './commands/upgrade/index.js'
+import { voiceCommand } from './commands/voice/index.js'
 import {
   getBundledSkillCommands,
   initBundledSkills,
@@ -80,6 +83,9 @@ const BUILTIN_COMMANDS: readonly Command[] = [
   installSlackAppCommand,
   upgradeCommand,
   passesCommand,
+  chromeCommand,
+  ideCommand,
+  voiceCommand,
 ]
 
 let dynamicCommands: Command[] = []
