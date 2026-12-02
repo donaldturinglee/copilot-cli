@@ -85,10 +85,19 @@ export async function fireRawRead(): Promise<RawReadResult> {
 }
 
 let rawReadPromise: Promise<RawReadResult> | null = null
+let rawReadOverrideForTesting: (() => Promise<RawReadResult>) | null = null
+
+export function setMdmRawReadOverrideForTesting(
+  override: (() => Promise<RawReadResult>) | null,
+): void {
+  rawReadOverrideForTesting = override
+  rawReadPromise = null
+}
 
 export function startMdmRawRead(): void {
   if (!rawReadPromise) {
-    rawReadPromise = fireRawRead().catch(() => ({
+    const reader = rawReadOverrideForTesting ?? fireRawRead
+    rawReadPromise = reader().catch(() => ({
       plistStdouts: null,
       hklmStdout: null,
       hkcuStdout: null,

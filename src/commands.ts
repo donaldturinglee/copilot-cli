@@ -4,9 +4,13 @@ import { bridgeKickCommand } from './commands/bridge_kick.js'
 import { CONTEXT_SECURITY_COMMANDS } from './commands/context_security_commands.js'
 import { desktopCommand } from './commands/desktop/index.js'
 import { GIT_DIAGNOSTIC_COMMANDS } from './commands/git_diagnostic_commands.js'
+import { installCommand } from './commands/install.js'
+import { installGithubAppCommand } from './commands/install_github_app/index.js'
+import { installSlackAppCommand } from './commands/install_slack_app/index.js'
 import { mcpSlashCommand } from './commands/mcp/index.js'
 import { mobileCommand } from './commands/mobile/index.js'
 import { MODEL_SETTINGS_COMMANDS } from './commands/model_settings_commands.js'
+import { passesCommand } from './commands/passes/index.js'
 import { pluginSlashCommand } from './commands/plugin/index.js'
 import {
   BRIDGE_SAFE_COMMANDS,
@@ -25,6 +29,7 @@ import { SESSION_COMMANDS } from './commands/session_commands.js'
 import { skillsSlashCommand } from './commands/skills/index.js'
 import { tasksCommand } from './commands/tasks/index.js'
 import { ultraplanCommand } from './commands/ultraplan.js'
+import { upgradeCommand } from './commands/upgrade/index.js'
 import {
   getBundledSkillCommands,
   initBundledSkills,
@@ -70,6 +75,11 @@ const BUILTIN_COMMANDS: readonly Command[] = [
   mobileCommand,
   reviewCommand,
   ultraplanCommand,
+  installCommand,
+  installGithubAppCommand,
+  installSlackAppCommand,
+  upgradeCommand,
+  passesCommand,
 ]
 
 let dynamicCommands: Command[] = []

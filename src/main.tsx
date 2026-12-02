@@ -357,6 +357,18 @@ function registerSubcommands<
       await setupTokenHandler()
       return
     }
+    if (name === 'install') {
+      const target = typeof args[0] === 'string' ? args[0] : undefined
+      const opts = (args[1] as { force?: boolean } | undefined) ?? {}
+      const { updateHandler } = await import('./cli/update.js')
+      await updateHandler({ target, force: opts.force })
+      return
+    }
+    if (name === 'update') {
+      const { updateHandler } = await import('./cli/update.js')
+      await updateHandler()
+      return
+    }
     if (name === 'remote-control') {
       const opts =
         (args[0] as {
