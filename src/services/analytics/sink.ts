@@ -1,5 +1,4 @@
 import { trackDatadogEvent } from './datadog.js'
-import { logEventTo1P, shouldSampleEvent } from './first_party_event_logger.js'
 import { getFeatureValueCachedMayBeStale } from './growthbook.js'
 import { attachAnalyticsSink, stripProtoFields } from './index.js'
 import { isSinkKilled } from './sink_killswitch.js'
@@ -9,6 +8,25 @@ type LogEventMetadata = { [key: string]: boolean | number | undefined }
 const DATADOG_GATE_NAME = 'tengu_log_datadog_events'
 
 let isDatadogGateEnabled: boolean | undefined = undefined
+const sampleRates = new Map<string, number>()
+
+export function setEventSampleRate(eventName: string, rate: number): void {
+  sampleRates.set(eventName, Math.max(0, Math.min(1, rate)))
+}
+
+export function clearEventSampleRatesForTesting(): void {
+  sampleRates.clear()
+}
+
+export function shouldSampleEvent(
+  eventName: string,
+  rng: () => number = Math.random,
+): number | null {
+  const rate = sampleRates.get(eventName)
+  if (rate === undefined || rate >= 1) return null
+  if (rate <= 0) return 0
+  return rng() < rate ? rate : 0
+}
 
 function shouldTrackDatadog(): boolean {
   if (isSinkKilled('datadog')) {
@@ -34,8 +52,6 @@ function logEventImpl(eventName: string, metadata: LogEventMetadata): void {
   if (shouldTrackDatadog()) {
     void trackDatadogEvent(eventName, stripProtoFields(metadataWithSampleRate))
   }
-
-  logEventTo1P(eventName, metadataWithSampleRate)
 }
 
 function logEventAsyncImpl(
@@ -60,4 +76,5 @@ export function initializeAnalyticsSink(): void {
 
 export function _resetAnalyticsSinkGateForTesting(): void {
   isDatadogGateEnabled = undefined
+  sampleRates.clear()
 }

@@ -60,7 +60,6 @@ export function parseExporterTypes(value: string | undefined): string[] {
 
 export function isOpenTelemetryEnabled(): boolean {
   if (isSinkKilled('otel')) return false
-  if (isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_TELEMETRY)) return true
   if (isEnvTruthy(process.env.COPILOT_CLI_ENABLE_TELEMETRY)) return true
   if (otlpEndpointOverride) return true
   return Boolean(process.env.OTEL_EXPORTER_OTLP_ENDPOINT)

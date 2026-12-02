@@ -252,10 +252,6 @@ export type GlobalConfig = {
     string,
     ReferralEligibilityResponse & { timestamp: number }
   >
-  groveConfigCache?: Record<
-    string,
-    { grove_enabled: boolean; timestamp: number }
-  >
   passesUpsellSeenCount?: number
   hasVisitedPasses?: boolean
   passesLastSeenRemaining?: number

@@ -1,7 +1,7 @@
 import { isEnvTruthy } from '../../utilities/env_utils.js'
 import { isEssentialTrafficOnly } from '../../utilities/privacy_level.js'
 
-export type AnalyticsSinkName = 'firstParty' | 'datadog' | 'otel'
+export type AnalyticsSinkName = 'datadog' | 'otel'
 
 const killedSinks = new Set<AnalyticsSinkName>()
 
@@ -10,9 +10,6 @@ export function isSinkKilled(name: AnalyticsSinkName): boolean {
   if (isEssentialTrafficOnly()) return true
   if (isEnvTruthy(process.env.DISABLE_TELEMETRY)) return true
   if (name === 'datadog' && isEnvTruthy(process.env.COPILOT_CLI_DISABLE_DATADOG)) {
-    return true
-  }
-  if (name === 'firstParty' && isEnvTruthy(process.env.COPILOT_CLI_DISABLE_1P_EVENTS)) {
     return true
   }
   return false

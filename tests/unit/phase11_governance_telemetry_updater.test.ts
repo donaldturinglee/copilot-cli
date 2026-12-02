@@ -15,11 +15,6 @@ import {
   setDatadogExporterForTesting,
 } from '../../src/services/analytics/datadog.js'
 import {
-  _reset1PEventLoggerForTesting,
-  flush1PEvents,
-  set1PEventExporterForTesting,
-} from '../../src/services/analytics/first_party_event_logger.js'
-import {
   getFeatureValueCachedMayBeStale,
   refreshGrowthBookFeatures,
   resetGrowthBook,
@@ -95,7 +90,6 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
     _resetRemoteManagedSettingsCacheForTesting()
     _resetPolicyLimitsForTesting()
     _resetDownloadPromiseForTesting()
-    _reset1PEventLoggerForTesting()
     _resetDatadogForTesting()
     _resetAnalyticsSinkGateForTesting()
     resetKilledSinksForTesting()
@@ -338,16 +332,12 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
       else process.env.CLAUDE_CONFIG_DIR = prevConfigDir
     })
 
-    const received1P: unknown[] = []
     const receivedDd: unknown[] = []
-    set1PEventExporterForTesting(batch => {
-      received1P.push(...batch)
-    })
     setDatadogExporterForTesting(batch => {
       receivedDd.push(...batch)
     })
 
-    // Queue event BEFORE sink attaches -> drained on attachAnalyticsSink
+    // Queue event BEFORE sink attaches -> drained on attachAnalyticsSink (with no Anthropic 1P telemetry upload)
     logEvent('tengu_early_queued', {
       ok: true,
       _PROTO_secret_num: 42,
@@ -355,12 +345,7 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
     initializeAnalyticsGates(true)
     initializeAnalyticsSink()
     await new Promise(r => setTimeout(r, 20))
-    await flush1PEvents()
 
-    expect(received1P).toHaveLength(1)
-    expect((received1P[0] as { proto_fields?: unknown }).proto_fields).toEqual({
-      secret_num: 42,
-    })
     expect(receivedDd).toHaveLength(1)
     expect(
       (receivedDd[0] as { attributes: Record<string, unknown> }).attributes,
