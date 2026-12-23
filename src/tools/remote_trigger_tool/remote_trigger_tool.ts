@@ -26,6 +26,10 @@ import { isEnvTruthy } from '../../utilities/env_utils.js'
 import { errorMessage, isAbortError } from '../../utilities/errors.js'
 import { getAuthHeaders } from '../../utilities/http.js'
 import { lazySchema } from '../../utilities/lazy_schema.js'
+import {
+  formatUnsupportedCapabilityError,
+  supportsFirstPartyAnthropicCloud,
+} from '../../utilities/provider_capabilities.js'
 import { jsonStringify } from '../../utilities/slow_operations.js'
 import {
   REMOTE_TRIGGER_ANTHROPIC_VERSION,
@@ -218,6 +222,12 @@ export function validateRemoteTriggerInput(
 async function resolveBearerToken(
   overrides?: RemoteTriggerOverrides | null,
 ): Promise<string> {
+  if (!overrides && !supportsFirstPartyAnthropicCloud()) {
+    throw new Error(
+      formatUnsupportedCapabilityError('RemoteTrigger cloud triggers'),
+    )
+  }
+
   if (overrides?.getAccessToken) {
     const token = await overrides.getAccessToken()
     if (token && token.trim().length > 0) {

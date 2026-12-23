@@ -12,7 +12,7 @@ import type {
 import type { DeepImmutable } from '../../types/utils.js'
 import { isFeatureEnabled } from '../feature_flags.js'
 import { sideQuery } from '../side_query.js'
-import { getDefaultHaikuModel } from '../model/model.js'
+import { getSmallFastModel } from '../model/model.js'
 import { extractClassifierXmlTag } from './classifier_shared.js'
 
 export type { ClassifierBehavior, ClassifierResult }
@@ -103,7 +103,7 @@ export async function classifyBashCommand(params: {
       .map((d, i) => `${i + 1}. ${d}`)
       .join('\n')
     const response = await sideQuery({
-      model: getDefaultHaikuModel(),
+      model: getSmallFastModel(),
       system:
         'Determine whether the shell command matches any of the listed natural-language rule descriptions. Reply with XML: <matches>yes|no</matches><matched>exact description or empty</matched><confidence>high|medium|low</confidence><reason>concise explanation</reason>',
       messages: [

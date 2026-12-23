@@ -25,7 +25,7 @@ import type {
 } from '../../types/permissions.js'
 import { getCwd } from '../cwd.js'
 import { logForDebugging } from '../debug.js'
-import { getDefaultHaikuModel, getDefaultSonnetModel } from '../model/model.js'
+import { resolveProviderTierModel } from '../model/model.js'
 import { getAutoModeConfig } from '../settings/settings.js'
 import { sideQuery } from '../side_query.js'
 import {
@@ -285,8 +285,8 @@ export async function classifyYoloAction(
     '</proposed_action>',
   ].join('\n')
 
-  const stage1Model = getDefaultHaikuModel()
-  const stage2Model = getDefaultSonnetModel()
+  const stage1Model = resolveProviderTierModel('fast')
+  const stage2Model = resolveProviderTierModel('balanced')
   const transport = testTransport ?? runStageViaApi
 
   const promptLengths = {

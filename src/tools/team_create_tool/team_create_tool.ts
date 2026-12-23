@@ -15,8 +15,8 @@ import { isAgentSwarmsEnabled } from '../../utilities/agent_swarms_enabled.js'
 import { getCwd } from '../../utilities/cwd.js'
 import { lazySchema } from '../../utilities/lazy_schema.js'
 import {
-  getDefaultSonnetModel,
   getRuntimeMainLoopModel,
+  resolveProviderTierModel,
 } from '../../utilities/model/model.js'
 import { formatAgentId } from '../../utilities/peer_address.js'
 import { jsonStringify } from '../../utilities/slow_operations.js'
@@ -165,7 +165,7 @@ export const TeamCreateTool = buildTool<TeamCreateInput, TeamCreateOutput>({
         context.options?.mainLoopModel ??
         getRuntimeMainLoopModel({
           permissionMode: context.permissionMode ?? 'default',
-          mainLoopModel: getDefaultSonnetModel(),
+          mainLoopModel: resolveProviderTierModel('balanced'),
         })
     } catch {
       model = context.options?.mainLoopModel

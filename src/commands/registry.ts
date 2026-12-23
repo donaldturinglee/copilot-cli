@@ -37,6 +37,10 @@ export const REMOTE_SAFE_COMMANDS = new Set<string>([
   'tag',
   'branch',
   'rewind',
+  'advisor',
+  'insights',
+  'language',
+  'provider',
 ])
 
 /**
@@ -59,6 +63,8 @@ export const BRIDGE_SAFE_COMMANDS = new Set<string>([
   'rename',
   'tag',
   'review',
+  'advisor',
+  'insights',
 ])
 
 export function isRemoteSafeCommand(name: string): boolean {

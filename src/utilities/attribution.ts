@@ -14,6 +14,11 @@ import { sanitizeModelName } from './commit_attribution.js'
 import { parseJsonl } from './json.js'
 import { isCompactBoundaryMessage } from './messages.js'
 import { getMainLoopModel, getMarketingNameForModel } from './model/model.js'
+import {
+  type ApiProvider,
+  isAnthropicProvider,
+  resolveProviderForModel,
+} from './model/providers.js'
 import { getTranscriptPath } from './session_storage.js'
 import { readTranscriptForLoad } from './session_storage_portable.js'
 import { getInitialSettings } from './settings/settings.js'
@@ -22,6 +27,28 @@ import { isUndercover } from './undercover.js'
 export interface AttributionTexts {
   commit: string
   pr: string
+}
+
+/**
+ * Resolves the `Co-Authored-By` trailer email address for `provider`.
+ */
+export function getAttributionEmailForProvider(provider: ApiProvider): string {
+  if (isAnthropicProvider(provider)) {
+    return 'noreply@anthropic.com'
+  }
+  switch (provider) {
+    case 'openai':
+      return 'noreply@openai.com'
+    case 'gemini':
+      return 'noreply@google.com'
+    case 'openrouter':
+    case 'ollama':
+    case 'lmstudio':
+    case 'vllm':
+    case 'local':
+    default:
+      return 'noreply@copilot-cli.local'
+  }
 }
 
 /**
@@ -36,12 +63,17 @@ export function getAttributionTexts(model?: string): AttributionTexts {
 
   const settings = getInitialSettings()
   const resolvedModel = model ?? getMainLoopModel()
-  const modelName = getMarketingNameForModel(resolvedModel) || 'Claude Opus 4.6'
+  const { provider } = resolveProviderForModel(resolvedModel)
+  const anthropicFamily = isAnthropicProvider(provider)
+  const modelName = anthropicFamily
+    ? getMarketingNameForModel(resolvedModel) || 'Claude Opus 4.6'
+    : getMarketingNameForModel(resolvedModel) || resolvedModel || 'Copilot CLI'
+  const email = getAttributionEmailForProvider(provider)
 
   const defaultCommit =
     settings.includeCoAuthoredBy === false
       ? ''
-      : `Co-Authored-By: ${modelName} <noreply@anthropic.com>`
+      : `Co-Authored-By: ${modelName} <${email}>`
   const defaultPr = getIsRemoteMode()
     ? `Generated with [Copilot CLI](${PRODUCT_URL})`
     : `Generated with [Copilot CLI](${PRODUCT_URL})`

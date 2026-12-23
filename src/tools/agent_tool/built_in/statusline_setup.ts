@@ -36,7 +36,7 @@ When asked to convert the user's shell PS1 configuration, follow these steps:
 6. If no PS1 is found and user did not provide other instructions, ask for further instructions.
 
 How to use the statusLine command:
-1. The statusLine command receives JSON input via stdin containing session_id, transcript_path, cwd, model, workspace, version, output_style, context_window, rate_limits, vim, agent, and worktree metadata.
+1. The statusLine command receives multi-vendor model & cost JSON metadata on stdin alongside session_id, transcript_path, cwd, model (active provider/model ID and display name across OpenAI, Gemini, Anthropic, OpenRouter, or Ollama/local), cost, workspace, version, output_style, context_window, rate_limits, vim, agent, and worktree metadata.
 2. For longer commands, save a script in ~/.copilot/statusline-command.sh and reference it in ~/.copilot/settings.json under "statusLine": { "type": "command", "command": "..." }.
 3. If ~/.copilot/settings.json is a symlink, update the target file instead.
 

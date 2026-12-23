@@ -1,4 +1,8 @@
 import React from 'react'
+import {
+  LanguagePicker,
+  persistPreferredLanguage,
+} from '../components/language_picker.js'
 import { ModelPicker } from '../components/model_picker.js'
 import { OutputStylePicker } from '../components/output_style_picker.js'
 import { ConfigDialog } from '../components/settings/config_dialog.js'
@@ -207,5 +211,36 @@ export const MODEL_SETTINGS_COMMANDS: Command[] = [
       type: 'text',
       value: 'Telemetry & privacy preferences are controlled via ~/.copilot/settings.json.',
     }),
+  }),
+
+  makeLocalJsxCommand({
+    name: 'language',
+    description: 'Select preferred response and UI language',
+    argumentHint: '[lang-code]',
+    call: async (onDone, context, args) => {
+      const runtime = getCommandRuntime(context)
+      const explicit = args.trim()
+      if (explicit) {
+        persistPreferredLanguage(explicit)
+        if (runtime.setAppState) {
+          applySettingsChange('userSettings', runtime.setAppState)
+        }
+        onDone(`Preferred language set to "${explicit}".`)
+        return null
+      }
+      const current = runtime.getAppState?.().settings.language
+      return (
+        <LanguagePicker
+          currentLanguage={typeof current === 'string' ? current : undefined}
+          onSelect={langCode => {
+            if (runtime.setAppState) {
+              applySettingsChange('userSettings', runtime.setAppState)
+            }
+            onDone(`Preferred language set to "${langCode}".`)
+          }}
+          onCancel={() => onDone()}
+        />
+      )
+    },
   }),
 ]

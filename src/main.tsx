@@ -288,15 +288,35 @@ function registerSubcommands<
       const cmdOptions = (args[0] as { json?: boolean; text?: boolean } | undefined) ?? {}
       const { getAccountInformation, getAuthTokenSource, isClaudeAiSubscriber } =
         await import('./utilities/auth.js')
-      const { getApiProvider } = await import('./utilities/model/providers.js')
+      const {
+        getApiProvider,
+        getProviderBaseUrl,
+        hasProviderCredentials,
+        isAnthropicProvider,
+        isLocalProvider,
+      } = await import('./utilities/model/providers.js')
+      const apiProvider = getApiProvider()
+      const nonAnthropic = !isAnthropicProvider(apiProvider)
       const info = getAccountInformation()
       const tokenSource = getAuthTokenSource()
-      const status = {
-        loggedIn: tokenSource.hasToken || Boolean(info.apiKeySource),
-        authMethod: isClaudeAiSubscriber()
+      const loggedIn = nonAnthropic
+        ? hasProviderCredentials(apiProvider)
+        : tokenSource.hasToken || Boolean(info.apiKeySource)
+      const authMethod = nonAnthropic
+        ? isLocalProvider(apiProvider)
+          ? 'local_keyless'
+          : hasProviderCredentials(apiProvider)
+            ? `${apiProvider}_api_key`
+            : 'none'
+        : isClaudeAiSubscriber()
           ? 'claude.ai'
-          : info.apiKeySource ?? tokenSource.source,
-        apiProvider: getApiProvider(),
+          : info.apiKeySource ?? tokenSource.source
+      const baseUrl = getProviderBaseUrl(apiProvider)
+      const status = {
+        loggedIn,
+        authMethod,
+        apiProvider,
+        ...(nonAnthropic ? { baseUrl } : {}),
         ...info,
       }
       if (cmdOptions.text) {
@@ -304,6 +324,7 @@ function registerSubcommands<
           `Logged in: ${status.loggedIn ? 'yes' : 'no'}\n` +
             `Auth method: ${status.authMethod}\n` +
             `API provider: ${status.apiProvider}\n` +
+            (nonAnthropic ? `Base URL: ${baseUrl}\n` : '') +
             (status.email ? `Email: ${status.email}\n` : '') +
             (status.organization ? `Organization: ${status.organization}\n` : '') +
             (status.subscription ? `Subscription: ${status.subscription}\n` : ''),
@@ -430,6 +451,14 @@ function registerSubcommands<
           await mcpHandlers.mcpAddFromDesktopHandler(opts)
           return
         }
+        case 'mcp:import-from-client': {
+          const clientArg = typeof args[0] === 'string' ? args[0] : undefined
+          const opts =
+            (args[1] as { scope?: string; configPath?: string } | undefined) ??
+            {}
+          await mcpHandlers.mcpImportFromClientHandler(clientArg, opts)
+          return
+        }
         case 'mcp:reset-project-choices':
           await mcpHandlers.mcpResetProjectChoicesHandler()
           return
@@ -495,6 +524,148 @@ function registerSubcommands<
             typeof args[0] === 'string' ? args[0] : undefined,
           )
           return
+        case 'plugin:outdated':
+          await pluginHandlers.pluginOutdatedHandler(
+            (args[0] as { json?: boolean } | undefined) ?? {},
+          )
+          return
+        case 'plugin:autoupdate':
+          await pluginHandlers.pluginAutoupdateHandler(
+            (args[0] as { dryRun?: boolean } | undefined) ?? {},
+          )
+          return
+        case 'plugin:clean-cache':
+          await pluginHandlers.pluginCleanCacheHandler(
+            (args[0] as { dryRun?: boolean } | undefined) ?? {},
+          )
+          return
+      }
+    }
+    if (name === 'completion') {
+      const shell = String(args[0] ?? '')
+      const { completionHandler } = await import('./cli/handlers/completion.js')
+      await completionHandler(shell)
+      return
+    }
+    if (name === 'up') {
+      const target = typeof args[0] === 'string' ? args[0] : undefined
+      const opts =
+        (args[1] as { force?: boolean; check?: boolean } | undefined) ?? {}
+      const { upHandler } = await import('./cli/handlers/lifecycle.js')
+      await upHandler({
+        target,
+        force: opts.force,
+        checkOnly: opts.check,
+      })
+      return
+    }
+    if (name === 'rollback') {
+      const target = typeof args[0] === 'string' ? args[0] : undefined
+      const { rollbackHandler } = await import('./cli/handlers/lifecycle.js')
+      await rollbackHandler(target)
+      return
+    }
+    if (name === 'log:error') {
+      const opts =
+        (args[0] as { limit?: number; json?: boolean } | undefined) ?? {}
+      const { logErrorHandler } = await import('./cli/handlers/lifecycle.js')
+      await logErrorHandler(opts)
+      return
+    }
+    if (name === 'log:export') {
+      const outputPath = typeof args[0] === 'string' ? args[0] : undefined
+      const opts =
+        (args[1] as { sessionId?: string } | undefined) ?? {}
+      const { logExportHandler } = await import('./cli/handlers/lifecycle.js')
+      await logExportHandler(outputPath, opts)
+      return
+    }
+    if (name.startsWith('server:')) {
+      const serverHandlers = await import('./cli/handlers/server.js')
+      switch (name) {
+        case 'server:start': {
+          const opts =
+            (args[0] as {
+              host?: string
+              port?: number
+              authToken?: string
+              cwd?: string
+            } | undefined) ?? {}
+          await serverHandlers.serverStartHandler(opts)
+          return
+        }
+        case 'server:ssh': {
+          const host = String(args[0] ?? '')
+          const dir = typeof args[1] === 'string' ? args[1] : undefined
+          const opts =
+            (args[2] as {
+              port?: number
+              identityFile?: string
+              remoteBin?: string
+              dryRun?: boolean
+            } | undefined) ?? {}
+          await serverHandlers.serverSshHandler(host, dir, opts)
+          return
+        }
+        case 'server:open': {
+          const ccUrl = String(args[0] ?? '')
+          const opts =
+            (args[1] as { authToken?: string; prompt?: string } | undefined) ??
+            {}
+          await serverHandlers.serverOpenHandler(ccUrl, opts)
+          return
+        }
+      }
+    }
+    if (name.startsWith('task:')) {
+      const taskHandlers = await import('./cli/handlers/tasks.js')
+      switch (name) {
+        case 'task:create': {
+          const subject = String(args[0] ?? '')
+          const opts =
+            (args[1] as import('./cli/handlers/tasks.js').TaskCreateCliOptions | undefined) ??
+            {}
+          await taskHandlers.taskCreateHandler(subject, opts)
+          return
+        }
+        case 'task:list': {
+          const opts =
+            (args[0] as import('./cli/handlers/tasks.js').TaskListCliOptions | undefined) ??
+            {}
+          await taskHandlers.taskListHandler(opts)
+          return
+        }
+        case 'task:get': {
+          const taskId = String(args[0] ?? '')
+          const opts =
+            (args[1] as import('./cli/handlers/tasks.js').TaskGetCliOptions | undefined) ??
+            {}
+          await taskHandlers.taskGetHandler(taskId, opts)
+          return
+        }
+        case 'task:update': {
+          const taskId = String(args[0] ?? '')
+          const opts =
+            (args[1] as import('./cli/handlers/tasks.js').TaskUpdateCliOptions | undefined) ??
+            {}
+          await taskHandlers.taskUpdateHandler(taskId, opts)
+          return
+        }
+        case 'task:delete': {
+          const taskId = String(args[0] ?? '')
+          const opts =
+            (args[1] as import('./cli/handlers/tasks.js').TaskDeleteCliOptions | undefined) ??
+            {}
+          await taskHandlers.taskDeleteHandler(taskId, opts)
+          return
+        }
+        case 'task:dir': {
+          const opts =
+            (args[0] as import('./cli/handlers/tasks.js').TaskDirCliOptions | undefined) ??
+            {}
+          await taskHandlers.taskDirHandler(opts)
+          return
+        }
       }
     }
     cliError(`Subcommand "${name}" is not implemented in this phase.`)
@@ -585,6 +756,14 @@ function registerSubcommands<
     .option('-s, --scope <scope>', 'Configuration scope')
     .action(dispatchSubcommand('mcp:add-from-claude-desktop'))
   mcpCommand
+    .command('import-from-client [client]')
+    .description(
+      'Import MCP servers from Cursor, VS Code, Windsurf, or Claude Desktop',
+    )
+    .option('-s, --scope <scope>', 'Configuration scope')
+    .option('--config-path <path>', 'Explicit config file path')
+    .action(dispatchSubcommand('mcp:import-from-client'))
+  mcpCommand
     .command('reset-project-choices')
     .description('Reset approved and rejected project-scoped MCP servers')
     .action(dispatchSubcommand('mcp:reset-project-choices'))
@@ -634,6 +813,21 @@ function registerSubcommands<
     .description('Update a plugin')
     .option('-s, --scope <scope>', 'Configuration scope')
     .action(dispatchSubcommand('plugin:update'))
+  pluginCommand
+    .command('outdated')
+    .description('List installed plugins with available updates')
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('plugin:outdated'))
+  pluginCommand
+    .command('autoupdate')
+    .description('Automatically update all outdated plugins')
+    .option('--dry-run', 'Preview available updates without installing')
+    .action(dispatchSubcommand('plugin:autoupdate'))
+  pluginCommand
+    .command('clean-cache')
+    .description('Remove orphaned plugin cache directories')
+    .option('--dry-run', 'Preview directories without deleting')
+    .action(dispatchSubcommand('plugin:clean-cache'))
 
   const marketplaceCommand = pluginCommand
     .command('marketplace')
@@ -698,6 +892,132 @@ function registerSubcommands<
     .alias('upgrade')
     .description('Check for updates and install if available')
     .action(dispatchSubcommand('update'))
+
+  program
+    .command('up [target]')
+    .description('Upgrade Copilot CLI to the latest or specified version')
+    .option('--force', 'Force reinstall')
+    .option('--check', 'Check update status without installing')
+    .action(dispatchSubcommand('up'))
+
+  program
+    .command('rollback [target]')
+    .description('Roll back Copilot CLI to the previous or specified installed version')
+    .action(dispatchSubcommand('rollback'))
+
+  const logCommand = program
+    .command('log')
+    .description('Inspect and export diagnostic and error logs')
+  logCommand
+    .command('error')
+    .description('Display recent CLI error logs')
+    .option('-n, --limit <count>', 'Maximum error entries to display', parsePositiveInteger)
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('log:error'))
+  logCommand
+    .command('export [outputPath]')
+    .description('Export diagnostic and session log bundle')
+    .option('--session-id <id>', 'Specific session ID to include')
+    .action(dispatchSubcommand('log:export'))
+
+  const serverCommand = program
+    .command('server')
+    .description('Start or connect to a DirectConnect HTTP/WebSocket session server')
+    .option('--host <host>', 'Host interface to bind')
+    .option('-p, --port <port>', 'Port to listen on', parsePositiveInteger)
+    .option('--auth-token <token>', 'Bearer token required for incoming sessions')
+    .option('--cwd <dir>', 'Working directory for hosted sessions')
+    .action(dispatchSubcommand('server:start'))
+  serverCommand
+    .command('ssh <host> [dir]')
+    .description('Launch a remote Copilot CLI server session over SSH')
+    .option('-p, --port <port>', 'SSH port', parsePositiveInteger)
+    .option('-i, --identity-file <path>', 'SSH private key path')
+    .option('--remote-bin <bin>', 'Remote binary path')
+    .option('--dry-run', 'Print SSH command without executing')
+    .action(dispatchSubcommand('server:ssh'))
+  serverCommand
+    .command('open <ccUrl>')
+    .description('Connect to a DirectConnect cc:// or http(s):// session URL')
+    .option('--auth-token <token>', 'Bearer authentication token')
+    .option('--prompt <text>', 'Initial prompt to send upon connecting')
+    .action(dispatchSubcommand('server:open'))
+
+  program
+    .command('ssh <host> [dir]')
+    .description('Connect to a remote workspace over SSH')
+    .option('-p, --port <port>', 'SSH port', parsePositiveInteger)
+    .option('-i, --identity-file <path>', 'SSH private key path')
+    .option('--remote-bin <bin>', 'Remote binary path')
+    .option('--dry-run', 'Print SSH command without executing')
+    .action(dispatchSubcommand('server:ssh'))
+
+  program
+    .command('open <ccUrl>')
+    .description('Open a DirectConnect cc:// or http(s):// session URL')
+    .option('--auth-token <token>', 'Bearer authentication token')
+    .option('--prompt <text>', 'Initial prompt to send upon connecting')
+    .action(dispatchSubcommand('server:open'))
+
+  const taskCommand = program
+    .command('task')
+    .description('Manage shared session and team tasks from the command line')
+  taskCommand
+    .command('create <subject>')
+    .description('Create a new task item')
+    .option('-d, --description <text>', 'Task description')
+    .option('--owner <owner>', 'Assigned agent or user owner')
+    .option('--status <status>', 'Initial task status (pending, in_progress, completed)')
+    .option('--blocks <ids...>', 'Task IDs blocked by this task')
+    .option('--blocked-by <ids...>', 'Task IDs blocking this task')
+    .option('--list-id <id>', 'Explicit task list ID')
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('task:create'))
+  taskCommand
+    .command('list')
+    .description('List tasks in the active or specified task list')
+    .option('--status <status>', 'Filter by status')
+    .option('--owner <owner>', 'Filter by owner')
+    .option('--list-id <id>', 'Explicit task list ID')
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('task:list'))
+  taskCommand
+    .command('get <id>')
+    .description('Inspect a task item by ID')
+    .option('--list-id <id>', 'Explicit task list ID')
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('task:get'))
+  taskCommand
+    .command('update <id>')
+    .description('Update an existing task item')
+    .option('--subject <subject>', 'New task subject')
+    .option('-d, --description <text>', 'New task description')
+    .option('--status <status>', 'New status (pending, in_progress, completed)')
+    .option('--owner <owner>', 'Assign owner')
+    .option('--clear-owner', 'Clear current owner')
+    .option('--add-blocks <ids...>', 'Add blocked task IDs')
+    .option('--add-blocked-by <ids...>', 'Add blocking task IDs')
+    .option('--remove-blocks <ids...>', 'Remove blocked task IDs')
+    .option('--remove-blocked-by <ids...>', 'Remove blocking task IDs')
+    .option('--list-id <id>', 'Explicit task list ID')
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('task:update'))
+  taskCommand
+    .command('delete <id>')
+    .description('Delete a task item by ID')
+    .option('--list-id <id>', 'Explicit task list ID')
+    .option('--json', 'Output JSON')
+    .action(dispatchSubcommand('task:delete'))
+  taskCommand
+    .command('dir')
+    .description('Print the filesystem directory for the task list')
+    .option('--list-id <id>', 'Explicit task list ID')
+    .action(dispatchSubcommand('task:dir'))
+
+  program
+    .command('completion <shell>')
+    .description('Generate shell autocompletion script (bash, zsh, fish, powershell)')
+    .action(dispatchSubcommand('completion'))
 }
 
 export function createCliProgram(argv: string[] = process.argv) {
@@ -833,7 +1153,9 @@ export function createCliProgram(argv: string[] = process.argv) {
     .addOption(new Option('--resume-session-at <messageId>', 'Resume up to a specific message ID').hideHelp())
     .addOption(new Option('--rewind-files <userMessageId>', 'Rewind files to a specific user message').hideHelp())
     .addOption(new Option('--prefill <text>', 'Seed early input buffer').hideHelp())
-    .option('--model <model>', 'Model for the current session', String)
+    .option('--provider <provider>', 'LLM provider (anthropic, openai, gemini, openrouter, ollama, lmstudio, vllm, local, bedrock, vertex, foundry)', String)
+    .option('--api-base-url <url>', 'Override the base URL for the active LLM provider', String)
+    .option('--model <model>', 'Model for the current session (supports provider:model syntax)', String)
     .option('--effort <level>', 'Effort level for the current session (low, medium, high, max)', parseEffortLevel)
     .option('--agent <agent>', 'Agent for the current session', String)
     .option('--agents <json>', 'JSON object defining custom agents', String)
@@ -858,6 +1180,24 @@ export function createCliProgram(argv: string[] = process.argv) {
     .option('--file <specs...>', 'File resources to download at startup (file_id:relative_path)')
     .option('-w, --worktree [name]', 'Create a new git worktree for this session')
     .option('--tmux', 'Create a tmux session for the worktree (requires --worktree)')
+    .option('--advisor <model>', 'Configure an advisor model for architectural guidance', String)
+    .addOption(new Option('--proactive', 'Enable proactive background agent polling').hideHelp())
+    .addOption(new Option('--afk', 'Run unattended background execution mode').hideHelp())
+    .addOption(
+      new Option('--idle-timeout <seconds>', 'Idle timeout in seconds for unattended sessions')
+        .argParser(parsePositiveInteger)
+        .hideHelp(),
+    )
+    .addOption(new Option('--teammate-mode', 'Run as a subordinate swarm teammate worker').hideHelp())
+    .addOption(new Option('--team-name <name>', 'Swarm team name').hideHelp())
+    .addOption(new Option('--agent-id <id>', 'Agent or worker identifier').hideHelp())
+    .addOption(new Option('--agent-name <name>', 'Agent or worker display name').hideHelp())
+    .addOption(new Option('--agent-color <color>', 'Teammate badge color').hideHelp())
+    .addOption(new Option('--parent-session-id <uuid>', 'Parent session ID for spawned worker').hideHelp())
+    .addOption(new Option('--messaging-socket-path <path>', 'IPC socket path for swarm messaging').hideHelp())
+    .addOption(new Option('--delegate-permissions', 'Delegate interactive tool permissions to coordinator').hideHelp())
+    .addOption(new Option('--plan-mode-required', 'Require plan approval before mutating tools').hideHelp())
+    .addOption(new Option('--handle-uri <uri>', 'Handle a deep-link protocol URI').hideHelp())
     .addOption(new Option('--sdk-url <url>', 'SDK remote WebSocket URL').hideHelp())
     .addOption(new Option('--teleport [session]', 'Resume a teleport session').hideHelp())
     .addOption(new Option('--remote [description]', 'Create a remote session').hideHelp())
@@ -899,6 +1239,31 @@ export function createCliProgram(argv: string[] = process.argv) {
       setInlinePlugins(pluginDirs)
     }
 
+    const rootProvider =
+      (actionCommand.getOptionValue('provider') as string | undefined) ??
+      (_thisCommand.getOptionValue('provider') as string | undefined)
+    const rootApiBaseUrl =
+      (actionCommand.getOptionValue('apiBaseUrl') as string | undefined) ??
+      (_thisCommand.getOptionValue('apiBaseUrl') as string | undefined)
+    if (rootProvider || rootApiBaseUrl) {
+      const { normalizeProviderId, setApiBaseUrlOverride, setProviderOverride } =
+        await import('./utilities/model/providers.js')
+      if (rootProvider) {
+        const normalized = normalizeProviderId(rootProvider)
+        if (!normalized) {
+          cliError(
+            `Error: Unknown --provider "${rootProvider}". Supported providers: anthropic, openai, gemini, openrouter, ollama, lmstudio, vllm, local, bedrock, vertex, foundry.`,
+          )
+        }
+        setProviderOverride(normalized)
+        process.env.COPILOT_CLI_PROVIDER = normalized
+      }
+      if (rootApiBaseUrl) {
+        setApiBaseUrlOverride(rootApiBaseUrl)
+        process.env.COPILOT_CLI_API_BASE_URL = rootApiBaseUrl
+      }
+    }
+
     runSyncMigrations()
   })
 
@@ -923,6 +1288,29 @@ export function createCliProgram(argv: string[] = process.argv) {
 
     if (typeof options.chrome === 'boolean') {
       setChromeFlagOverride(options.chrome)
+    }
+
+    if (typeof options.advisor === 'string' && options.advisor.trim()) {
+      process.env.COPILOT_CLI_ADVISOR_MODEL = options.advisor.trim()
+    }
+    if (typeof options.teamName === 'string' && options.teamName.trim()) {
+      process.env.CLAUDE_CODE_TEAM_NAME = options.teamName.trim()
+    }
+    if (typeof options.agentName === 'string' && options.agentName.trim()) {
+      process.env.CLAUDE_CODE_AGENT_NAME = options.agentName.trim()
+    }
+    if (typeof options.agentId === 'string' && options.agentId.trim()) {
+      process.env.CLAUDE_CODE_AGENT_ID = options.agentId.trim()
+    }
+    if (options.delegatePermissions) {
+      process.env.COPILOT_CLI_DELEGATE_PERMISSIONS = '1'
+    }
+    if (typeof options.handleUri === 'string' && options.handleUri.trim()) {
+      const { parseDeepLink } = await import('./utilities/deep_link/index.js')
+      const parsedLink = parseDeepLink(options.handleUri.trim())
+      if (parsedLink.query && !prompt) {
+        prompt = parsedLink.query
+      }
     }
 
     const workloadTag =

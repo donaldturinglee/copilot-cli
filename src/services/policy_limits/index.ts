@@ -16,10 +16,7 @@ import { registerCleanup } from '../../utilities/cleanup_registry.js'
 import { logForDebugging } from '../../utilities/debug.js'
 import { getClaudeConfigHomeDir } from '../../utilities/env_utils.js'
 import { safeParseJson } from '../../utilities/json.js'
-import {
-  getApiProvider,
-  isFirstPartyAnthropicBaseUrl,
-} from '../../utilities/model/providers.js'
+import { supportsFirstPartyAnthropicCloud } from '../../utilities/provider_capabilities.js'
 import { jsonStringify } from '../../utilities/slow_operations.js'
 import { getClaudeCodeUserAgent } from '../../utilities/user_agent.js'
 import {
@@ -65,8 +62,7 @@ export function computePolicyChecksum(
 }
 
 export function isPolicyLimitsEligible(): boolean {
-  if (getApiProvider() !== 'firstParty') return false
-  if (!isFirstPartyAnthropicBaseUrl()) return false
+  if (!supportsFirstPartyAnthropicCloud()) return false
 
   try {
     const { key } = getAnthropicApiKeyWithSource({
@@ -142,6 +138,17 @@ export async function fetchPolicyLimits(options?: {
   httpClient?: AxiosInstance
   cachedEtag?: string
 }): Promise<PolicyLimitsFetchResult> {
+  if (
+    !options?.httpClient &&
+    !options?.baseUrl &&
+    !supportsFirstPartyAnthropicCloud()
+  ) {
+    return {
+      success: true,
+      restrictions: {},
+      checksum: computePolicyChecksum({}),
+    }
+  }
   if (!options?.httpClient) {
     await checkAndRefreshOauthTokenIfNeeded()
   }

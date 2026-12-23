@@ -4,8 +4,14 @@ import {
   checkAndRefreshOauthTokenIfNeeded,
   getClaudeAiOauthTokens,
 } from '../utilities/auth.js'
+import { getApiProvider } from '../utilities/model/providers.js'
 import { jsonParse } from '../utilities/slow_operations.js'
 import { getClaudeCodeUserAgent } from '../utilities/user_agent.js'
+import {
+  type HttpSttConfig,
+  resolveHttpSttConfig,
+  transcribePcm16WithHttpStt,
+} from './voice_stt_providers.js'
 
 export const VOICE_SAMPLE_RATE_HZ = 16_000
 export const VOICE_CHANNELS = 1
@@ -36,6 +42,92 @@ export type VoiceStreamConnection = {
   isConnected: () => boolean
 }
 
+function createHttpBufferedVoiceConnection(
+  callbacks: VoiceStreamCallbacks,
+  httpConfig: HttpSttConfig,
+  options?: {
+    language?: string
+    keyterms?: readonly string[]
+  },
+): VoiceStreamConnection {
+  let open = true
+  let finalized = false
+  let closeEmitted = false
+  const chunks: Buffer[] = []
+
+  function emitCloseOnce(): void {
+    if (!closeEmitted) {
+      closeEmitted = true
+      callbacks.onClose()
+    }
+  }
+
+  const connection: VoiceStreamConnection = {
+    send(pcm16Chunk: Buffer) {
+      if (open && !finalized && pcm16Chunk.byteLength > 0) {
+        chunks.push(Buffer.from(pcm16Chunk))
+      }
+    },
+    async finalize(): Promise<FinalizeSource> {
+      if (!open || finalized) {
+        return 'ws_already_closed'
+      }
+      finalized = true
+      open = false
+      const combined =
+        chunks.length > 0 ? Buffer.concat(chunks) : Buffer.alloc(0)
+      chunks.length = 0
+
+      if (combined.byteLength === 0) {
+        emitCloseOnce()
+        return 'post_closestream_endpoint'
+      }
+
+      try {
+        const text = await transcribePcm16WithHttpStt(combined, {
+          endpointUrl: httpConfig.endpointUrl,
+          apiKey: httpConfig.apiKey,
+          model: httpConfig.model,
+          sampleRate: VOICE_SAMPLE_RATE_HZ,
+          channels: VOICE_CHANNELS,
+          language: options?.language,
+          prompt: options?.keyterms?.length
+            ? options.keyterms.join(', ')
+            : undefined,
+        })
+        const trimmed = text.trim()
+        if (trimmed.length > 0) {
+          callbacks.onTranscript(trimmed, true)
+        }
+        emitCloseOnce()
+        return 'post_closestream_endpoint'
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : String(err)
+        callbacks.onError(errMsg)
+        emitCloseOnce()
+        return 'ws_close'
+      }
+    },
+    close() {
+      if (!open) {
+        return
+      }
+      open = false
+      chunks.length = 0
+      emitCloseOnce()
+    },
+    isConnected() {
+      return open
+    },
+  }
+
+  queueMicrotask(() => {
+    callbacks.onReady?.(connection)
+  })
+
+  return connection
+}
+
 export async function connectVoiceStream(
   callbacks: VoiceStreamCallbacks,
   options?: {
@@ -47,12 +139,27 @@ export async function connectVoiceStream(
     safetyTimeoutMs?: number
   },
 ): Promise<VoiceStreamConnection | null> {
-  if (!options?.accessTokenOverride) {
-    await checkAndRefreshOauthTokenIfNeeded()
+  const activeProvider = getApiProvider()
+  const preferWebSocket =
+    Boolean(options?.wsUrlOverride) || activeProvider === 'firstParty'
+
+  let token: string | undefined
+  if (preferWebSocket) {
+    if (!options?.accessTokenOverride) {
+      await checkAndRefreshOauthTokenIfNeeded()
+    }
+    token =
+      options?.accessTokenOverride ?? getClaudeAiOauthTokens()?.accessToken
   }
-  const token =
-    options?.accessTokenOverride ?? getClaudeAiOauthTokens()?.accessToken
-  if (!token) {
+
+  if (!preferWebSocket || !token) {
+    const httpConfig = resolveHttpSttConfig()
+    if (httpConfig) {
+      return createHttpBufferedVoiceConnection(callbacks, httpConfig, {
+        language: options?.language,
+        keyterms: options?.keyterms,
+      })
+    }
     return null
   }
 

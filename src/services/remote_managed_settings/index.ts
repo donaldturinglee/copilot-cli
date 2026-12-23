@@ -8,6 +8,7 @@ import {
 } from '../../utilities/auth.js'
 import { registerCleanup } from '../../utilities/cleanup_registry.js'
 import { logForDebugging } from '../../utilities/debug.js'
+import { supportsFirstPartyAnthropicCloud } from '../../utilities/provider_capabilities.js'
 import { registerRemoteManagedSettingsProvider } from '../../utilities/settings/settings.js'
 import {
   type SettingsJson,
@@ -121,6 +122,17 @@ export async function fetchRemoteManagedSettings(options?: {
   cachedChecksum?: string
   cachedEtag?: string
 }): Promise<RemoteManagedSettingsFetchResult> {
+  if (
+    !options?.httpClient &&
+    !options?.baseUrl &&
+    !supportsFirstPartyAnthropicCloud()
+  ) {
+    return {
+      success: false,
+      error:
+        'Remote managed settings are only supported on first-party Anthropic provider',
+    }
+  }
   if (!options?.httpClient) {
     await checkAndRefreshOauthTokenIfNeeded()
   }

@@ -29,13 +29,23 @@ import {
   getApiMetadata,
   type JsonOutputFormat,
 } from '../services/api/claude.js'
-import { getAnthropicClient } from '../services/api/client.js'
+import {
+  getApiTimeoutMs,
+  getAnthropicClient,
+  parseCustomHeaders,
+} from '../services/api/client.js'
+import {
+  getNonAnthropicProviderAdapter,
+  isNonAnthropicProvider,
+  type NormalizedToolSchema,
+} from '../services/providers/index.js'
 import {
   getModelBetas,
   modelSupportsStructuredOutputs,
 } from './betas.js'
 import { computeFingerprint } from './fingerprint.js'
 import { normalizeModelStringForApi } from './model/model.js'
+import { resolveProviderForModel } from './model/providers.js'
 
 export interface SideQueryOptions {
   model: string
@@ -79,6 +89,116 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
   const startTime = Date.now()
   const maxTokens = opts.maxTokens ?? 1024
   const maxRetries = opts.maxRetries ?? 2
+  const routed = resolveProviderForModel(opts.model)
+
+  if (!opts.clientFactoryOverride && isNonAnthropicProvider(routed.provider)) {
+    const systemParts: string[] = []
+    if (!opts.skipSystemPromptPrefix) {
+      systemParts.push(
+        getCliSyspromptPrefix({
+          isNonInteractive: false,
+          hasAppendSystemPrompt: false,
+          provider: routed.provider,
+        }),
+      )
+    }
+    if (typeof opts.system === 'string' && opts.system.length > 0) {
+      systemParts.push(opts.system)
+    } else if (Array.isArray(opts.system)) {
+      for (const blk of opts.system) {
+        if (blk.type === 'text' && blk.text) {
+          systemParts.push(blk.text)
+        }
+      }
+    }
+
+    const normalizedTools: NormalizedToolSchema[] = (opts.tools ?? [])
+      .filter(
+        (t): t is Extract<BetaToolUnion, { name: string }> =>
+          typeof t === 'object' &&
+          t !== null &&
+          'name' in t &&
+          'input_schema' in t,
+      )
+      .map(t => ({
+        name: t.name,
+        ...(typeof (t as { description?: unknown }).description === 'string'
+          ? { description: (t as { description: string }).description }
+          : {}),
+        input_schema: (
+          t as { input_schema: Record<string, unknown> }
+        ).input_schema,
+      }))
+
+    const thinkingCfg =
+      typeof opts.thinking === 'number'
+        ? {
+            type: 'enabled' as const,
+            budgetTokens: Math.min(
+              opts.thinking,
+              Math.max(1024, maxTokens - 1),
+            ),
+          }
+        : opts.thinking === false
+          ? { type: 'disabled' as const }
+          : undefined
+
+    const adapter = getNonAnthropicProviderAdapter(routed.provider)
+    const { data: betaResponse, requestId } = await adapter.completeChat(
+      {
+        model: routed.modelId,
+        systemPrompt: systemParts.join('\n\n'),
+        messages: opts.messages,
+        tools: normalizedTools,
+        ...(opts.toolChoice ? { toolChoice: opts.toolChoice } : {}),
+        maxOutputTokens: maxTokens,
+        ...(opts.temperature !== undefined
+          ? { temperature: opts.temperature }
+          : {}),
+        ...(opts.stopSequences ? { stopSequences: opts.stopSequences } : {}),
+        ...(thinkingCfg ? { thinkingConfig: thinkingCfg } : {}),
+        ...(opts.outputFormat ? { outputFormat: opts.outputFormat } : {}),
+      },
+      {
+        endpoint: {
+          provider: routed.provider,
+          family: routed.protocolFamily,
+          modelId: routed.modelId,
+          baseUrl: routed.baseUrl,
+          apiKey: routed.apiKey,
+          requiresApiKey: routed.requiresApiKey,
+          headers: parseCustomHeaders(
+            process.env.COPILOT_CLI_CUSTOM_HEADERS ??
+              process.env.ANTHROPIC_CUSTOM_HEADERS,
+          ),
+        },
+        signal: opts.signal,
+        timeoutMs: getApiTimeoutMs(),
+      },
+    )
+
+    const now = Date.now()
+    const prevCompletion = getLastApiCompletionTimestamp()
+    setLastApiCompletionTimestamp(now)
+
+    logEvent('tengu_api_success', {
+      ...(requestId
+        ? { requestId: requestId as VerifiedNonSensitiveAnalyticsMetadata }
+        : {}),
+      querySource: opts.querySource as VerifiedNonSensitiveAnalyticsMetadata,
+      model: opts.model as VerifiedNonSensitiveAnalyticsMetadata,
+      inputTokens: betaResponse.usage.input_tokens,
+      outputTokens: betaResponse.usage.output_tokens,
+      cachedInputTokens: betaResponse.usage.cache_read_input_tokens ?? 0,
+      uncachedInputTokens: betaResponse.usage.cache_creation_input_tokens ?? 0,
+      durationMsIncludingRetries: now - startTime,
+      ...(prevCompletion !== null
+        ? { timeSinceLastApiCallMs: now - prevCompletion }
+        : {}),
+    })
+
+    return betaResponse
+  }
 
   const client = opts.clientFactoryOverride
     ? await opts.clientFactoryOverride()

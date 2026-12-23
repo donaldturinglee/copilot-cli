@@ -21,6 +21,7 @@ import { clearMemoryFileCaches } from '../../utilities/claudemd.js'
 import { logForDebugging } from '../../utilities/debug.js'
 import { getErrnoCode } from '../../utilities/errors.js'
 import { getRemoteUrl, normalizeGitRemoteUrl } from '../../utilities/git.js'
+import { supportsFirstPartyAnthropicCloud } from '../../utilities/provider_capabilities.js'
 import { logEvent } from '../analytics/index.js'
 import { scanForSecrets } from './secret_scanner.js'
 import {
@@ -50,6 +51,7 @@ export interface TeamMemorySyncOptions {
   fetchFn?: FetchLike
   baseUrl?: string
   authToken?: string | null
+  accessToken?: string | null
   repoSlug?: string | null
   teamMemDir?: string
   retryDelayMs?: number
@@ -124,9 +126,11 @@ async function resolveAuthAndRepo(
   repo: string | null
   baseUrl: string
 }> {
+  const explicitToken =
+    options?.authToken !== undefined ? options.authToken : options?.accessToken
   const token =
-    options?.authToken !== undefined
-      ? options.authToken
+    explicitToken !== undefined
+      ? explicitToken
       : (getClaudeAiOauthTokens()?.accessToken ?? null)
 
   let repo = options?.repoSlug !== undefined ? options.repoSlug : null
@@ -149,6 +153,15 @@ async function resolveAuthAndRepo(
 export async function isTeamMemorySyncAvailable(
   options?: TeamMemorySyncOptions,
 ): Promise<boolean> {
+  if (
+    !options?.fetchFn &&
+    !options?.baseUrl &&
+    !options?.authToken &&
+    !options?.accessToken &&
+    !supportsFirstPartyAnthropicCloud()
+  ) {
+    return false
+  }
   if (!isTeamMemoryEnabled() && !options?.teamMemDir) {
     return false
   }

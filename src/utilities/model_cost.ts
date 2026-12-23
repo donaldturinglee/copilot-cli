@@ -27,6 +27,7 @@ import {
   getDefaultMainLoopModelSetting,
   type ModelShortName,
 } from './model/model.js'
+import { resolveProviderForModel } from './model/providers.js'
 
 export interface ModelCosts {
   inputTokens: number
@@ -47,6 +48,14 @@ export interface CostableUsage {
   } | null
   speed?: 'standard' | 'fast'
 }
+
+export const ZERO_LOCAL_COST = {
+  inputTokens: 0,
+  outputTokens: 0,
+  promptCacheWriteTokens: 0,
+  promptCacheReadTokens: 0,
+  webSearchRequests: 0,
+} as const satisfies ModelCosts
 
 export const COST_TIER_3_15 = {
   inputTokens: 3,
@@ -130,6 +139,83 @@ export const MODEL_COSTS: Record<ModelShortName, ModelCosts> = {
     COST_TIER_5_25,
   [firstPartyNameToCanonical(CLAUDE_OPUS_4_6_CONFIG.firstParty)]:
     COST_TIER_5_25,
+  'gpt-4.1': {
+    inputTokens: 2,
+    outputTokens: 8,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.5,
+    webSearchRequests: 0,
+  },
+  'gpt-4.1-mini': {
+    inputTokens: 0.4,
+    outputTokens: 1.6,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.1,
+    webSearchRequests: 0,
+  },
+  'gpt-4.1-nano': {
+    inputTokens: 0.1,
+    outputTokens: 0.4,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.025,
+    webSearchRequests: 0,
+  },
+  'gpt-4o': {
+    inputTokens: 2.5,
+    outputTokens: 10,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 1.25,
+    webSearchRequests: 0,
+  },
+  'gpt-4o-mini': {
+    inputTokens: 0.15,
+    outputTokens: 0.6,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.075,
+    webSearchRequests: 0,
+  },
+  o3: {
+    inputTokens: 2,
+    outputTokens: 8,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.5,
+    webSearchRequests: 0,
+  },
+  'o3-mini': {
+    inputTokens: 1.1,
+    outputTokens: 4.4,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.55,
+    webSearchRequests: 0,
+  },
+  'o4-mini': {
+    inputTokens: 1.1,
+    outputTokens: 4.4,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.275,
+    webSearchRequests: 0,
+  },
+  'gemini-2.5-pro': {
+    inputTokens: 1.25,
+    outputTokens: 10,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.31,
+    webSearchRequests: 0,
+  },
+  'gemini-2.5-flash': {
+    inputTokens: 0.3,
+    outputTokens: 2.5,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.075,
+    webSearchRequests: 0,
+  },
+  'gemini-2.0-flash': {
+    inputTokens: 0.1,
+    outputTokens: 0.4,
+    promptCacheWriteTokens: 0,
+    promptCacheReadTokens: 0.025,
+    webSearchRequests: 0,
+  },
 }
 
 function tokensToUsdCost(modelCosts: ModelCosts, usage: CostableUsage): number {
@@ -160,6 +246,10 @@ export function getModelCosts(
   model: string,
   usage: CostableUsage,
 ): ModelCosts {
+  if (resolveProviderForModel(model).isLocal) {
+    return ZERO_LOCAL_COST
+  }
+
   const shortName = getCanonicalName(model)
 
   if (
@@ -225,6 +315,9 @@ export function formatModelPricing(costs: ModelCosts): string {
  * Returns formatted pricing string for `model`, or `undefined` if unknown.
  */
 export function getModelPricingString(model: string): string | undefined {
+  if (resolveProviderForModel(model).isLocal) {
+    return formatModelPricing(ZERO_LOCAL_COST)
+  }
   const shortName = getCanonicalName(model)
   const costs = MODEL_COSTS[shortName]
   if (!costs) {

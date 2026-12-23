@@ -73,7 +73,12 @@ import {
   getDefaultOpusModel,
   getDefaultSonnetModel,
   getPublicModelName,
+  resolveProviderTierModel,
 } from '../../utilities/model/model.js'
+import {
+  getApiProvider,
+  isAnthropicProvider,
+} from '../../utilities/model/providers.js'
 import {
   isRuleToolNameMatch,
   permissionRuleValueFromString,
@@ -372,6 +377,32 @@ export function getAgentModelDisplay(model: string | undefined): string {
 }
 
 export function getAgentModelOptions(): ModelOption[] {
+  if (!isAnthropicProvider(getApiProvider())) {
+    return [
+      {
+        value: 'sonnet',
+        label: `Balanced (${getPublicModelName(resolveProviderTierModel('balanced'))})`,
+        description: 'Balanced performance and speed for most subagent tasks',
+      },
+      {
+        value: 'opus',
+        label: `Reasoning (${getPublicModelName(resolveProviderTierModel('reasoning'))})`,
+        description:
+          'Most capable model for complex reasoning and architecture',
+      },
+      {
+        value: 'haiku',
+        label: `Fast (${getPublicModelName(resolveProviderTierModel('fast'))})`,
+        description: 'Fastest and most economical for search and exploration',
+      },
+      {
+        value: 'inherit',
+        label: 'Inherit from parent',
+        description: 'Use the same model as the parent conversation',
+      },
+    ]
+  }
+
   return [
     {
       value: 'sonnet',

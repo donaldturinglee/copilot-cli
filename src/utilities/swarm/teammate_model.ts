@@ -1,20 +1,19 @@
 import { CLAUDE_OPUS_4_6_CONFIG } from '../model/configs.js'
-import {
-  getDefaultHaikuModel,
-  getDefaultOpusModel,
-  getDefaultSonnetModel,
-} from '../model/model.js'
-import { getApiProvider } from '../model/providers.js'
+import { resolveProviderTierModel } from '../model/model.js'
+import { getApiProvider, isAnthropicProvider } from '../model/providers.js'
 
 /**
- * Returns the hardcoded Opus fallback model for teammates when no model is configured.
+ * Returns the hardcoded reasoning fallback model for teammates when no model is configured.
  */
 export function getHardcodedTeammateModelFallback(): string {
-  return CLAUDE_OPUS_4_6_CONFIG[getApiProvider()]
+  const provider = getApiProvider()
+  return isAnthropicProvider(provider)
+    ? CLAUDE_OPUS_4_6_CONFIG[provider]
+    : resolveProviderTierModel('reasoning')
 }
 
 /**
- * Resolves a teammate model alias (`sonnet`/`opus`/`haiku`/`inherit` or full ID)
+ * Resolves a teammate model alias (`sonnet`/`opus`/`haiku`/`balanced`/`reasoning`/`fast`/`inherit` or full ID)
  * to a concrete provider model string.
  */
 export function resolveTeammateModel(
@@ -22,12 +21,22 @@ export function resolveTeammateModel(
   parentModel?: string,
 ): string {
   const candidate = explicitModel?.trim()
-  if (!candidate || candidate.toLowerCase() === 'inherit') {
-    return parentModel || getDefaultSonnetModel() || getHardcodedTeammateModelFallback()
+  const lower = candidate?.toLowerCase()
+  if (!candidate || lower === 'inherit') {
+    return (
+      parentModel ||
+      resolveProviderTierModel('balanced') ||
+      getHardcodedTeammateModelFallback()
+    )
   }
-  const lower = candidate.toLowerCase()
-  if (lower === 'sonnet') return getDefaultSonnetModel()
-  if (lower === 'opus') return getDefaultOpusModel()
-  if (lower === 'haiku') return getDefaultHaikuModel()
+  if (lower === 'sonnet' || lower === 'balanced') {
+    return resolveProviderTierModel('balanced', parentModel)
+  }
+  if (lower === 'opus' || lower === 'reasoning') {
+    return resolveProviderTierModel('reasoning', parentModel)
+  }
+  if (lower === 'haiku' || lower === 'fast') {
+    return resolveProviderTierModel('fast', parentModel)
+  }
   return candidate
 }

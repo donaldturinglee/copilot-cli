@@ -1,3 +1,4 @@
+import { getApiProvider, isAnthropicProvider } from './model/providers.js'
 import { getClaudeCodeUserAgent } from './user_agent.js'
 import { getWorkload } from './workload_context.js'
 
@@ -46,11 +47,16 @@ export function getUserAgent(): string {
     : ''
   const workload = getWorkload()
   const workloadSuffix = workload ? `, workload/${workload}` : ''
-  return `claude-cli/${version} (${userType}, ${entrypoint}${sdkVersion}${clientApp}${workloadSuffix})`
+  const productPrefix = isAnthropicProvider(getApiProvider())
+    ? 'claude-cli'
+    : 'copilot-cli'
+  return `${productPrefix}/${version} (${userType}, ${entrypoint}${sdkVersion}${clientApp}${workloadSuffix})`
 }
 
 export function getMcpUserAgent(): string {
-  const base = getClaudeCodeUserAgent()
+  const base = isAnthropicProvider(getApiProvider())
+    ? getClaudeCodeUserAgent()
+    : `copilot-cli/${getMacroVersion()}`
   const parts: string[] = []
   if (process.env.COPILOT_CLI_ENTRYPOINT) {
     parts.push(process.env.COPILOT_CLI_ENTRYPOINT)
@@ -65,6 +71,9 @@ export function getMcpUserAgent(): string {
 }
 
 export function getWebFetchUserAgent(): string {
+  if (!isAnthropicProvider(getApiProvider())) {
+    return `Copilot-User (copilot-cli/${getMacroVersion()})`
+  }
   return `Claude-User (${getClaudeCodeUserAgent()}; +https://support.anthropic.com/)`
 }
 

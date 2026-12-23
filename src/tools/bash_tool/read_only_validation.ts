@@ -5,7 +5,7 @@
  * - Fail-closed AST parsing (`parseForSecurityFromAst`) MUST return `simple`
  *   with zero file-writing redirects (except `/dev/null` and fd dupes).
  * - Every subcommand in a pipeline or compound list MUST be individually
- *   validated against per-command flag allowlists.
+ *   validated against per-command flag allowlists and `command_specs.ts`.
  * - Bare-repo guard: refuses to auto-allow `git` if the current working
  *   directory is a bare git repository (defending against `core.fsmonitor` /
  *   hook execution on `git status`).
@@ -15,6 +15,10 @@ import {
   parseForSecurityFromAst,
   type SimpleCommand,
 } from '../../utilities/bash/ast.js'
+import {
+  hasCommandReadOnlySpec,
+  validateCommandReadOnlySpec,
+} from '../../utilities/bash/specs/command_specs.js'
 import { isCurrentDirectoryBareGitRepo } from '../../utilities/git.js'
 import { sedCommandIsAllowedByAllowlist } from './sed_validation.js'
 
@@ -141,7 +145,6 @@ const SIMPLE_READ_ONLY_COMMANDS = new Set([
   'free',
   'uptime',
   'ps',
-  'env',
   'printenv',
   'true',
   'false',
@@ -206,7 +209,12 @@ function isSafeGitReadOnly(argv: readonly string[]): boolean {
       i += 2
       continue
     }
-    if (arg === '--no-pager' || arg === '--no-optional-locks' || arg === '--paginate' || arg === '-P') {
+    if (
+      arg === '--no-pager' ||
+      arg === '--no-optional-locks' ||
+      arg === '--paginate' ||
+      arg === '-P'
+    ) {
       i++
       continue
     }
@@ -246,7 +254,10 @@ function isSafeGitReadOnly(argv: readonly string[]): boolean {
   if (sub === 'branch') {
     const positionals: string[] = []
     for (const a of subArgs) {
-      if (GIT_BRANCH_MUTATION_FLAGS.has(a) || a.startsWith('--set-upstream-to=')) {
+      if (
+        GIT_BRANCH_MUTATION_FLAGS.has(a) ||
+        a.startsWith('--set-upstream-to=')
+      ) {
         return false
       }
       if (!a.startsWith('-')) {
@@ -254,7 +265,11 @@ function isSafeGitReadOnly(argv: readonly string[]): boolean {
       }
     }
     // `git branch new-branch` creates a branch! Only allow flag-only or `--list`
-    if (positionals.length > 0 && !subArgs.includes('--list') && !subArgs.includes('-l')) {
+    if (
+      positionals.length > 0 &&
+      !subArgs.includes('--list') &&
+      !subArgs.includes('-l')
+    ) {
       return false
     }
     return true
@@ -266,7 +281,11 @@ function isSafeGitReadOnly(argv: readonly string[]): boolean {
       if (GIT_TAG_MUTATION_FLAGS.has(a)) return false
       if (!a.startsWith('-')) positionals.push(a)
     }
-    if (positionals.length > 0 && !subArgs.includes('-l') && !subArgs.includes('--list')) {
+    if (
+      positionals.length > 0 &&
+      !subArgs.includes('-l') &&
+      !subArgs.includes('--list')
+    ) {
       return false
     }
     return true
@@ -284,29 +303,37 @@ function isSafeGitReadOnly(argv: readonly string[]): boolean {
   }
 
   if (sub === 'config') {
-    return subArgs.some(
-      a =>
-        a === '--get' ||
-        a === '--get-all' ||
-        a === '--list' ||
-        a === '-l' ||
-        a === '--show-origin',
-    ) && !subArgs.some(
-      a =>
-        a === '--unset' ||
-        a === '--unset-all' ||
-        a === '--add' ||
-        a === '--replace-all' ||
-        a === '--edit' ||
-        a === '-e',
+    return (
+      subArgs.some(
+        a =>
+          a === '--get' ||
+          a === '--get-all' ||
+          a === '--list' ||
+          a === '-l' ||
+          a === '--show-origin',
+      ) &&
+      !subArgs.some(
+        a =>
+          a === '--unset' ||
+          a === '--unset-all' ||
+          a === '--add' ||
+          a === '--replace-all' ||
+          a === '--edit' ||
+          a === '-e',
+      )
     )
   }
 
   return true
 }
 
-function isSafeSingleSimpleCommand(cmd: SimpleCommand): boolean {
-  // Reject commands with file-writing redirects (only allow `/dev/null` or `2>&1`)
+function isSafeSingleSimpleCommand(cmd: SimpleCommand, depth = 0): boolean {
+  // Reject inline environment variable overrides (`LD_PRELOAD=...`, `GIT_SSH_COMMAND=...`, etc.)
+  if (cmd.envVars.length > 0) {
+    return false
+  }
+
+  // Reject commands with file-writing redirects (only allow `<`, `/dev/null`, or `2>&1` fd dupes)
   for (const redir of cmd.redirects) {
     if (redir.op === '<') {
       // Input redirection from arbitrary files still passes through read checks
@@ -324,6 +351,15 @@ function isSafeSingleSimpleCommand(cmd: SimpleCommand): boolean {
   if (cmd.argv.length === 0) return false
   const bin = cmd.argv[0]!.split('/').pop() ?? cmd.argv[0]!
   const args = cmd.argv.slice(1)
+
+  if (hasCommandReadOnlySpec(bin)) {
+    return validateCommandReadOnlySpec(bin, {
+      command: cmd,
+      validateInner: (inner, nextDepth) =>
+        isSafeSingleSimpleCommand(inner, nextDepth),
+      depth,
+    })
+  }
 
   if (bin === 'git') {
     return isSafeGitReadOnly(cmd.argv)
@@ -391,7 +427,15 @@ function isSafeSingleSimpleCommand(cmd: SimpleCommand): boolean {
       if (a === '-i' || a === '-e' || /^-[a-zA-Z]*[ie]/.test(a)) {
         return false
       }
-      if (a === '-I' || a === '-E' || a === '-n' || a === '-P' || a === '-L' || a === '-s' || a === '-d') {
+      if (
+        a === '-I' ||
+        a === '-E' ||
+        a === '-n' ||
+        a === '-P' ||
+        a === '-L' ||
+        a === '-s' ||
+        a === '-d'
+      ) {
         i += 2
         continue
       }
@@ -425,5 +469,5 @@ export async function isReadOnlyBashCommandAsync(
   if (parsed.kind !== 'simple') {
     return false
   }
-  return parsed.commands.every(isSafeSingleSimpleCommand)
+  return parsed.commands.every(cmd => isSafeSingleSimpleCommand(cmd, 0))
 }

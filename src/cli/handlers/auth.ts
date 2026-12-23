@@ -26,7 +26,13 @@ import { saveGlobalConfig } from '../../utilities/config.js'
 import { isRunningOnHomespace } from '../../utilities/env_utils.js'
 import { errorMessage } from '../../utilities/errors.js'
 import { logError } from '../../utilities/log.js'
-import { getApiProvider } from '../../utilities/model/providers.js'
+import {
+  getApiProvider,
+  getProviderBaseUrl,
+  hasProviderCredentials,
+  isAnthropicProvider,
+  isLocalProvider,
+} from '../../utilities/model/providers.js'
 import { getInitialSettings } from '../../utilities/settings/settings.js'
 import { jsonStringify } from '../../utilities/slow_operations.js'
 
@@ -178,11 +184,21 @@ export async function authStatus(opts: {
   const oauthAccount = getOauthAccountInfo()
   const subscriptionType = getSubscriptionType()
   const using3p = isUsing3pServices()
-  const loggedIn =
-    hasToken || apiKeySource !== 'none' || hasApiKeyEnvVar || using3p
+  const apiProvider = getApiProvider()
+  const nonAnthropic = !isAnthropicProvider(apiProvider)
+  const providerCredsOk = hasProviderCredentials(apiProvider)
+  const loggedIn = nonAnthropic
+    ? providerCredsOk
+    : hasToken || apiKeySource !== 'none' || hasApiKeyEnvVar || using3p
 
   let authMethod = 'none'
-  if (using3p) {
+  if (nonAnthropic) {
+    if (isLocalProvider(apiProvider)) {
+      authMethod = 'local_keyless'
+    } else if (providerCredsOk) {
+      authMethod = `${apiProvider}_api_key`
+    }
+  } else if (using3p) {
     authMethod = 'third_party'
   } else if (authTokenSource === 'claude.ai') {
     authMethod = 'claude.ai'
@@ -196,12 +212,13 @@ export async function authStatus(opts: {
     authMethod = 'claude.ai'
   }
 
-  const apiProvider = getApiProvider()
+  const baseUrl = getProviderBaseUrl(apiProvider)
   if (opts.text) {
     process.stdout.write(
       `Logged in: ${loggedIn ? 'yes' : 'no'}\n` +
         `Auth method: ${authMethod}\n` +
         `API provider: ${apiProvider}\n` +
+        (nonAnthropic ? `Base URL: ${baseUrl}\n` : '') +
         (oauthAccount?.emailAddress ? `Email: ${oauthAccount.emailAddress}\n` : '') +
         (oauthAccount?.organizationName
           ? `Organization: ${oauthAccount.organizationName}\n`

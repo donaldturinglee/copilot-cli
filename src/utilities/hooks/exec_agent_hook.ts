@@ -9,7 +9,10 @@ import type { HookEvent, HookResult } from '../../types/hooks.js'
 import type { Message } from '../../types/message.js'
 import { createCombinedAbortSignal } from '../combined_abort_signal.js'
 import { errorMessage } from '../errors.js'
-import { getDefaultHaikuModel } from '../model/model.js'
+import {
+  getSmallFastModel,
+  parseUserSpecifiedModel,
+} from '../model/model.js'
 import { sideQuery } from '../side_query.js'
 import {
   parseHookVerificationVerdict,
@@ -45,7 +48,9 @@ export async function execAgentHook(
   const { signal: combinedSignal, cleanup } = createCombinedAbortSignal(signal, {
     timeoutMs,
   })
-  const model = hook.model ?? getDefaultHaikuModel()
+  const model = hook.model
+    ? parseUserSpecifiedModel(hook.model)
+    : getSmallFastModel()
   const renderedPrompt = renderHookPrompt(hook.prompt, jsonInput)
 
   try {

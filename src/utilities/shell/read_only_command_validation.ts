@@ -1,7 +1,17 @@
 /**
- * Baseline fail-closed read-only shell command classification for Phase 3.
- * Phase 4 layers full `tree-sitter-bash` / PowerShell AST verification on top.
+ * Baseline fail-closed read-only shell command classification (token-level,
+ * zero shell metacharacters) integrated with per-command read-only argument
+ * specs (`command_specs.ts`).
+ *
+ * Full `tree-sitter-bash` AST verification with pipeline & redirection
+ * inspection lives in `src/tools/bash_tool/read_only_validation.ts`.
  */
+
+import type { SimpleCommand } from '../bash/ast.js'
+import {
+  hasCommandReadOnlySpec,
+  validateCommandReadOnlySpec,
+} from '../bash/specs/command_specs.js'
 
 const SIMPLE_READ_ONLY_COMMANDS = new Set([
   'ls',
@@ -18,7 +28,6 @@ const SIMPLE_READ_ONLY_COMMANDS = new Set([
   'which',
   'where',
   'type',
-  'env',
   'printenv',
   'true',
   'false',
@@ -38,6 +47,63 @@ const READ_ONLY_GIT_SUBCOMMANDS = new Set([
 
 const SHELL_METACHARS = /[;&|><`$(){}[\]\n]/
 
+function validateTokensReadOnly(
+  tokens: string[],
+  depth = 0,
+): boolean {
+  if (tokens.length === 0) return false
+  const rawCmd = tokens[0]!
+  const cmd = rawCmd.split('/').pop() ?? rawCmd
+
+  if (hasCommandReadOnlySpec(cmd)) {
+    const simpleCmd: SimpleCommand = {
+      argv: tokens,
+      envVars: [],
+      redirects: [],
+      text: tokens.join(' '),
+    }
+    return validateCommandReadOnlySpec(cmd, {
+      command: simpleCmd,
+      validateInner: (inner, nextDepth) =>
+        validateTokensReadOnly(inner.argv, nextDepth),
+      depth,
+    })
+  }
+
+  if (SIMPLE_READ_ONLY_COMMANDS.has(cmd)) {
+    return true
+  }
+
+  if (cmd === 'git') {
+    if (tokens.some(t => t === '-c' || t.startsWith('-c') || t.startsWith('--config-env'))) {
+      return false
+    }
+    const sub = tokens[1]
+    if (sub && READ_ONLY_GIT_SUBCOMMANDS.has(sub)) {
+      if (
+        sub === 'branch' &&
+        (tokens.some(
+          t =>
+            t === '-d' ||
+            t === '-D' ||
+            t === '--delete' ||
+            t === '-m' ||
+            t === '-M' ||
+            t === '--move',
+        ) ||
+          (tokens.slice(2).some(t => !t.startsWith('-')) &&
+            !tokens.includes('--list') &&
+            !tokens.includes('-l')))
+      ) {
+        return false
+      }
+      return true
+    }
+  }
+
+  return false
+}
+
 /**
  * Conservatively identifies simple read-only shell commands with no shell
  * metacharacters, redirections, or command substitutions.
@@ -48,22 +114,5 @@ export function isSimpleReadOnlyCommand(command: string): boolean {
     return false
   }
   const tokens = trimmed.split(/\s+/)
-  const cmd = tokens[0]
-  if (!cmd) return false
-  if (SIMPLE_READ_ONLY_COMMANDS.has(cmd)) {
-    return true
-  }
-  if (cmd === 'git') {
-    const sub = tokens[1]
-    if (sub && READ_ONLY_GIT_SUBCOMMANDS.has(sub)) {
-      if (
-        sub === 'branch' &&
-        tokens.some(t => t === '-d' || t === '-D' || t === '-m' || t === '-M')
-      ) {
-        return false
-      }
-      return true
-    }
-  }
-  return false
+  return validateTokensReadOnly(tokens, 0)
 }

@@ -1,6 +1,7 @@
 /**
  * 4-tab interactive `/plugin` management TUI (Discover, Installed, Marketplaces,
- * Errors, plus inline Validate & Marketplace addition).
+ * Errors, plus inline Validate, `.zip` archive installation, outdated version
+ * indicators & batch updates, live `installationStatus` banner, and orphan cleanup).
  */
 
 import React, { useMemo, useState } from 'react'
@@ -8,14 +9,20 @@ import { Select } from '../../components/custom_select/select.js'
 import { Dialog } from '../../components/design_system/dialog.js'
 import { ThemedText } from '../../components/design_system/themed_text.js'
 import { TextInput } from '../../components/text_input.js'
-import { FIGURES } from '../../constants/figures.js'
+import { FIGURES, REFRESH_ARROW } from '../../constants/figures.js'
 import { Box } from '../../ink/components/box.js'
 import { useInput } from '../../ink/hooks/use_input.js'
+import {
+  autoupdatePluginsCli,
+  cleanOrphanedPluginsCli,
+  installPluginArchiveCli,
+} from '../../services/plugins/plugin_cli_commands.js'
 import {
   disablePluginOp,
   enablePluginOp,
   installPluginOp,
   uninstallPluginOp,
+  updatePluginOp,
 } from '../../services/plugins/plugin_operations.js'
 import { useAppState, useSetAppState } from '../../state/app_state.js'
 import { getPluginErrorMessage } from '../../types/plugin.js'
@@ -26,6 +33,10 @@ import {
   updateMarketplaces,
 } from '../../utilities/plugins/marketplace_manager.js'
 import { parseMarketplaceInput } from '../../utilities/plugins/parse_marketplace_input.js'
+import {
+  findOutdatedPlugins,
+  type OutdatedPluginInfo,
+} from '../../utilities/plugins/plugin_versioning.js'
 import { refreshActivePlugins } from '../../utilities/plugins/refresh.js'
 import { validateManifest } from '../../utilities/plugins/validate_plugin.js'
 import { parsePluginArgs } from './parse_args.js'
@@ -46,6 +57,7 @@ const TABS: readonly TabName[] = [
 export function PluginSettings({
   onComplete,
   args,
+  showMcpRedirectMessage,
 }: PluginSettingsProps): React.ReactNode {
   const initialView = useMemo(() => parsePluginArgs(args), [args])
   const pluginsState = useAppState(s => s.plugins)
@@ -68,13 +80,33 @@ export function PluginSettings({
       ? (initialView.initialValue ?? '')
       : '',
   )
+  const [installingZip, setInstallingZip] = useState(false)
+  const [zipInput, setZipInput] = useState('')
+  const [editingDiscoverFilter, setEditingDiscoverFilter] = useState(false)
+  const [discoverFilter, setDiscoverFilter] = useState(
+    initialView.type === 'discover-plugins' && initialView.targetPlugin
+      ? initialView.targetPlugin
+      : '',
+  )
+  const [selectedInstalledId, setSelectedInstalledId] = useState<string | null>(
+    null,
+  )
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
+  const isTextPromptOpen =
+    addingMarketplace || installingZip || editingDiscoverFilter
+
   useInput((_ch, key) => {
-    if (addingMarketplace) {
+    if (isTextPromptOpen) {
       if (key.escape) {
         setAddingMarketplace(false)
+        setInstallingZip(false)
+        setEditingDiscoverFilter(false)
       }
+      return
+    }
+    if (selectedInstalledId !== null && key.escape) {
+      setSelectedInstalledId(null)
       return
     }
     if (key.tab) {
@@ -82,6 +114,7 @@ export function PluginSettings({
       const nextIdx = key.shift
         ? (idx - 1 + TABS.length) % TABS.length
         : (idx + 1) % TABS.length
+      setSelectedInstalledId(null)
       setActiveTab(TABS[nextIdx]!)
     }
   })
@@ -118,14 +151,51 @@ export function PluginSettings({
       id: `${entry.name}@${mp.name}`,
       name: entry.name,
       marketplace: mp.name,
+      version: entry.version,
       description: entry.description ?? '',
     })),
+  )
+
+  const normalizedFilter = discoverFilter.trim().toLowerCase()
+  const filteredAvailablePlugins = normalizedFilter
+    ? availablePlugins.filter(
+        item =>
+          item.id.toLowerCase().includes(normalizedFilter) ||
+          item.description.toLowerCase().includes(normalizedFilter),
+      )
+    : availablePlugins
+
+  const outdatedList = findOutdatedPlugins({ bypassSnapshot: true })
+  const outdatedByPluginId = new Map<string, OutdatedPluginInfo>(
+    outdatedList.map(item => [item.pluginId, item]),
   )
 
   const installedItems = [
     ...pluginsState.enabled.map(p => ({ plugin: p, enabled: true })),
     ...pluginsState.disabled.map(p => ({ plugin: p, enabled: false })),
   ]
+
+  const activeMarketplaceOps =
+    pluginsState.installationStatus.marketplaces.filter(
+      m => m.status === 'pending' || m.status === 'installing',
+    )
+  const activePluginOps = pluginsState.installationStatus.plugins.filter(
+    p => p.status === 'pending' || p.status === 'installing',
+  )
+  const hasActiveBackgroundOps =
+    activeMarketplaceOps.length > 0 || activePluginOps.length > 0
+  const activeBannerEntries = [
+    ...activeMarketplaceOps.map(m => `${m.name} (${m.status})`),
+    ...activePluginOps.map(p => `${p.id} (${p.status})`),
+  ]
+
+  const selectedInstalledItem = selectedInstalledId
+    ? installedItems.find(item => item.plugin.source === selectedInstalledId) ??
+      null
+    : null
+  const selectedOutdatedInfo = selectedInstalledId
+    ? outdatedByPluginId.get(selectedInstalledId)
+    : undefined
 
   const tabBar = TABS.map(tab =>
     tab === activeTab ? `[${tab}]` : ` ${tab} `,
@@ -135,77 +205,284 @@ export function PluginSettings({
     <Dialog
       title="Plugins & Marketplaces"
       subtitle={`${tabBar} (Tab to switch)`}
-      onCancel={() => onComplete(statusMessage ?? undefined)}
+      onCancel={
+        isTextPromptOpen || selectedInstalledId !== null
+          ? undefined
+          : () => onComplete(statusMessage ?? undefined)
+      }
     >
       <Box flexDirection="column" gap={1}>
+        {showMcpRedirectMessage ? (
+          <ThemedText dimColor>
+            Tip: Manage standalone MCP servers with /mcp, or browse bundled
+            plugins below.
+          </ThemedText>
+        ) : null}
+
+        {hasActiveBackgroundOps ? (
+          <ThemedText color="warning">
+            {REFRESH_ARROW} Installing/updating in background:{' '}
+            {activeBannerEntries.join(', ')}
+          </ThemedText>
+        ) : null}
+
         {statusMessage ? (
           <ThemedText color="suggestion">{statusMessage}</ThemedText>
         ) : null}
 
         {activeTab === 'Discover' ? (
-          availablePlugins.length === 0 ? (
-            <ThemedText dimColor>
-              No marketplace plugins available yet. Switch to Marketplaces (Tab)
-              to add a marketplace.
-            </ThemedText>
-          ) : (
-            <Select
-              options={availablePlugins.map(item => ({
-                label: `${item.id}${item.description ? ` — ${item.description}` : ''}`,
-                value: item.id,
-              }))}
-              onChange={selectedId => {
-                void installPluginOp(selectedId, 'user')
-                  .then(() => refreshActivePlugins(setAppState))
-                  .then(() => {
-                    onComplete(`Installed and activated plugin ${selectedId}.`)
-                  })
-                  .catch(err => {
-                    setStatusMessage(
-                      `Install failed: ${err instanceof Error ? err.message : String(err)}`,
+          installingZip ? (
+            <Box flexDirection="column" gap={1}>
+              <ThemedText bold>
+                Enter plugin .zip file path or https:// URL:
+              </ThemedText>
+              <TextInput
+                value={zipInput}
+                onChange={setZipInput}
+                onSubmit={raw => {
+                  const trimmed = raw.trim()
+                  if (!trimmed) {
+                    setInstallingZip(false)
+                    return
+                  }
+                  void installPluginArchiveCli(trimmed, { scope: 'user' })
+                    .then(res =>
+                      refreshActivePlugins(setAppState).then(() => res),
                     )
-                  })
-              }}
-              onCancel={() => onComplete()}
-            />
+                    .then(res => {
+                      setInstallingZip(false)
+                      setZipInput('')
+                      setStatusMessage(
+                        `Installed ${res.pluginId} (v${res.version}) from archive.`,
+                      )
+                    })
+                    .catch(err => {
+                      setStatusMessage(
+                        `Archive install failed: ${err instanceof Error ? err.message : String(err)}`,
+                      )
+                    })
+                }}
+              />
+            </Box>
+          ) : editingDiscoverFilter ? (
+            <Box flexDirection="column" gap={1}>
+              <ThemedText bold>
+                Filter marketplace plugins by name or description:
+              </ThemedText>
+              <TextInput
+                value={discoverFilter}
+                onChange={setDiscoverFilter}
+                onSubmit={() => {
+                  setEditingDiscoverFilter(false)
+                }}
+              />
+            </Box>
+          ) : (
+            <Box flexDirection="column" gap={1}>
+              {availablePlugins.length === 0 ? (
+                <ThemedText dimColor>
+                  No marketplace plugins available yet. Switch to Marketplaces
+                  (Tab) to add a marketplace, or install from a .zip archive.
+                </ThemedText>
+              ) : null}
+              <Select
+                options={[
+                  {
+                    label: '+ Install from .zip path/URL…',
+                    value: '__install_zip__',
+                  },
+                  ...(availablePlugins.length > 0
+                    ? [
+                        {
+                          label: discoverFilter
+                            ? `${FIGURES.pointerSmall} Filter plugins ("${discoverFilter}")…`
+                            : `${FIGURES.pointerSmall} Filter/search plugins…`,
+                          value: '__filter__',
+                        },
+                        ...(discoverFilter
+                          ? [
+                              {
+                                label: '× Clear search filter',
+                                value: '__clear_filter__',
+                              },
+                            ]
+                          : []),
+                      ]
+                    : []),
+                  ...filteredAvailablePlugins.map(item => ({
+                    label: `${item.id}${item.version ? ` (v${item.version})` : ''}${item.description ? ` — ${item.description}` : ''}`,
+                    value: `install:${item.id}`,
+                  })),
+                ]}
+                onChange={choice => {
+                  if (choice === '__install_zip__') {
+                    setInstallingZip(true)
+                  } else if (choice === '__filter__') {
+                    setEditingDiscoverFilter(true)
+                  } else if (choice === '__clear_filter__') {
+                    setDiscoverFilter('')
+                  } else if (choice.startsWith('install:')) {
+                    const selectedId = choice.slice('install:'.length)
+                    void installPluginOp(selectedId, 'user')
+                      .then(() => refreshActivePlugins(setAppState))
+                      .then(() => {
+                        onComplete(
+                          `Installed and activated plugin ${selectedId}.`,
+                        )
+                      })
+                      .catch(err => {
+                        setStatusMessage(
+                          `Install failed: ${err instanceof Error ? err.message : String(err)}`,
+                        )
+                      })
+                  }
+                }}
+                onCancel={() => onComplete(statusMessage ?? undefined)}
+              />
+            </Box>
           )
         ) : null}
 
         {activeTab === 'Installed' ? (
           installedItems.length === 0 ? (
             <ThemedText dimColor>No plugins installed.</ThemedText>
-          ) : (
-            <Select
-              options={installedItems.map(({ plugin, enabled }) => ({
-                label: `${enabled ? FIGURES.tick : '○'} ${plugin.source} (${enabled ? 'disable' : 'enable'} / uninstall)`,
-                value: `${enabled ? 'disable' : 'enable'}:${plugin.source}`,
-              }))}
-              onChange={choice => {
-                const sep = choice.indexOf(':')
-                const action = choice.slice(0, sep)
-                const targetId = choice.slice(sep + 1)
-                const op =
-                  action === 'enable'
-                    ? enablePluginOp(targetId).then(() => 'Enabled')
-                    : action === 'disable'
+          ) : selectedInstalledItem ? (
+            <Box flexDirection="column" gap={1}>
+              <ThemedText bold>
+                Manage {selectedInstalledItem.plugin.source}
+                {selectedOutdatedInfo
+                  ? ` (v${selectedOutdatedInfo.currentVersion} -> v${selectedOutdatedInfo.latestVersion} update available)`
+                  : selectedInstalledItem.plugin.manifest.version
+                    ? ` (v${selectedInstalledItem.plugin.manifest.version})`
+                    : ''}
+              </ThemedText>
+              <Select
+                options={[
+                  {
+                    label: `Toggle Enable/Disable (${selectedInstalledItem.enabled ? 'currently enabled -> disable' : 'currently disabled -> enable'})`,
+                    value: `toggle:${selectedInstalledItem.plugin.source}`,
+                  },
+                  {
+                    label: selectedOutdatedInfo
+                      ? `Update (${selectedOutdatedInfo.currentVersion} -> ${selectedOutdatedInfo.latestVersion})`
+                      : 'Update',
+                    value: `update:${selectedInstalledItem.plugin.source}`,
+                  },
+                  {
+                    label: 'Uninstall',
+                    value: `uninstall:${selectedInstalledItem.plugin.source}`,
+                  },
+                  {
+                    label: `${FIGURES.arrowLeft} Back to installed plugins`,
+                    value: '__back__',
+                  },
+                ]}
+                onChange={choice => {
+                  if (choice === '__back__') {
+                    setSelectedInstalledId(null)
+                    return
+                  }
+                  const sepIdx = choice.indexOf(':')
+                  const action = choice.slice(0, sepIdx)
+                  const targetId = choice.slice(sepIdx + 1)
+
+                  if (action === 'toggle') {
+                    const op = selectedInstalledItem.enabled
                       ? disablePluginOp({ rawSpec: targetId }).then(
                           () => 'Disabled',
                         )
-                      : uninstallPluginOp(targetId).then(() => 'Uninstalled')
-                void op
-                  .then(verb =>
-                    refreshActivePlugins(setAppState).then(() => verb),
-                  )
-                  .then(verb => {
-                    onComplete(`${verb} plugin ${targetId}.`)
-                  })
-                  .catch(err => {
-                    setStatusMessage(
-                      err instanceof Error ? err.message : String(err),
+                      : enablePluginOp(targetId).then(() => 'Enabled')
+                    void op
+                      .then(verb =>
+                        refreshActivePlugins(setAppState).then(() => verb),
+                      )
+                      .then(verb => {
+                        setSelectedInstalledId(null)
+                        setStatusMessage(`${verb} plugin ${targetId}.`)
+                      })
+                      .catch(err => {
+                        setStatusMessage(
+                          err instanceof Error ? err.message : String(err),
+                        )
+                      })
+                  } else if (action === 'update') {
+                    void updatePluginOp(targetId)
+                      .then(res =>
+                        refreshActivePlugins(setAppState).then(() => res),
+                      )
+                      .then(res => {
+                        setSelectedInstalledId(null)
+                        setStatusMessage(
+                          `Updated plugin ${res.pluginId} to v${res.version}.`,
+                        )
+                      })
+                      .catch(err => {
+                        setStatusMessage(
+                          err instanceof Error ? err.message : String(err),
+                        )
+                      })
+                  } else if (action === 'uninstall') {
+                    void uninstallPluginOp(targetId)
+                      .then(() => refreshActivePlugins(setAppState))
+                      .then(() => {
+                        setSelectedInstalledId(null)
+                        setStatusMessage(`Uninstalled plugin ${targetId}.`)
+                      })
+                      .catch(err => {
+                        setStatusMessage(
+                          err instanceof Error ? err.message : String(err),
+                        )
+                      })
+                  }
+                }}
+                onCancel={() => setSelectedInstalledId(null)}
+              />
+            </Box>
+          ) : (
+            <Select
+              options={[
+                ...(outdatedList.length > 0
+                  ? [
+                      {
+                        label: `${REFRESH_ARROW} Update all outdated plugins (${outdatedList.length})`,
+                        value: '__update_all_outdated__',
+                      },
+                    ]
+                  : []),
+                ...installedItems.map(({ plugin, enabled }) => {
+                  const outdated = outdatedByPluginId.get(plugin.source)
+                  const versionBadge = outdated
+                    ? ` (v${outdated.currentVersion} -> v${outdated.latestVersion} update available)`
+                    : plugin.manifest.version
+                      ? ` (v${plugin.manifest.version})`
+                      : ''
+                  return {
+                    label: `${enabled ? FIGURES.tick : '○'} ${plugin.source}${versionBadge} — ${enabled ? 'enabled' : 'disabled'}`,
+                    value: `select:${plugin.source}`,
+                  }
+                }),
+              ]}
+              onChange={choice => {
+                if (choice === '__update_all_outdated__') {
+                  void autoupdatePluginsCli()
+                    .then(res =>
+                      refreshActivePlugins(setAppState).then(() => res),
                     )
-                  })
+                    .then(res => {
+                      setStatusMessage(
+                        `Updated ${res.updated.length} outdated plugin(s).`,
+                      )
+                    })
+                    .catch(err => {
+                      setStatusMessage(
+                        err instanceof Error ? err.message : String(err),
+                      )
+                    })
+                } else if (choice.startsWith('select:')) {
+                  setSelectedInstalledId(choice.slice('select:'.length))
+                }
               }}
-              onCancel={() => onComplete()}
+              onCancel={() => onComplete(statusMessage ?? undefined)}
             />
           )
         ) : null}
@@ -247,7 +524,14 @@ export function PluginSettings({
             <Select
               options={[
                 { label: '+ Add marketplace…', value: '__add__' },
-                { label: '↻ Update all marketplaces', value: '__update_all__' },
+                {
+                  label: `${REFRESH_ARROW} Update all marketplaces`,
+                  value: '__update_all__',
+                },
+                {
+                  label: `${FIGURES.pointerSmall} Clean orphaned plugin cache`,
+                  value: '__clean_orphans__',
+                },
                 ...marketplaces.map(mp => ({
                   label: `Remove ${mp.name} (${mp.manifest?.plugins.length ?? 0} plugins)`,
                   value: `rm:${mp.name}`,
@@ -268,13 +552,25 @@ export function PluginSettings({
                         err instanceof Error ? err.message : String(err),
                       )
                     })
+                } else if (choice === '__clean_orphans__') {
+                  void cleanOrphanedPluginsCli()
+                    .then(res => {
+                      setStatusMessage(
+                        `Cleaned ${res.removedPaths.length} orphaned plugin director${res.removedPaths.length === 1 ? 'y' : 'ies'} (${res.freedBytes} bytes freed).`,
+                      )
+                    })
+                    .catch(err => {
+                      setStatusMessage(
+                        err instanceof Error ? err.message : String(err),
+                      )
+                    })
                 } else if (choice.startsWith('rm:')) {
                   const mpName = choice.slice(3)
                   removeMarketplace(mpName)
                   setStatusMessage(`Removed marketplace "${mpName}".`)
                 }
               }}
-              onCancel={() => onComplete()}
+              onCancel={() => onComplete(statusMessage ?? undefined)}
             />
           )
         ) : null}

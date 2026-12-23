@@ -78,6 +78,8 @@ type State = {
   cwd: string
   modelUsage: { [modelName: string]: ModelUsage }
   mainLoopModelOverride: ModelSetting | undefined
+  providerOverride: string | undefined
+  apiBaseUrlOverride: string | undefined
   initialMainLoopModel: ModelSetting
   modelStrings: ModelStrings | null
   isInteractive: boolean
@@ -213,6 +215,8 @@ function getInitialState(): State {
     cwd: resolvedCwd,
     modelUsage: {},
     mainLoopModelOverride: undefined,
+    providerOverride: undefined,
+    apiBaseUrlOverride: undefined,
     initialMainLoopModel: null,
     modelStrings: null,
     isInteractive: false,
@@ -1472,4 +1476,20 @@ export function getPromptId(): string | null {
 
 export function setPromptId(promptId: string | null): void {
   STATE.promptId = promptId
+}
+
+export function getProviderOverrideState(): string | undefined {
+  return STATE.providerOverride
+}
+
+export function setProviderOverrideState(provider: string | undefined): void {
+  STATE.providerOverride = provider
+}
+
+export function getApiBaseUrlOverrideState(): string | undefined {
+  return STATE.apiBaseUrlOverride
+}
+
+export function setApiBaseUrlOverrideState(baseUrl: string | undefined): void {
+  STATE.apiBaseUrlOverride = baseUrl
 }

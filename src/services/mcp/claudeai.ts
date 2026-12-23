@@ -7,6 +7,8 @@ import memoize from 'lodash-es/memoize.js'
 import { getOauthConfig } from '../../constants/oauth.js'
 import { logForDebugging } from '../../utilities/debug.js'
 import { isEnvFalsy } from '../../utilities/env_utils.js'
+import { getApiProvider } from '../../utilities/model/providers.js'
+import { supportsFirstPartyAnthropicCloud } from '../../utilities/provider_capabilities.js'
 import { getSecureStorage } from '../../utilities/secure_storage/index.js'
 import type { ScopedMcpServerConfig } from './types.js'
 
@@ -23,6 +25,9 @@ interface ClaudeAiMcpServerItem {
 async function fetchClaudeAiMcpConfigsImpl(): Promise<
   Record<string, ScopedMcpServerConfig>
 > {
+  if (!supportsFirstPartyAnthropicCloud()) {
+    return {}
+  }
   if (isEnvFalsy(process.env.ENABLE_CLAUDEAI_MCP_SERVERS)) {
     return {}
   }
@@ -80,7 +85,11 @@ async function fetchClaudeAiMcpConfigsImpl(): Promise<
 /**
  * Memoized fetcher for `claude.ai` remote MCP connectors.
  */
-export const fetchClaudeAiMcpConfigs = memoize(fetchClaudeAiMcpConfigsImpl)
+export const fetchClaudeAiMcpConfigs = memoize(
+  fetchClaudeAiMcpConfigsImpl,
+  () =>
+    `${getApiProvider()}:${process.env.ANTHROPIC_BASE_URL ?? ''}:${process.env.ENABLE_CLAUDEAI_MCP_SERVERS ?? ''}`,
+)
 export const fetchClaudeAIMcpConfigs = fetchClaudeAiMcpConfigs
 
 /**

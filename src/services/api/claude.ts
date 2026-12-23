@@ -135,8 +135,23 @@ import {
   isNonCustomOpusModel,
   normalizeModelStringForApi,
 } from '../../utilities/model/model.js'
-import { getApiProvider } from '../../utilities/model/providers.js'
+import {
+  getApiProvider,
+  resolveProviderForModel,
+} from '../../utilities/model/providers.js'
 import { calculateUsdCost } from '../../utilities/model_cost.js'
+import {
+  getNonAnthropicProviderAdapter,
+  isNonAnthropicProvider,
+  type NormalizedLlmRequest,
+  type NormalizedToolSchema,
+  type ProviderEndpointConfig,
+} from '../providers/index.js'
+import {
+  getApiTimeoutMs,
+  getAnthropicClient,
+  parseCustomHeaders,
+} from './client.js'
 import { jsonStringify } from '../../utilities/slow_operations.js'
 import {
   asSystemPrompt,
@@ -161,7 +176,6 @@ import {
   getCurrentLimits,
 } from '../claude_ai_limits.js'
 import { withStreamingVcr, withVcr } from '../vcr.js'
-import { getAnthropicClient } from './client.js'
 import { getApiContextManagement } from '../compact/api_microcompact.js'
 import {
   accumulateUsage,
@@ -805,7 +819,12 @@ async function* queryModelInner({
   }
 
   let resolvedModel = options.model
-  if (getApiProvider() === 'bedrock') {
+  const routedProvider = resolveProviderForModel(options.model)
+  const useNonAnthropicAdapter =
+    !options.clientFactoryOverride &&
+    isNonAnthropicProvider(routedProvider.provider)
+
+  if (!useNonAnthropicAdapter && routedProvider.provider === 'bedrock') {
     const backing = await getInferenceProfileBackingModel(options.model)
     if (backing) {
       resolvedModel = backing
@@ -931,10 +950,14 @@ async function* queryModelInner({
   messagesForApi = stripExcessMediaItems(messagesForApi, API_MAX_MEDIA_PER_REQUEST)
 
   const fingerprint = computeFingerprintFromMessages(messagesForApi)
-  const attributionHeader = getAttributionHeader(fingerprint)
+  const attributionHeader = getAttributionHeader(
+    fingerprint,
+    routedProvider.provider,
+  )
   const cliPrefix = getCliSyspromptPrefix({
     isNonInteractive: Boolean(options.isNonInteractiveSession),
     hasAppendSystemPrompt: Boolean(options.hasAppendSystemPrompt),
+    provider: routedProvider.provider,
   })
 
   const finalizedSystemPrompt = asSystemPrompt(
@@ -1151,6 +1174,99 @@ async function* queryModelInner({
   let ttftMs = 0
   let totalCostUsd = 0
 
+  const nonAnthropicEndpoint: ProviderEndpointConfig | null =
+    useNonAnthropicAdapter && isNonAnthropicProvider(routedProvider.provider)
+      ? {
+          provider: routedProvider.provider,
+          family: routedProvider.protocolFamily,
+          modelId: routedProvider.modelId,
+          baseUrl: routedProvider.baseUrl,
+          apiKey: routedProvider.apiKey,
+          requiresApiKey: routedProvider.requiresApiKey,
+          headers: parseCustomHeaders(
+            process.env.COPILOT_CLI_CUSTOM_HEADERS ??
+              process.env.ANTHROPIC_CUSTOM_HEADERS,
+          ),
+        }
+      : null
+
+  const buildNonAnthropicRequest = (
+    retryContext: RetryContext,
+    maxTokensCap?: number,
+  ): NormalizedLlmRequest => {
+    const rawMaxTokens =
+      retryContext.maxTokensOverride ||
+      options.maxOutputTokensOverride ||
+      getMaxOutputTokensForModel(options.model)
+    const maxOutputTokens =
+      maxTokensCap !== undefined
+        ? Math.min(rawMaxTokens, maxTokensCap)
+        : rawMaxTokens
+
+    const appliedEffort = resolveAppliedEffort(
+      options.model,
+      options.effortValue,
+    )
+    const effort =
+      appliedEffort === 'low' ||
+      appliedEffort === 'medium' ||
+      appliedEffort === 'high' ||
+      appliedEffort === 'max'
+        ? appliedEffort
+        : undefined
+
+    const normalizedTools: NormalizedToolSchema[] = toolSchemas
+      .filter(
+        t =>
+          !(t as unknown as Record<string, unknown>).defer_loading,
+      )
+      .map(t => ({
+        name: t.name,
+        ...(typeof t.description === 'string'
+          ? { description: t.description }
+          : {}),
+        input_schema: (t.input_schema ?? {
+          type: 'object',
+          properties: {},
+        }) as Record<string, unknown>,
+      }))
+
+    const cleanMessages: MessageParam[] = messagesForApi.map(m =>
+      m.type === 'user'
+        ? userMessageToMessageParam(m, false, false)
+        : assistantMessageToMessageParam(m, false, false),
+    )
+
+    const joinedSystemPrompt = [cliPrefix, ...systemPrompt]
+      .map(s => s.trim())
+      .filter(Boolean)
+      .join('\n\n')
+
+    const disableThinking = isEnvTruthy(
+      process.env.COPILOT_CLI_DISABLE_THINKING,
+    )
+    const effectiveThinking: ThinkingConfig =
+      disableThinking || !modelSupportsThinking(options.model)
+        ? { type: 'disabled' }
+        : retryContext.thinkingConfig
+
+    return {
+      model: routedProvider.modelId,
+      systemPrompt: joinedSystemPrompt,
+      messages: cleanMessages,
+      tools: normalizedTools,
+      ...(options.toolChoice ? { toolChoice: options.toolChoice } : {}),
+      maxOutputTokens,
+      ...(options.temperatureOverride !== undefined
+        ? { temperature: options.temperatureOverride }
+        : {}),
+      thinkingConfig: effectiveThinking,
+      ...(effort ? { effort } : {}),
+      ...(options.outputFormat ? { outputFormat: options.outputFormat } : {}),
+      extraBody: getExtraBodyParams(),
+    }
+  }
+
   const runFallback = async function* (
     initialConsecutive529Errors: number,
   ): AsyncGenerator<StreamEvent | AssistantMessage | SystemApiErrorMessage, void> {
@@ -1163,23 +1279,56 @@ async function* queryModelInner({
     let fallbackMessage: AssistantMessage | null = null
     let fallbackUsage: PartialApiUsage | null = null
     try {
-      const result = yield* executeNonStreamingRequest(
-        getClient,
-        {
-          maxRetries: options.maxRetries,
-          model: options.model,
-          thinkingConfig,
-          fallbackModel: options.fallbackModel,
-          fastMode: options.fastMode,
-          signal,
-          querySource: options.querySource,
-          initialConsecutive529Errors,
-        },
-        paramsFromContext,
-        () => {
-          attemptStart = Date.now()
-        },
-      )
+      const result =
+        useNonAnthropicAdapter &&
+        nonAnthropicEndpoint &&
+        isNonAnthropicProvider(routedProvider.provider)
+          ? yield* withRetry(
+              async () => ({}) as Anthropic,
+              async (_client, _attempt, retryContext) => {
+                attemptStart = Date.now()
+                const adapter = getNonAnthropicProviderAdapter(
+                  routedProvider.provider as import('../providers/index.js').NonAnthropicProviderId,
+                )
+                const req = buildNonAnthropicRequest(
+                  retryContext,
+                  MAX_NON_STREAMING_TOKENS,
+                )
+                return adapter.completeChat(req, {
+                  endpoint: nonAnthropicEndpoint,
+                  signal,
+                  fetchOverride: options.fetchOverride,
+                  timeoutMs: getApiTimeoutMs(),
+                })
+              },
+              {
+                maxRetries: options.maxRetries,
+                model: options.model,
+                thinkingConfig,
+                fallbackModel: options.fallbackModel,
+                fastMode: options.fastMode,
+                signal,
+                querySource: options.querySource,
+                initialConsecutive529Errors,
+              },
+            )
+          : yield* executeNonStreamingRequest(
+              getClient,
+              {
+                maxRetries: options.maxRetries,
+                model: options.model,
+                thinkingConfig,
+                fallbackModel: options.fallbackModel,
+                fastMode: options.fastMode,
+                signal,
+                querySource: options.querySource,
+                initialConsecutive529Errors,
+              },
+              paramsFromContext,
+              () => {
+                attemptStart = Date.now()
+              },
+            )
 
       streamRequestId = result.requestId
       responseHeaders = result.headers ?? null
@@ -1229,36 +1378,70 @@ async function* queryModelInner({
     }
 
     try {
-      const streamResult = yield* withRetry(
-        getClient,
-        async (client, _attempt, retryContext) => {
-          attemptStart = Date.now()
-          const params = paramsFromContext(retryContext)
-          const response = await client.beta.messages
-            .create(
+      const streamResult =
+        useNonAnthropicAdapter &&
+        nonAnthropicEndpoint &&
+        isNonAnthropicProvider(routedProvider.provider)
+          ? yield* withRetry(
+              async () => ({}) as Anthropic,
+              async (_client, _attempt, retryContext) => {
+                attemptStart = Date.now()
+                const adapter = getNonAnthropicProviderAdapter(
+                  routedProvider.provider as import('../providers/index.js').NonAnthropicProviderId,
+                )
+                const req = buildNonAnthropicRequest(retryContext)
+                const res = await adapter.streamChat(req, {
+                  endpoint: nonAnthropicEndpoint,
+                  signal,
+                  fetchOverride: options.fetchOverride,
+                  timeoutMs: getApiTimeoutMs(),
+                })
+                return {
+                  data: res.stream as unknown as RawStreamLike,
+                  requestId: res.requestId,
+                  response: res.response,
+                }
+              },
               {
-                ...params,
-                stream: true,
-              } as Parameters<typeof client.beta.messages.create>[0],
-              { signal },
+                maxRetries: options.maxRetries,
+                model: options.model,
+                thinkingConfig,
+                fallbackModel: options.fallbackModel,
+                fastMode: options.fastMode,
+                signal,
+                querySource: options.querySource,
+              },
             )
-            .withResponse()
-          return {
-            data: response.data as unknown as RawStreamLike,
-            requestId: response.request_id ?? undefined,
-            response: response.response,
-          }
-        },
-        {
-          maxRetries: options.maxRetries,
-          model: options.model,
-          thinkingConfig,
-          fallbackModel: options.fallbackModel,
-          fastMode: options.fastMode,
-          signal,
-          querySource: options.querySource,
-        },
-      )
+          : yield* withRetry(
+              getClient,
+              async (client, _attempt, retryContext) => {
+                attemptStart = Date.now()
+                const params = paramsFromContext(retryContext)
+                const response = await client.beta.messages
+                  .create(
+                    {
+                      ...params,
+                      stream: true,
+                    } as Parameters<typeof client.beta.messages.create>[0],
+                    { signal },
+                  )
+                  .withResponse()
+                return {
+                  data: response.data as unknown as RawStreamLike,
+                  requestId: response.request_id ?? undefined,
+                  response: response.response,
+                }
+              },
+              {
+                maxRetries: options.maxRetries,
+                model: options.model,
+                thinkingConfig,
+                fallbackModel: options.fallbackModel,
+                fastMode: options.fastMode,
+                signal,
+                querySource: options.querySource,
+              },
+            )
 
       stream = streamResult.data
       streamRequestId = streamResult.requestId
@@ -1778,6 +1961,20 @@ export async function verifyApiKey(
     return true
   }
   const model = getSmallFastModel()
+  const routed = resolveProviderForModel(model)
+  if (isNonAnthropicProvider(routed.provider)) {
+    const adapter = getNonAnthropicProviderAdapter(routed.provider)
+    return adapter.verifyCredentials({
+      endpoint: {
+        provider: routed.provider,
+        family: routed.protocolFamily,
+        modelId: routed.modelId,
+        baseUrl: routed.baseUrl,
+        apiKey: apiKey || routed.apiKey,
+        requiresApiKey: routed.requiresApiKey,
+      },
+    })
+  }
   const betas = getModelBetas(model)
 
   try {

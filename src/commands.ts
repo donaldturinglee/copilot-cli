@@ -1,3 +1,4 @@
+import { advisorCommand } from './commands/advisor/index.js'
 import { agentsCommand } from './commands/agents/index.js'
 import { bridgeCommand } from './commands/bridge/index.js'
 import { bridgeKickCommand } from './commands/bridge_kick.js'
@@ -6,6 +7,8 @@ import { CONTEXT_SECURITY_COMMANDS } from './commands/context_security_commands.
 import { desktopCommand } from './commands/desktop/index.js'
 import { GIT_DIAGNOSTIC_COMMANDS } from './commands/git_diagnostic_commands.js'
 import { ideCommand } from './commands/ide/index.js'
+import { initVerifiersCommand } from './commands/init_verifiers/index.js'
+import { insightsCommand } from './commands/insights/index.js'
 import { installCommand } from './commands/install.js'
 import { installGithubAppCommand } from './commands/install_github_app/index.js'
 import { installSlackAppCommand } from './commands/install_slack_app/index.js'
@@ -14,6 +17,8 @@ import { mobileCommand } from './commands/mobile/index.js'
 import { MODEL_SETTINGS_COMMANDS } from './commands/model_settings_commands.js'
 import { passesCommand } from './commands/passes/index.js'
 import { pluginSlashCommand } from './commands/plugin/index.js'
+import { prCommentsCommand } from './commands/pr_comments/index.js'
+import { providerCommand } from './commands/provider/index.js'
 import {
   BRIDGE_SAFE_COMMANDS,
   filterVisibleCommands,
@@ -63,6 +68,11 @@ const BUILTIN_COMMANDS: readonly Command[] = [
   ...MODEL_SETTINGS_COMMANDS,
   ...CONTEXT_SECURITY_COMMANDS,
   ...GIT_DIAGNOSTIC_COMMANDS,
+  providerCommand,
+  advisorCommand,
+  insightsCommand,
+  prCommentsCommand,
+  initVerifiersCommand,
   tasksCommand,
   agentsCommand,
   mcpSlashCommand,

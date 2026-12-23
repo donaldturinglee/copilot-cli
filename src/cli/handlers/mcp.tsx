@@ -25,6 +25,11 @@ import { McpServerConfigSchema } from '../../services/mcp/types.js'
 import { readClaudeDesktopMcpServers } from '../../utilities/claude_desktop.js'
 import { saveCurrentProjectConfig } from '../../utilities/config.js'
 import { getCwd } from '../../utilities/cwd.js'
+import {
+  EXTERNAL_MCP_CLIENT_IDS,
+  readExternalClientMcpServers,
+  type ExternalMcpClientId,
+} from '../../utilities/mcp_client_import.js'
 
 /**
  * Handles `copilot mcp serve`.
@@ -223,6 +228,50 @@ export async function mcpAddFromDesktopHandler(options?: {
   }
   process.stdout.write(
     `Imported ${entries.length} MCP server(s) from ${path} into ${scopeRaw} scope.\n`,
+  )
+}
+
+/**
+ * Handles `copilot mcp import-from-client [client]`.
+ */
+export async function mcpImportFromClientHandler(
+  clientArg?: string,
+  options?: { scope?: string; configPath?: string; homeDirOverride?: string },
+): Promise<void> {
+  const scopeRaw = (options?.scope ?? 'local').toLowerCase()
+  if (scopeRaw !== 'local' && scopeRaw !== 'user' && scopeRaw !== 'project') {
+    throw new Error(`Invalid --scope "${options?.scope}".`)
+  }
+
+  const normalizedClient = (clientArg?.trim() || 'all').toLowerCase()
+  if (
+    normalizedClient !== 'all' &&
+    !(EXTERNAL_MCP_CLIENT_IDS as readonly string[]).includes(normalizedClient)
+  ) {
+    throw new Error(
+      `Invalid client "${clientArg}". Valid clients: all, ${EXTERNAL_MCP_CLIENT_IDS.join(', ')}.`,
+    )
+  }
+
+  const targetClient = normalizedClient as ExternalMcpClientId | 'all'
+  const { client, paths, servers } = readExternalClientMcpServers({
+    client: targetClient,
+    customPath: options?.configPath,
+    homeDirOverride: options?.homeDirOverride,
+  })
+  const entries = Object.entries(servers)
+  if (paths.length === 0 || entries.length === 0) {
+    process.stdout.write(
+      `No MCP servers found in ${client} configuration.\n`,
+    )
+    return
+  }
+
+  for (const [name, cfg] of entries) {
+    addMcpConfig(name, cfg, scopeRaw)
+  }
+  process.stdout.write(
+    `Imported ${entries.length} MCP server(s) from ${client} (${paths.join(', ')}) into ${scopeRaw} scope.\n`,
   )
 }
 

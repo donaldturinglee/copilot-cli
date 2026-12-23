@@ -4,8 +4,10 @@
 
 import { type ApiProvider, getApiProvider } from './providers.js'
 
-const DEPRECATION_SCHEDULE: Record<string, Record<ApiProvider, string | null>> =
-  {
+const DEPRECATION_SCHEDULE: Record<
+  string,
+  Partial<Record<ApiProvider, string | null>>
+> = {
     'claude-3-opus': {
       firstParty: 'January 5, 2026',
       vertex: 'January 5, 2026',

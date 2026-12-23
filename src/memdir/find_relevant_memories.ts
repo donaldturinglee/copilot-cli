@@ -7,7 +7,7 @@
 import { z } from 'zod/v4'
 import { safeParseJson } from '../utilities/json.js'
 import { extractTextContent } from '../utilities/messages.js'
-import { getDefaultSonnetModel } from '../utilities/model/model.js'
+import { resolveProviderTierModel } from '../utilities/model/model.js'
 import { sideQuery } from '../utilities/side_query.js'
 import { formatMemoryManifest, scanMemoryFiles } from './memory_scan.js'
 
@@ -59,7 +59,7 @@ export async function findRelevantMemories(
 
   try {
     const response = await queryFn({
-      model: getDefaultSonnetModel(),
+      model: resolveProviderTierModel('balanced'),
       skipSystemPromptPrefix: true,
       maxTokens: 256,
       querySource: 'memdir_relevance',

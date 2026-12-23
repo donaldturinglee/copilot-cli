@@ -14,15 +14,19 @@ import type { AppState } from '../state/app_state_store.js'
 import type { Command, LocalJsxCommandContext } from '../types/command.js'
 import type { LogOption } from '../types/logs.js'
 import { getCwd } from '../utilities/cwd.js'
+import { renderAnsiToPng } from '../utilities/ansi_to_png.js'
+import { renderAnsiToSvg } from '../utilities/ansi_to_svg.js'
 import { renderTranscriptMarkdown } from '../utilities/export_renderer.js'
 import { createEmptyFileHistoryState } from '../utilities/file_history.js'
 import { applyPermissionUpdates } from '../utilities/permissions/permission_update.js'
+import { forkConversationSession } from '../utilities/session_branch.js'
 import {
   loadMessageLogs,
   saveCustomTitle,
   saveTag,
 } from '../utilities/session_storage.js'
 import {
+  answerSideQuestion,
   formatSideQuestionResponse,
   parseSideQuestion,
 } from '../utilities/side_question.js'
@@ -105,13 +109,17 @@ export const SESSION_COMMANDS: Command[] = [
     description: 'Branch the current conversation into a new fork',
     argumentHint: '[name]',
     call: async (args, context) => {
-      const label = args.trim() || `branch-${Date.now().toString(36)}`
+      const forked = await forkConversationSession({
+        messages: context.messages,
+        branchName: args.trim() || undefined,
+        parentSessionId: getSessionId(),
+        switchToFork: true,
+      })
       const runtime = getCommandRuntime(context)
-      runtime.setSessionTitle?.(label)
-      void saveCustomTitle(getSessionId() as UUID, label).catch(() => {})
+      runtime.setSessionTitle?.(forked.branchTitle)
       return {
         type: 'text',
-        value: `Created conversation branch "${label}" (${context.messages.length} messages preserved).`,
+        value: `Created conversation branch "${forked.branchTitle}" (${forked.branchSessionId}, ${forked.messageCount} messages preserved).`,
       }
     },
   }),
@@ -150,14 +158,23 @@ export const SESSION_COMMANDS: Command[] = [
 
   makeLocalJsxCommand({
     name: 'export',
-    description: 'Export the current conversation transcript to Markdown',
-    argumentHint: '[filename.md]',
+    description: 'Export the current conversation transcript to Markdown, SVG, or PNG',
+    argumentHint: '[filename.md | filename.svg | filename.png]',
     call: async (onDone, context, args) => {
       const target = args.trim()
       if (target) {
         const outPath = resolve(getCwd(), target)
         const md = renderTranscriptMarkdown(context.messages)
-        writeFileSync(outPath, md, 'utf8')
+        const lower = outPath.toLowerCase()
+        if (lower.endsWith('.svg')) {
+          const svg = renderAnsiToSvg(md, { title: 'Copilot CLI Transcript' })
+          writeFileSync(outPath, svg, 'utf8')
+        } else if (lower.endsWith('.png')) {
+          const png = renderAnsiToPng(md)
+          writeFileSync(outPath, png)
+        } else {
+          writeFileSync(outPath, md, 'utf8')
+        }
         onDone(`Exported transcript to ${outPath}`)
         return null
       }
@@ -200,17 +217,23 @@ export const SESSION_COMMANDS: Command[] = [
     description: 'Ask a quick ephemeral side question without polluting context',
     argumentHint: '<question>',
     immediate: true,
-    call: async args => {
+    call: async (args, context) => {
       const req = parseSideQuestion(args)
       if (!req) {
         return { type: 'text', value: 'Usage: /btw <quick side question>' }
       }
+      const state = getCommandRuntime(context).getAppState?.()
+      const activeModel =
+        state?.mainLoopModelForSession ?? state?.mainLoopModel ?? undefined
+      const answered = await answerSideQuestion({
+        question: req.question,
+        messages: context.messages,
+        model: typeof activeModel === 'string' ? activeModel : undefined,
+        signal: context.abortController.signal,
+      })
       return {
         type: 'text',
-        value: formatSideQuestionResponse(
-          req.question,
-          'Side question noted (ephemeral — not added to main conversation context).',
-        ),
+        value: formatSideQuestionResponse(req.question, answered.answer),
       }
     },
   }),

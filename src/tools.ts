@@ -48,10 +48,17 @@ import { CronCreateTool } from './tools/schedule_cron_tool/cron_create_tool.js'
 import { CronDeleteTool } from './tools/schedule_cron_tool/cron_delete_tool.js'
 import { CronListTool } from './tools/schedule_cron_tool/cron_list_tool.js'
 import {
+  isReplModeEnabled,
+  REPL_ONLY_TOOLS,
+  REPL_TOOL_NAME,
+} from './tools/repl_tool/constants.js'
+import { REPLTool } from './tools/repl_tool/repl_tool.js'
+import {
   registerAgentMessageResumer,
   SendMessageTool,
 } from './tools/send_message_tool/send_message_tool.js'
 import { SkillTool } from './tools/skill_tool/skill_tool.js'
+import { SleepTool } from './tools/sleep_tool/sleep_tool.js'
 import { TaskCreateTool } from './tools/task_create_tool/task_create_tool.js'
 import { TaskGetTool } from './tools/task_get_tool/task_get_tool.js'
 import { TaskListTool } from './tools/task_list_tool/task_list_tool.js'
@@ -60,6 +67,7 @@ import { TaskStopTool } from './tools/task_stop_tool/task_stop_tool.js'
 import { TaskUpdateTool } from './tools/task_update_tool/task_update_tool.js'
 import { TeamCreateTool } from './tools/team_create_tool/team_create_tool.js'
 import { TeamDeleteTool } from './tools/team_delete_tool/team_delete_tool.js'
+import { TestingPermissionTool } from './tools/testing/testing_permission_tool.js'
 import { TodoWriteTool } from './tools/todo_write_tool/todo_write_tool.js'
 import { ToolSearchTool } from './tools/tool_search_tool/tool_search_tool.js'
 import { WebFetchTool } from './tools/web_fetch_tool/web_fetch_tool.js'
@@ -153,6 +161,8 @@ registerAgentMessageResumer(async ({ agentId, message, context }) => {
   }
 })
 
+export { REPL_ONLY_TOOLS }
+
 export const TOOL_PRESETS = ['default'] as const
 export type ToolPresetName = (typeof TOOL_PRESETS)[number]
 
@@ -200,6 +210,9 @@ const DEFAULT_BUILT_IN_TOOLS: AnyTool[] = [
   asAnyTool(LSPTool),
   asAnyTool(ListMcpResourcesTool),
   asAnyTool(ReadMcpResourceTool),
+  asAnyTool(REPLTool),
+  asAnyTool(SleepTool),
+  asAnyTool(TestingPermissionTool),
 ]
 
 let builtInToolsOverride: AnyTool[] | null = null
@@ -279,7 +292,15 @@ export function getTools(
   }
 
   const enabled = pool.filter(tool => tool.isEnabled())
-  return filterToolsByDenyRules(enabled, permissionContext)
+  const filtered = filterToolsByDenyRules(enabled, permissionContext)
+  if (
+    isReplModeEnabled() &&
+    !isEnvTruthy(process.env.COPILOT_CLI_SIMPLE) &&
+    filtered.some(tool => toolMatchesName(tool, REPL_TOOL_NAME))
+  ) {
+    return filtered.filter(tool => !REPL_ONLY_TOOLS.has(tool.name))
+  }
+  return filtered
 }
 
 /**

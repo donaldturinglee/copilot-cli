@@ -8,6 +8,10 @@ import { mkdir, readFile, stat, writeFile } from 'fs/promises'
 import { basename, dirname, isAbsolute, normalize, resolve } from 'path'
 import { getOauthConfig } from '../../constants/oauth.js'
 import { getAuthHeaders, getUserAgent } from '../../utilities/http.js'
+import {
+  formatUnsupportedCapabilityError,
+  supportsAnthropicFilesApi,
+} from '../../utilities/provider_capabilities.js'
 import { sleep } from '../../utilities/sleep.js'
 
 export const FILES_API_BETA_HEADER = 'files-api-2025-04-14,oauth-2025-04-20'
@@ -39,6 +43,11 @@ function getFilesApiBaseUrl(): string {
 }
 
 function buildFilesApiHeaders(): Record<string, string> {
+  if (!process.env.ANTHROPIC_BASE_URL && !supportsAnthropicFilesApi()) {
+    throw new Error(
+      formatUnsupportedCapabilityError('Anthropic Files API (--file)'),
+    )
+  }
   const auth = getAuthHeaders()
   if (auth.error) {
     throw new Error(`Files API authentication failed: ${auth.error}`)
@@ -62,7 +71,14 @@ async function withFileApiRetry<Result>(
       lastError = error
       const status = (error as { response?: { status?: number } })?.response
         ?.status
-      const retryable = status === undefined || status === 429 || status >= 500
+      const isNonRetryableLocalError =
+        status === undefined &&
+        error instanceof Error &&
+        (error.message.includes('is not supported') ||
+          error.message.includes('authentication failed'))
+      const retryable =
+        !isNonRetryableLocalError &&
+        (status === undefined || status === 429 || status >= 500)
       if (!retryable || attempt === MAX_RETRIES) {
         throw error
       }

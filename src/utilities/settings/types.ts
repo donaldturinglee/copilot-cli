@@ -281,6 +281,21 @@ export const SettingsSchema = lazySchema(() =>
       includeCoAuthoredBy: z.boolean().optional(),
       includeGitInstructions: z.boolean().optional(),
       permissions: PermissionsSchema().optional(),
+      provider: z.string().optional(),
+      apiBaseUrl: z.string().optional(),
+      providers: z
+        .record(
+          z.string(),
+          z
+            .object({
+              baseUrl: z.string().optional(),
+              apiKeyEnv: z.string().optional(),
+              defaultModel: z.string().optional(),
+              headers: z.record(z.string(), z.string()).optional(),
+            })
+            .passthrough(),
+        )
+        .optional(),
       model: z.string().optional(),
       availableModels: z.array(z.string()).optional(),
       modelOverrides: z.record(z.string(), z.string()).optional(),

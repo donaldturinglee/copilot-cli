@@ -3,9 +3,13 @@
  */
 
 import { getFeatureValueCachedMayBeStale } from '../services/analytics/growthbook.js'
-import { isEnvDefinedFalsy } from '../utilities/env_utils.js'
+import { isEnvDefinedFalsy, isEnvTruthy } from '../utilities/env_utils.js'
 import { isFeatureEnabled } from '../utilities/feature_flags.js'
-import { getApiProvider } from '../utilities/model/providers.js'
+import {
+  type ApiProvider,
+  getApiProvider,
+  isAnthropicProvider,
+} from '../utilities/model/providers.js'
 import { getWorkload } from '../utilities/workload_context.js'
 
 export const DEFAULT_PREFIX =
@@ -17,10 +21,18 @@ export const AGENT_SDK_CLAUDE_CODE_PRESET_PREFIX =
 export const AGENT_SDK_PREFIX =
   "You are a Claude agent, built on Anthropic's Claude Agent SDK."
 
+export const VENDOR_NEUTRAL_PREFIX =
+  'You are Copilot CLI, an interactive terminal coding agent.'
+
+export const VENDOR_NEUTRAL_AGENT_SDK_PREFIX =
+  'You are Copilot CLI, a coding agent.'
+
 export const CLI_SYSPROMPT_PREFIXES: ReadonlySet<string> = new Set([
   DEFAULT_PREFIX,
   AGENT_SDK_CLAUDE_CODE_PRESET_PREFIX,
   AGENT_SDK_PREFIX,
+  VENDOR_NEUTRAL_PREFIX,
+  VENDOR_NEUTRAL_AGENT_SDK_PREFIX,
 ])
 
 function getMacroVersion(): string {
@@ -36,8 +48,19 @@ function getMacroVersion(): string {
 export function getCliSyspromptPrefix(options?: {
   isNonInteractive: boolean
   hasAppendSystemPrompt: boolean
+  provider?: ApiProvider
 }): string {
-  if (getApiProvider() === 'vertex') {
+  const provider = options?.provider ?? getApiProvider()
+  if (
+    !isAnthropicProvider(provider) ||
+    isEnvTruthy(process.env.COPILOT_CLI_NEUTRAL_SYSTEM_PROMPT)
+  ) {
+    if (options?.isNonInteractive && !options?.hasAppendSystemPrompt) {
+      return VENDOR_NEUTRAL_AGENT_SDK_PREFIX
+    }
+    return VENDOR_NEUTRAL_PREFIX
+  }
+  if (provider === 'vertex') {
     return DEFAULT_PREFIX
   }
   if (options?.isNonInteractive) {
@@ -51,9 +74,16 @@ export function getCliSyspromptPrefix(options?: {
 /**
  * Formats the `x-anthropic-billing-header` system block carrying version,
  * message fingerprint, entrypoint, optional client attestation, and workload.
+ * Omitted automatically for non-Anthropic providers.
  */
-export function getAttributionHeader(fingerprint: string): string {
+export function getAttributionHeader(
+  fingerprint: string,
+  provider?: ApiProvider,
+): string {
+  const activeProvider = provider ?? getApiProvider()
   if (
+    !isAnthropicProvider(activeProvider) ||
+    isEnvTruthy(process.env.COPILOT_CLI_NEUTRAL_SYSTEM_PROMPT) ||
     isEnvDefinedFalsy(process.env.COPILOT_CLI_ATTRIBUTION_HEADER) ||
     !getFeatureValueCachedMayBeStale('tengu_attribution_header', true)
   ) {

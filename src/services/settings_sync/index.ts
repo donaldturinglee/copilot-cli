@@ -15,10 +15,7 @@ import {
 import { getMemoryPath } from '../../utilities/config.js'
 import { logForDiagnosticsNoPII } from '../../utilities/diag_logs.js'
 import { getRepoRemoteHash } from '../../utilities/git.js'
-import {
-  getApiProvider,
-  isFirstPartyAnthropicBaseUrl,
-} from '../../utilities/model/providers.js'
+import { supportsFirstPartyAnthropicCloud } from '../../utilities/provider_capabilities.js'
 import { markInternalWrite } from '../../utilities/settings/internal_writes.js'
 import { getSettingsFilePathForSource } from '../../utilities/settings/settings.js'
 import { resetSettingsCache } from '../../utilities/settings/settings_cache.js'
@@ -44,8 +41,7 @@ export function _resetDownloadPromiseForTesting(): void {
 }
 
 function isUsingOauthForSync(): boolean {
-  if (getApiProvider() !== 'firstParty') return false
-  if (!isFirstPartyAnthropicBaseUrl()) return false
+  if (!supportsFirstPartyAnthropicCloud()) return false
   const tokens = getClaudeAiOauthTokens()
   return Boolean(
     tokens?.accessToken && tokens.scopes?.includes(CLAUDE_AI_INFERENCE_SCOPE),
@@ -129,6 +125,18 @@ export async function fetchUserSettings(options?: {
   httpClient?: AxiosInstance
   accessToken?: string
 }): Promise<SettingsSyncFetchResult> {
+  if (
+    !options?.httpClient &&
+    !options?.baseUrl &&
+    !options?.accessToken &&
+    !supportsFirstPartyAnthropicCloud()
+  ) {
+    return {
+      success: false,
+      error: 'Settings sync is only available for first-party Anthropic cloud',
+      skipRetry: true,
+    }
+  }
   if (!options?.httpClient && !options?.accessToken) {
     await checkAndRefreshOauthTokenIfNeeded()
   }
@@ -179,6 +187,17 @@ export async function uploadUserSettings(
     accessToken?: string
   },
 ): Promise<SettingsSyncUploadResult> {
+  if (
+    !options?.httpClient &&
+    !options?.baseUrl &&
+    !options?.accessToken &&
+    !supportsFirstPartyAnthropicCloud()
+  ) {
+    return {
+      success: false,
+      error: 'Settings sync is only available for first-party Anthropic cloud',
+    }
+  }
   for (const [key, val] of Object.entries(changedEntries)) {
     if (Buffer.byteLength(val, 'utf8') > SETTINGS_SYNC_MAX_FILE_SIZE_BYTES) {
       return {

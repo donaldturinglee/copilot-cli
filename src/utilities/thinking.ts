@@ -9,7 +9,7 @@ import { isFeatureEnabled } from './feature_flags.js'
 import { resolveAntModel } from './model/ant_models.js'
 import { getCanonicalName } from './model/model.js'
 import { get3pModelCapabilityOverride } from './model/model_support_overrides.js'
-import { getApiProvider } from './model/providers.js'
+import { getApiProvider, resolveProviderForModel } from './model/providers.js'
 import { getInitialSettings } from './settings/settings.js'
 
 export type ThinkingConfig =
@@ -81,7 +81,7 @@ export function getRainbowColor(charIndex: number, shimmer = false): string {
 }
 
 /**
- * Returns true if `model` supports extended thinking.
+ * Returns true if `model` supports extended thinking / reasoning.
  */
 export function modelSupportsThinking(model: string): boolean {
   const override = get3pModelCapabilityOverride(model, 'thinking')
@@ -91,8 +91,36 @@ export function modelSupportsThinking(model: string): boolean {
   if (resolveAntModel(model)) {
     return true
   }
-  const provider = getApiProvider()
+
+  const resolved = resolveProviderForModel(model)
+  const bare = resolved.modelId.toLowerCase()
+  const leaf = bare.includes('/') ? bare.slice(bare.lastIndexOf('/') + 1) : bare
+
+  // OpenAI reasoning models (o1*, o3*, o4*, gpt-5*)
+  if (/^(?:o1|o3|o4|gpt-5)(?:$|-)/.test(leaf)) {
+    return true
+  }
+  // Gemini thinking models (gemini-2.5-*, gemini-3*)
+  if (leaf.startsWith('gemini-2.5-') || leaf.startsWith('gemini-3')) {
+    return true
+  }
+  // Local / OpenRouter reasoning models (deepseek-r1*, qwq*, *thinking*)
+  if (
+    leaf.startsWith('deepseek-r1') ||
+    leaf.startsWith('qwq') ||
+    bare.includes('thinking')
+  ) {
+    return true
+  }
+
   const canonical = getCanonicalName(model)
+  if (!resolved.isAnthropicFamily && !canonical.startsWith('claude-')) {
+    return false
+  }
+
+  const provider = resolved.isAnthropicFamily
+    ? resolved.provider
+    : getApiProvider()
   if (provider === 'firstParty' || provider === 'foundry') {
     return !canonical.includes('claude-3-')
   }
@@ -116,6 +144,9 @@ export function modelSupportsAdaptiveThinking(model: string): boolean {
     canonical.includes('sonnet') ||
     canonical.includes('haiku')
   ) {
+    return false
+  }
+  if (!resolveProviderForModel(model).isAnthropicFamily) {
     return false
   }
   const provider = getApiProvider()

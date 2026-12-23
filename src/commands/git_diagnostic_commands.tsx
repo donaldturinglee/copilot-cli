@@ -15,6 +15,7 @@ import {
 import { getReleaseNotes } from '../utilities/release_notes.js'
 import { applySettingsChange } from '../utilities/settings/apply_settings_change.js'
 import { updateSettingsForSource } from '../utilities/settings/settings.js'
+import { runTerminalSetup } from '../utilities/terminal_setup/index.js'
 import {
   makeLocalCommand,
   makeLocalJsxCommand,
@@ -147,11 +148,11 @@ export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
 
   makeLocalCommand({
     name: 'terminal-setup',
-    description: 'Configure Shift+Enter and Kitty/CSI-u keyboard protocol tips',
-    call: async () => ({
+    description: 'Auto-configure Shift+Enter multiline keybindings and terminal backups',
+    argumentHint: '[--dry-run | --restore | <terminal>]',
+    call: async args => ({
       type: 'text',
-      value:
-        'Copilot CLI automatically enables Bracketed Paste, Focus events, and Kitty keyboard protocol on supported terminals.',
+      value: await runTerminalSetup(args),
     }),
   }),
 

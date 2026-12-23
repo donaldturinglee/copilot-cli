@@ -7,9 +7,14 @@ import { getGlobalConfig } from './config.js'
 import { isEnvTruthy } from './env_utils.js'
 import { resolveAntModel } from './model/ant_models.js'
 import { getModelCapability } from './model/model_capabilities.js'
+import {
+  parseProviderModelSpec,
+  resolveProviderForModel,
+} from './model/providers.js'
 
 export const MODEL_CONTEXT_WINDOW_DEFAULT = 200_000
 export const MODEL_CONTEXT_WINDOW_1M = 1_000_000
+export const LOCAL_MODEL_CONTEXT_WINDOW_DEFAULT = 128_000
 export const COMPACT_MAX_OUTPUT_TOKENS = 20_000
 export const MAX_OUTPUT_TOKENS_DEFAULT = 32_000
 export const MAX_OUTPUT_TOKENS_UPPER_LIMIT = 64_000
@@ -20,6 +25,12 @@ export interface TokenUsageLike {
   input_tokens: number
   cache_creation_input_tokens?: number | null
   cache_read_input_tokens?: number | null
+}
+
+function getNormalizedLeafModelId(model: string): string {
+  const withoutSuffix = model.replace(/\[(1|2)m\]/gi, '').trim()
+  const bare = parseProviderModelSpec(withoutSuffix).modelId.toLowerCase()
+  return bare.includes('/') ? bare.slice(bare.lastIndexOf('/') + 1) : bare
 }
 
 /**
@@ -67,7 +78,17 @@ export function getContextWindowForModel(
   model: string,
   betas?: readonly string[],
 ): number {
-  if (process.env.USER_TYPE === 'ant' && process.env.COPILOT_CLI_MAX_CONTEXT_TOKENS) {
+  if (process.env.COPILOT_CLI_CONTEXT_WINDOW) {
+    const override = Number(process.env.COPILOT_CLI_CONTEXT_WINDOW)
+    if (Number.isFinite(override) && override > 0) {
+      return Math.floor(override)
+    }
+  }
+
+  if (
+    process.env.USER_TYPE === 'ant' &&
+    process.env.COPILOT_CLI_MAX_CONTEXT_TOKENS
+  ) {
     const override = Number(process.env.COPILOT_CLI_MAX_CONTEXT_TOKENS)
     if (!Number.isNaN(override) && override > 0) {
       return override
@@ -99,6 +120,27 @@ export function getContextWindowForModel(
   const antModel = resolveAntModel(model)
   if (antModel?.contextWindow) {
     return antModel.contextWindow
+  }
+
+  const leaf = getNormalizedLeafModelId(model)
+  if (
+    leaf.startsWith('gemini-2.5-') ||
+    leaf.startsWith('gemini-2.0-') ||
+    leaf.startsWith('gemini-1.5-')
+  ) {
+    return 1_048_576
+  }
+  if (leaf.startsWith('gpt-4.1')) {
+    return 1_047_576
+  }
+  if (/^(?:o3|o4-mini)(?:$|-)/.test(leaf)) {
+    return 200_000
+  }
+  if (leaf.startsWith('gpt-4o')) {
+    return 128_000
+  }
+  if (resolveProviderForModel(model).isLocal) {
+    return LOCAL_MODEL_CONTEXT_WINDOW_DEFAULT
   }
 
   return MODEL_CONTEXT_WINDOW_DEFAULT
@@ -133,6 +175,7 @@ export function getModelMaxOutputTokens(model: string): {
   upperLimit: number
 } {
   const lower = model.toLowerCase()
+  const leaf = getNormalizedLeafModelId(model)
   let bounds: { default: number; upperLimit: number }
 
   if (lower.includes('opus-4-6')) {
@@ -159,6 +202,16 @@ export function getModelMaxOutputTokens(model: string): {
     lower.includes('claude-3-haiku')
   ) {
     bounds = { default: 4_096, upperLimit: 4_096 }
+  } else if (leaf.startsWith('gemini-2.5-')) {
+    bounds = { default: 65_536, upperLimit: 65_536 }
+  } else if (/^(?:o3|o4-mini)(?:$|-)/.test(leaf)) {
+    bounds = { default: 100_000, upperLimit: 100_000 }
+  } else if (leaf.startsWith('gpt-4.1')) {
+    bounds = { default: 32_768, upperLimit: 32_768 }
+  } else if (leaf.startsWith('gpt-4o')) {
+    bounds = { default: 16_384, upperLimit: 16_384 }
+  } else if (resolveProviderForModel(model).isLocal) {
+    bounds = { default: 16_384, upperLimit: 32_768 }
   } else {
     bounds = {
       default: MAX_OUTPUT_TOKENS_DEFAULT,
@@ -217,7 +270,10 @@ export function calculateTokenWarningState(
   const errorThreshold = Math.max(1, effectiveWindow - 10_000)
   const percentLeft = Math.max(
     0,
-    Math.min(100, Math.round(((effectiveWindow - tokenCount) / effectiveWindow) * 100)),
+    Math.min(
+      100,
+      Math.round(((effectiveWindow - tokenCount) / effectiveWindow) * 100),
+    ),
   )
 
   return {

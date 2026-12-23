@@ -21,9 +21,11 @@ import {
 } from '../components/message_selector.js'
 import { Messages } from '../components/messages.js'
 import { PermissionRequest } from '../components/permissions/permission_request.js'
+import { WorkerPendingPermission } from '../components/permissions/worker_pending_permission.js'
 import { PromptInput } from '../components/prompt_input/prompt_input.js'
 import { QuickOpenDialog } from '../components/quick_open_dialog.js'
 import { ScrollKeybindingHandler } from '../components/scroll_keybinding_handler.js'
+import { ExpandShellOutputProvider } from '../components/shell/expand_shell_output_context.js'
 import { Spinner } from '../components/spinner.js'
 import { StatusLine } from '../components/status_line.js'
 import { StatusNotices, type StatusNotice } from '../components/status_notices.js'
@@ -33,7 +35,9 @@ import { appendHistory, readHistory, type PromptHistoryEntry } from '../history.
 import { useAwaySummary } from '../hooks/use_away_summary.js'
 import { useCanUseTool } from '../hooks/use_can_use_tool.js'
 import { useCancelRequest } from '../hooks/use_cancel_request.js'
+import { useClipboardImageHint } from '../hooks/use_clipboard_image_hint.js'
 import { useCommandQueue } from '../hooks/use_command_queue.js'
+import { useSubsystemHealthNotifications } from '../hooks/notifs/status_notifications.js'
 import { useFileHistorySnapshotInit } from '../hooks/use_file_history_snapshot_init.js'
 import { useInboxPoller } from '../hooks/use_inbox_poller.js'
 import { useLspPluginRecommendation } from '../hooks/use_lsp_plugin_recommendation.js'
@@ -141,6 +145,8 @@ export function REPL({
   const permissionMode = useAppState(s => s.toolPermissionContext.mode)
   const mcpClients = useAppState(s => s.mcp.clients)
   const elicitationQueue = useAppState(s => s.elicitation.queue)
+  const workerPermQueue = useAppState(s => s.workerSandboxPermissions.queue)
+  const activeNotif = useAppState(s => s.notifications.current)
   const verbose = useAppState(s => s.verbose)
   const effort = useAppState(s => s.effortValue)
   const fastMode = useAppState(s => s.fastMode)
@@ -264,6 +270,8 @@ export function REPL({
   useInboxPoller(setAppState, { enabled: bgFeaturesEnabled })
   useSwarmPermissionPoller(setAppState, { enabled: bgFeaturesEnabled })
   useTeammateViewAutoExit()
+  useSubsystemHealthNotifications({ enabled: bgFeaturesEnabled })
+  useClipboardImageHint({ checkOnMount: bgFeaturesEnabled })
 
   const scrollRef = useRef<ScrollBoxHandle | null>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -601,8 +609,10 @@ export function REPL({
   const activeElicitation = elicitationQueue[0] as
     | ElicitationRequestEvent
     | undefined
+  const activeWorkerPerm = workerPermQueue[0]
   const hasBlockingOverlay =
     Boolean(pendingRequest) ||
+    Boolean(activeWorkerPerm) ||
     Boolean(activeElicitation) ||
     Boolean(activeCommandOverlay) ||
     Boolean(lspRecommendationOverlay) ||
@@ -679,6 +689,33 @@ export function REPL({
       request={pendingRequest}
       width={Math.min(columns - 2, 78)}
       onResolve={resolvePendingRequest}
+    />
+  ) : activeWorkerPerm ? (
+    <WorkerPendingPermission
+      requestId={activeWorkerPerm.requestId}
+      workerName={activeWorkerPerm.workerName}
+      workerColor={activeWorkerPerm.workerColor}
+      host={activeWorkerPerm.host}
+      queueCount={workerPermQueue.length}
+      width={Math.min(columns - 2, 78)}
+      onApprove={() => {
+        setAppState(prev => ({
+          ...prev,
+          workerSandboxPermissions: {
+            ...prev.workerSandboxPermissions,
+            queue: prev.workerSandboxPermissions.queue.slice(1),
+          },
+        }))
+      }}
+      onDeny={() => {
+        setAppState(prev => ({
+          ...prev,
+          workerSandboxPermissions: {
+            ...prev.workerSandboxPermissions,
+            queue: prev.workerSandboxPermissions.queue.slice(1),
+          },
+        }))
+      }}
     />
   ) : activeElicitation ? (
     <ElicitationDialog
@@ -770,6 +807,11 @@ export function REPL({
   const bottomSlot = (
     <Box flexDirection="column" width={columns}>
       <TokenWarning usedTokens={usedTokens} contextWindow={contextWindow} />
+      {activeNotif && 'text' in activeNotif && typeof activeNotif.text === 'string' ? (
+        <Box paddingX={1}>
+          <ThemedText color="warning">{activeNotif.text}</ThemedText>
+        </Box>
+      ) : null}
       <StatusNotices notices={notices} />
       <PromptInput
         value={input}
@@ -807,29 +849,31 @@ export function REPL({
   )
 
   return (
-    <MCPConnectionManager
-      dynamicMcpConfig={
-        skipHooks || process.env.NODE_ENV === 'test' ? {} : undefined
-      }
-      strictMcpConfig={skipHooks || process.env.NODE_ENV === 'test'}
-    >
-      <ScrollKeybindingHandler
-        scrollRef={scrollRef}
-        viewportHeight={viewportHeight}
-        isActive={fullscreen && !hasBlockingOverlay}
-        onScrollChange={(top, sticky) => {
-          setScrollTop(top)
-          setStickyBottom(sticky)
-        }}
-      />
-      <FullscreenLayout
-        scrollRef={scrollRef}
-        stickyBottom={stickyBottom}
-        fullscreen={fullscreen}
-        scrollable={scrollableSlot}
-        bottom={bottomSlot}
-        overlay={overlayNode}
-      />
-    </MCPConnectionManager>
+    <ExpandShellOutputProvider expanded={verbose}>
+      <MCPConnectionManager
+        dynamicMcpConfig={
+          skipHooks || process.env.NODE_ENV === 'test' ? {} : undefined
+        }
+        strictMcpConfig={skipHooks || process.env.NODE_ENV === 'test'}
+      >
+        <ScrollKeybindingHandler
+          scrollRef={scrollRef}
+          viewportHeight={viewportHeight}
+          isActive={fullscreen && !hasBlockingOverlay}
+          onScrollChange={(top, sticky) => {
+            setScrollTop(top)
+            setStickyBottom(sticky)
+          }}
+        />
+        <FullscreenLayout
+          scrollRef={scrollRef}
+          stickyBottom={stickyBottom}
+          fullscreen={fullscreen}
+          scrollable={scrollableSlot}
+          bottom={bottomSlot}
+          overlay={overlayNode}
+        />
+      </MCPConnectionManager>
+    </ExpandShellOutputProvider>
   )
 }

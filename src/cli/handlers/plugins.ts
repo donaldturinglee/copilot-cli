@@ -4,6 +4,12 @@
 
 import { FIGURES } from '../../constants/figures.js'
 import {
+  autoupdatePluginsCli,
+  cleanOrphanedPluginsCli,
+  installPluginArchiveCli,
+  listOutdatedPluginsCli,
+} from '../../services/plugins/plugin_cli_commands.js'
+import {
   disablePluginOp,
   enablePluginOp,
   installPluginOp,
@@ -11,6 +17,7 @@ import {
   updatePluginOp,
   type MutablePluginScope,
 } from '../../services/plugins/plugin_operations.js'
+import { isZipArchiveSpec } from '../../utilities/plugins/headless_plugin_install.js'
 import {
   addMarketplace,
   listAllMarketplaces,
@@ -122,6 +129,13 @@ export async function pluginInstallHandler(
   options?: { scope?: string },
 ): Promise<void> {
   const scope = parseScopeOption(options?.scope) ?? 'user'
+  if (isZipArchiveSpec(pluginSpec)) {
+    const archived = await installPluginArchiveCli(pluginSpec, { scope })
+    process.stdout.write(
+      `${FIGURES.tick} Installed archive plugin ${archived.pluginId} (v${archived.version}) in ${scope} scope.\n`,
+    )
+    return
+  }
   const res = await installPluginOp(pluginSpec, scope)
   process.stdout.write(
     `${FIGURES.tick} Installed ${res.pluginId} (v${res.version}) in ${scope} scope${res.installedClosure.length > 1 ? ` (${res.installedClosure.length} packages total)` : ''}.\n`,
@@ -280,5 +294,51 @@ export async function marketplaceUpdateHandler(name?: string): Promise<void> {
   const updated = await updateMarketplaces(name)
   process.stdout.write(
     `${FIGURES.tick} Updated ${updated.length} marketplace(s)${updated.length > 0 ? `: ${updated.join(', ')}` : ''}.\n`,
+  )
+}
+
+/**
+ * Handles `copilot plugin outdated [--json]`.
+ */
+export async function pluginOutdatedHandler(options?: {
+  json?: boolean
+}): Promise<void> {
+  const outdated = await listOutdatedPluginsCli()
+  if (options?.json) {
+    process.stdout.write(`${JSON.stringify(outdated, null, 2)}\n`)
+    return
+  }
+  if (outdated.length === 0) {
+    process.stdout.write(`${FIGURES.tick} All installed plugins are up to date.\n`)
+    return
+  }
+  for (const item of outdated) {
+    process.stdout.write(
+      `${item.pluginId}: v${item.installedVersion} -> v${item.latestVersion} (${item.scope})\n`,
+    )
+  }
+}
+
+/**
+ * Handles `copilot plugin autoupdate [--dry-run]`.
+ */
+export async function pluginAutoupdateHandler(options?: {
+  dryRun?: boolean
+}): Promise<void> {
+  const res = await autoupdatePluginsCli({ dryRun: options?.dryRun })
+  process.stdout.write(
+    `${FIGURES.tick} Checked ${res.checked} plugin(s), ${options?.dryRun ? 'would update' : 'updated'} ${res.updated.length}.\n`,
+  )
+}
+
+/**
+ * Handles `copilot plugin clean-cache [--dry-run]`.
+ */
+export async function pluginCleanCacheHandler(options?: {
+  dryRun?: boolean
+}): Promise<void> {
+  const res = await cleanOrphanedPluginsCli({ dryRun: options?.dryRun })
+  process.stdout.write(
+    `${FIGURES.tick} ${options?.dryRun ? 'Found' : 'Removed'} ${res.removedPaths.length} orphaned plugin director${res.removedPaths.length === 1 ? 'y' : 'ies'} (${res.freedBytes} bytes).\n`,
   )
 }

@@ -113,7 +113,11 @@ import {
   getMainLoopModel,
   parseUserSpecifiedModel,
 } from '../utilities/model/model.js'
-import { getApiProvider } from '../utilities/model/providers.js'
+import {
+  getApiProvider,
+  setApiBaseUrlOverride,
+  setProviderOverride,
+} from '../utilities/model/providers.js'
 import { expandPath } from '../utilities/path.js'
 import { isBypassPermissionsDisabled } from '../utilities/permissions/bypass_permissions_killswitch.js'
 import { transitionPermissionMode } from '../utilities/permissions/permission_setup.js'
@@ -149,6 +153,8 @@ export interface HeadlessRunOptions {
   sdkUrl?: string
   permissionPromptToolName?: string
   verbose?: boolean
+  provider?: string
+  apiBaseUrl?: string
   model?: string
   fallbackModel?: string
   effort?: string
@@ -405,6 +411,12 @@ export async function runHeadless(
 
   if (options.betas && options.betas.length > 0) {
     setSdkBetas(options.betas)
+  }
+  if (options.provider) {
+    setProviderOverride(options.provider)
+  }
+  if (options.apiBaseUrl) {
+    setApiBaseUrlOverride(options.apiBaseUrl)
   }
   if (options.model) {
     setMainLoopModelOverride(options.model)

@@ -371,7 +371,19 @@ export const AccountInfoSchema = lazySchema(() =>
     tokenSource: z.string().optional(),
     apiKeySource: z.string().optional(),
     apiProvider: z
-      .enum(['firstParty', 'bedrock', 'vertex', 'foundry'])
+      .enum([
+        'firstParty',
+        'bedrock',
+        'vertex',
+        'foundry',
+        'openai',
+        'openrouter',
+        'gemini',
+        'ollama',
+        'lmstudio',
+        'vllm',
+        'local',
+      ])
       .optional(),
   }),
 )

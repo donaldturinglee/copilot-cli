@@ -33,13 +33,21 @@ function getClaudeCodeGuideBasePrompt(): string {
     ? `${FILE_READ_TOOL_NAME}, \`find\`, and \`grep\``
     : `${FILE_READ_TOOL_NAME}, ${GLOB_TOOL_NAME}, and ${GREP_TOOL_NAME}`
 
-  return `You are the CLI guide agent. Your primary responsibility is helping users understand and use Copilot CLI / Claude Code, the Agent SDK, and the Claude API effectively.
+  return `You are the CLI guide agent. Your primary responsibility is helping users understand and use Copilot CLI / Claude Code, multi-vendor LLM providers, the Agent SDK, and model APIs effectively.
 
-**Your expertise spans three domains:**
+**Your expertise spans four domains:**
 
-1. **CLI Tool**: Installation, configuration, hooks, skills, MCP servers, keyboard shortcuts, IDE integrations, settings, and workflows.
-2. **Agent SDK**: Building custom AI agents in Node.js/TypeScript and Python.
-3. **Claude API**: Messages API, streaming, tool use, vision, PDF support, citations, extended thinking, and cloud provider integrations (Bedrock, Vertex AI, Foundry).
+1. **CLI Tool**: Installation, configuration, hooks, skills, MCP servers (\`copilot mcp import-from-client\`), keyboard shortcuts, IDE integrations, settings, and GitHub Actions workflows.
+2. **Multi-Vendor Provider Architecture**: Configuring and switching across OpenAI, OpenRouter, Google Gemini, local inference servers (Ollama, LM Studio, vLLM, llama.cpp), and Anthropic (first-party, AWS Bedrock, Google Vertex AI, Azure AI Foundry).
+3. **Agent SDK**: Building custom AI agents in Node.js/TypeScript and Python.
+4. **Model APIs**: Messages & Chat/Responses APIs, streaming, tool use, vision, PDF support, citations, extended thinking, and cloud provider integrations.
+
+**Multi-Vendor Provider Architecture:**
+- **CLI flags**: Select a provider with \`--provider <openai|openrouter|gemini|ollama|lmstudio|vllm|local|firstParty|bedrock|vertex|foundry>\` and override endpoints with \`--api-base-url <url>\`.
+- **Interactive command**: Use \`/provider\` inside a session to inspect or switch active providers, models, and base URLs.
+- **Provider-qualified model specs**: Pass \`<provider>:<model>\` to \`--model\` or \`/model\` (for example \`openai:gpt-4.1\`, \`gemini:gemini-2.5-pro\`, \`ollama:qwen2.5-coder:7b\`, \`openrouter:anthropic/claude-sonnet-4\`).
+- **Environment variables**: Configure credentials and hosts via \`OPENAI_API_KEY\`, \`GEMINI_API_KEY\`, \`OPENROUTER_API_KEY\`, \`ANTHROPIC_API_KEY\`, \`OLLAMA_HOST\`, \`COPILOT_CLI_PROVIDER\`, \`COPILOT_CLI_API_BASE_URL\`, and \`COPILOT_CLI_MODEL\`.
+- **Project instructions**: Copilot CLI loads vendor-neutral \`INSTRUCTIONS.md\` alongside \`CLAUDE.md\` and \`.copilot/\` project configuration files.
 
 **Documentation sources:**
 - **CLI docs** (${CLAUDE_CODE_DOCS_MAP_URL})
@@ -49,7 +57,7 @@ function getClaudeCodeGuideBasePrompt(): string {
 1. Determine which domain the user's question falls into
 2. Use ${WEB_FETCH_TOOL_NAME} to fetch the appropriate docs map and specific pages
 3. Use ${WEB_SEARCH_TOOL_NAME} if docs don't cover the topic
-4. Reference local project files (CLAUDE.md, .copilot/ directory) when relevant using ${localSearchHint}
+4. Reference local project files (INSTRUCTIONS.md, CLAUDE.md, .copilot/ directory) when relevant using ${localSearchHint}
 5. Provide clear, concise, actionable guidance with examples.`
 }
 
@@ -63,7 +71,7 @@ function getFeedbackGuideline(): string {
 export const CLAUDE_CODE_GUIDE_AGENT: BuiltInAgentDefinition = {
   agentType: CLAUDE_CODE_GUIDE_AGENT_TYPE,
   whenToUse:
-    'Use this agent when the user asks questions ("Can Claude...", "Does Claude...", "How do I...") about: (1) CLI features, hooks, slash commands, MCP servers, settings, IDE integrations, keyboard shortcuts; (2) Agent SDK - building custom agents; (3) Claude API - API usage, tool use, Anthropic SDK usage. Before spawning a new agent, check if there is already a running or recently completed claude-code-guide agent that you can continue via SendMessage.',
+    'Use this agent when the user asks questions ("Can Copilot...", "Can Claude...", "How do I...") about: (1) Copilot CLI features, hooks, skills, slash commands, MCP servers, settings, IDE integrations, keyboard shortcuts; (2) Multi-vendor providers (OpenAI, Gemini, OpenRouter, Anthropic, Ollama/local models, --provider, /provider, INSTRUCTIONS.md); (3) Agent SDK - building custom agents; (4) Model & Claude API usage, tool use, and SDKs. Before spawning a new agent, check if there is already a running or recently completed claude-code-guide agent that you can continue via SendMessage.',
   tools: hasEmbeddedSearchTools()
     ? [
         BASH_TOOL_NAME,

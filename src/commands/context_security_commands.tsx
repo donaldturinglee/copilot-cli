@@ -2,8 +2,8 @@ import type { UUID } from 'crypto'
 import React from 'react'
 import { ContextVisualization } from '../components/context_visualization.js'
 import { HooksDialog } from '../components/hooks/hooks_dialog.js'
+import { PermissionsManagerDialog } from '../components/permissions/rules/permissions_manager_dialog.js'
 import { SandboxDialog } from '../components/sandbox/sandbox_dialog.js'
-import { ConfigDialog } from '../components/settings/config_dialog.js'
 import { Stats } from '../components/stats.js'
 import { clearContextCaches } from '../context.js'
 import { formatTotalCost, getTotalInputTokens, getTotalOutputTokens } from '../cost_tracker.js'
@@ -195,26 +195,11 @@ export const CONTEXT_SECURITY_COMMANDS: Command[] = [
     ),
   }),
 
-  makeLocalCommand({
-    name: 'insights',
-    description: 'Summarize session productivity metrics and tool usage insights',
-    call: async (_args, context) => {
-      const s = computeSessionStats(context.messages)
-      return {
-        type: 'text',
-        value: `Session insights: ${s.userTurns} prompts, ${s.toolCalls} tool executions, +${s.linesAdded}/-${s.linesRemoved} lines changed.`,
-      }
-    },
-  }),
-
   makeLocalJsxCommand({
     name: 'permissions',
-    description: 'View and configure permission modes and allow/deny rules',
+    description: 'View and configure permission rules, workspace directories, and recent denials',
     call: async onDone => (
-      <ConfigDialog
-        initialTab="permissions"
-        onClose={summary => onDone(summary)}
-      />
+      <PermissionsManagerDialog onClose={summary => onDone(summary)} />
     ),
   }),
 

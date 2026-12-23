@@ -7,6 +7,7 @@ import type {
   BetaMessageParam,
   BetaToolUnion,
 } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
 import { VERTEX_COUNT_TOKENS_ALLOWED_BETAS } from '../constants/betas.js'
 import type { Message } from '../types/message.js'
 import { getModelBetas } from '../utilities/betas.js'
@@ -22,15 +23,26 @@ import {
   getSmallFastModel,
   normalizeModelStringForApi,
 } from '../utilities/model/model.js'
-import { getApiProvider } from '../utilities/model/providers.js'
+import {
+  getApiProvider,
+  getProviderApiKey,
+  getProviderBaseUrl,
+  isAnthropicProvider,
+  resolveProviderForModel,
+} from '../utilities/model/providers.js'
 import { importOptionalModule } from '../utilities/optional_import.js'
 import { jsonStringify } from '../utilities/slow_operations.js'
 import { getAnthropicClient } from './api/client.js'
+import { toGeminiRequestPayload } from './providers/message_translation.js'
+import type { NormalizedToolSchema } from './providers/types.js'
 import { withTokenCountVcr } from './vcr.js'
 
 export const TOKEN_COUNT_THINKING_BUDGET = 1024
 export const TOKEN_COUNT_MAX_TOKENS = 2048
 const MEDIA_BLOCK_FIXED_TOKEN_ESTIMATE = 2000
+const MESSAGE_FRAMING_OVERHEAD_TOKENS = 4
+const CJK_IDEOGRAPH_REGEX =
+  /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]/g
 
 interface BedrockRuntimeCountTokensModule {
   CountTokensCommand: new (input: Record<string, unknown>) => unknown
@@ -174,6 +186,189 @@ function hasThinkingBlocks(messages: readonly BetaMessageParam[]): boolean {
   return false
 }
 
+function estimateMultiScriptTextTokens(text: string): number {
+  if (!text) {
+    return 0
+  }
+  const cjkMatches = text.match(CJK_IDEOGRAPH_REGEX)
+  const cjkCount = cjkMatches ? cjkMatches.length : 0
+  const nonCjkCount = text.length - cjkCount
+  return Math.ceil(cjkCount * 1.5 + nonCjkCount / 3.8)
+}
+
+function estimateMultiVendorBlockTokens(block: unknown): number {
+  if (typeof block === 'string') {
+    return estimateMultiScriptTextTokens(block)
+  }
+  if (!block || typeof block !== 'object') {
+    return 0
+  }
+  const record = block as Record<string, unknown>
+  const type = record.type
+  if (type === 'image' || type === 'document') {
+    return MEDIA_BLOCK_FIXED_TOKEN_ESTIMATE
+  }
+  if (type === 'text' && typeof record.text === 'string') {
+    return estimateMultiScriptTextTokens(record.text)
+  }
+  if (type === 'thinking' && typeof record.thinking === 'string') {
+    return estimateMultiScriptTextTokens(record.thinking)
+  }
+  if (type === 'redacted_thinking' && typeof record.data === 'string') {
+    return estimateMultiScriptTextTokens(record.data)
+  }
+  if (type === 'tool_use') {
+    const nameStr = typeof record.name === 'string' ? record.name : ''
+    const inputStr =
+      record.input !== undefined ? jsonStringify(record.input) : ''
+    return (
+      MESSAGE_FRAMING_OVERHEAD_TOKENS +
+      estimateMultiScriptTextTokens(nameStr) +
+      estimateMultiScriptTextTokens(inputStr)
+    )
+  }
+  if (type === 'tool_result') {
+    if (typeof record.content === 'string') {
+      return estimateMultiScriptTextTokens(record.content)
+    }
+    if (Array.isArray(record.content)) {
+      let sum = 0
+      for (const nested of record.content) {
+        sum += estimateMultiVendorBlockTokens(nested)
+      }
+      return sum
+    }
+    if (record.content !== undefined) {
+      return estimateMultiScriptTextTokens(jsonStringify(record.content))
+    }
+    return 0
+  }
+  return estimateMultiScriptTextTokens(jsonStringify(record))
+}
+
+/**
+ * Estimates BPE token count offline for multi-vendor models (OpenAI, Gemini,
+ * OpenRouter, Ollama, LM Studio, vLLM) across multi-script text (CJK + ASCII),
+ * media blocks, tool calls/results, message framing, and tool JSON schemas.
+ */
+export function estimateMultiVendorMessagesTokens(
+  messages: readonly BetaMessageParam[],
+  tools: readonly BetaToolUnion[] = [],
+): number {
+  let total = 0
+  for (const msg of messages) {
+    total += MESSAGE_FRAMING_OVERHEAD_TOKENS
+    if (typeof msg.content === 'string') {
+      total += estimateMultiScriptTextTokens(msg.content)
+    } else if (Array.isArray(msg.content)) {
+      for (const block of msg.content) {
+        total += estimateMultiVendorBlockTokens(block)
+      }
+    }
+  }
+  if (tools.length > 0) {
+    total += Math.ceil(jsonStringify(tools).length / 3.5)
+  }
+  return total
+}
+
+function betaToolsToNormalizedSchemas(
+  tools: readonly BetaToolUnion[],
+): NormalizedToolSchema[] {
+  const normalized: NormalizedToolSchema[] = []
+  for (const rawTool of tools) {
+    if (!rawTool || typeof rawTool !== 'object') {
+      continue
+    }
+    const rec = rawTool as unknown as Record<string, unknown>
+    if (typeof rec.name !== 'string' || rec.name.length === 0) {
+      continue
+    }
+    const inputSchema =
+      rec.input_schema &&
+      typeof rec.input_schema === 'object' &&
+      !Array.isArray(rec.input_schema)
+        ? (rec.input_schema as Record<string, unknown>)
+        : { type: 'object', properties: {} }
+    normalized.push({
+      name: rec.name,
+      ...(typeof rec.description === 'string'
+        ? { description: rec.description }
+        : {}),
+      input_schema: inputSchema,
+    })
+  }
+  return normalized
+}
+
+/**
+ * Counts tokens natively via Google Gemini's `:countTokens` REST endpoint,
+ * returning `null` if no Gemini API key is configured or the request fails.
+ */
+export async function countTokensWithGeminiApi(
+  messages: readonly BetaMessageParam[],
+  tools: readonly BetaToolUnion[],
+  model: string,
+): Promise<number | null> {
+  const apiKey = getProviderApiKey('gemini')
+  if (!apiKey || !apiKey.trim()) {
+    return null
+  }
+  const baseUrl = getProviderBaseUrl('gemini').replace(/\/+$/, '')
+  const cleanModel =
+    normalizeModelStringForApi(model).replace(/^models\//, '').trim() ||
+    'gemini-2.5-flash'
+
+  try {
+    const effectiveMessages: MessageParam[] =
+      messages.length > 0
+        ? (messages as MessageParam[])
+        : [{ role: 'user', content: ' ' }]
+
+    const payload = toGeminiRequestPayload({
+      model: cleanModel,
+      systemPrompt: '',
+      messages: effectiveMessages,
+      tools: betaToolsToNormalizedSchemas(tools),
+      maxOutputTokens: TOKEN_COUNT_MAX_TOKENS,
+    })
+
+    const contents =
+      Array.isArray(payload.contents) && payload.contents.length > 0
+        ? payload.contents
+        : [{ role: 'user', parts: [{ text: ' ' }] }]
+
+    const countTokensBody: Record<string, unknown> = {
+      contents,
+      ...(payload.systemInstruction
+        ? { systemInstruction: payload.systemInstruction }
+        : {}),
+      ...(payload.tools ? { tools: payload.tools } : {}),
+    }
+
+    const url = `${baseUrl}/models/${encodeURIComponent(cleanModel)}:countTokens`
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'x-goog-api-key': apiKey.trim(),
+      },
+      body: jsonStringify(countTokensBody),
+    })
+
+    if (!response.ok) {
+      return null
+    }
+
+    const data = (await response.json()) as Record<string, unknown>
+    return typeof data.totalTokens === 'number' ? data.totalTokens : null
+  } catch (error) {
+    logError(error)
+    return null
+  }
+}
+
 async function countTokensWithBedrock(
   messages: readonly BetaMessageParam[],
   tools: readonly BetaToolUnion[],
@@ -233,9 +428,22 @@ export async function countMessagesTokensWithApi(
   model: string = getSmallFastModel(),
 ): Promise<number | null> {
   return withTokenCountVcr(messages, tools, async () => {
-    const provider = getApiProvider()
+    const { provider } = resolveProviderForModel(model)
     if (provider === 'bedrock') {
       return countTokensWithBedrock(messages, tools, model)
+    }
+    if (provider === 'gemini') {
+      const geminiTokens = await countTokensWithGeminiApi(
+        messages,
+        tools,
+        model,
+      )
+      return (
+        geminiTokens ?? estimateMultiVendorMessagesTokens(messages, tools)
+      )
+    }
+    if (!isAnthropicProvider(provider)) {
+      return estimateMultiVendorMessagesTokens(messages, tools)
     }
 
     try {

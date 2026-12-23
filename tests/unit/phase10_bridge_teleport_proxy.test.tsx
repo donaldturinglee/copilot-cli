@@ -218,7 +218,7 @@ describe('Phase 10 Step 10.3: Bridge, Git Bundle Teleport, Ultraplan, and Upstre
         exportTieredGitBundle(srcRepo, { maxBytes: 10 }),
       ).rejects.toBeInstanceOf(GitBundleTooLargeError)
     },
-    15_000,
+    30_000,
   )
 
   test('ExitPlanModeScanner transitions across rejected -> scanning -> teleport_local and approved', () => {
