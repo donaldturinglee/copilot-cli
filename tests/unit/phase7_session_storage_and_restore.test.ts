@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaMessage } from '../../src/types/llm_ir.js'
 import type { UUID } from 'crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -116,12 +116,12 @@ describe('Phase 7.1 — JSONL Session Persistence, 64KB Lite Listing, & DAG Rest
   let savedTestPersist: string | undefined
 
   beforeEach(() => {
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedTestPersist = process.env.TEST_ENABLE_SESSION_PERSISTENCE
     tempRoot = mkdtempSync(join(tmpdir(), 'copilot-p7-s1-'))
     configDir = join(tempRoot, 'config')
     projectDir = join(tempRoot, 'repo')
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     process.env.TEST_ENABLE_SESSION_PERSISTENCE = '1'
     resetStateForTests()
     resetSessionStorageForTests()
@@ -133,8 +133,8 @@ describe('Phase 7.1 — JSONL Session Persistence, 64KB Lite Listing, & DAG Rest
     await flushSessionStorage().catch(() => {})
     resetSessionStorageForTests()
     resetStateForTests()
-    if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-    else process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    if (savedConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+    else process.env.COPILOT_CONFIG_DIR = savedConfigDir
     if (savedTestPersist === undefined) {
       delete process.env.TEST_ENABLE_SESSION_PERSISTENCE
     } else {

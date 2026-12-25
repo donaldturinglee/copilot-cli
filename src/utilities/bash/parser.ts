@@ -56,7 +56,7 @@ function logLoadOnce(success: boolean): void {
   logForDebugging(
     success ? 'tree-sitter-bash: parser loaded' : 'tree-sitter-bash: unavailable',
   )
-  logEvent('tengu_tree_sitter_load', { success })
+  logEvent('copilot_tree_sitter_load', { success })
 }
 
 export async function ensureInitialized(): Promise<void> {
@@ -71,7 +71,7 @@ export async function parseCommandRaw(
     return null
   }
   if (command.length > MAX_COMMAND_LENGTH) {
-    logEvent('tengu_tree_sitter_parse_abort', {
+    logEvent('copilot_tree_sitter_parse_abort', {
       cmdLength: command.length,
       maxLengthExceeded: true,
     })
@@ -92,7 +92,7 @@ export async function parseCommandRaw(
       options?.maxNodes ?? MAX_NODES,
     )
     if (result === null) {
-      logEvent('tengu_tree_sitter_parse_abort', {
+      logEvent('copilot_tree_sitter_parse_abort', {
         cmdLength: command.length,
         panic: false,
       })
@@ -100,7 +100,7 @@ export async function parseCommandRaw(
     }
     return result
   } catch {
-    logEvent('tengu_tree_sitter_parse_abort', {
+    logEvent('copilot_tree_sitter_parse_abort', {
       cmdLength: command.length,
       panic: true,
     })

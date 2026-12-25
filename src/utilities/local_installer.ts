@@ -3,7 +3,7 @@ import { join } from 'path'
 import { existsSync } from 'fs'
 
 export function getLocalNpmInstallPrefix(): string {
-  return join(homedir(), '.claude', 'local')
+  return join(homedir(), '.copilot', 'local')
 }
 
 export function hasLocalInstallerInstallation(): boolean {

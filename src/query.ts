@@ -10,7 +10,7 @@
  *   diminishing returns).
  */
 
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from './types/llm_ir.js'
 import {
   getCurrentTurnTokenBudget,
   getTurnOutputTokens,
@@ -328,7 +328,7 @@ async function* queryLoop(
     queryCheckpoint('query_autocompact_end')
 
     if (compactionResult) {
-      logEvent('tengu_auto_compact_succeeded', {
+      logEvent('copilot_auto_compact_succeeded', {
         originalMessageCount: messagesForQuery.length,
         preCompactTokenCount: compactionResult.preCompactTokenCount ?? 0,
         postCompactTokenCount: compactionResult.postCompactTokenCount ?? 0,
@@ -487,7 +487,7 @@ async function* queryLoop(
                 yield { type: 'tombstone', message: orphaned }
               }
               if (assistantMessages.length > 0) {
-                logEvent('tengu_orphaned_messages_tombstoned', {
+                logEvent('copilot_orphaned_messages_tombstoned', {
                   count: assistantMessages.length,
                 })
               }
@@ -573,7 +573,7 @@ async function* queryLoop(
               messagesForQuery = stripSignatureBlocks(messagesForQuery)
             }
 
-            logEvent('tengu_model_fallback_triggered', {
+            logEvent('copilot_model_fallback_triggered', {
               original_model:
                 innerError.originalModel as VerifiedNonSensitiveAnalyticsMetadata,
               fallback_model:
@@ -593,7 +593,7 @@ async function* queryLoop(
       }
     } catch (error) {
       logError(error)
-      logEvent('tengu_query_error', {
+      logEvent('copilot_query_error', {
         querySource:
           params.querySource as VerifiedNonSensitiveAnalyticsMetadata,
       })
@@ -634,7 +634,7 @@ async function* queryLoop(
 
       if (isWithheldMaxOutputTokens(lastMessage)) {
         const capEnabled = getFeatureValueCachedMayBeStale(
-          'tengu_otk_slot_v1',
+          'copilot_otk_slot_v1',
           false,
         )
         // 1. Ceiling escalation (8k -> 64k) without burning a turn
@@ -643,7 +643,7 @@ async function* queryLoop(
           maxOutputTokensOverride === undefined &&
           !process.env.COPILOT_CLI_MAX_OUTPUT_TOKENS
         ) {
-          logEvent('tengu_max_tokens_escalate', {
+          logEvent('copilot_max_tokens_escalate', {
             escalatedTo: ESCALATED_MAX_TOKENS,
           })
           state = {
@@ -798,7 +798,7 @@ async function* queryLoop(
           continue
         }
         if (decision.completionEvent) {
-          logEvent('tengu_token_budget_completed', {
+          logEvent('copilot_token_budget_completed', {
             continuationCount: decision.completionEvent.continuationCount,
             pct: decision.completionEvent.pct,
             turnTokens: decision.completionEvent.turnTokens,
@@ -890,7 +890,7 @@ async function* queryLoop(
 
     if (tracking?.compacted) {
       tracking.turnCounter++
-      logEvent('tengu_post_autocompact_turn', {
+      logEvent('copilot_post_autocompact_turn', {
         turnCounter: tracking.turnCounter,
       })
     }

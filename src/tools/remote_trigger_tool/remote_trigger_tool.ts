@@ -6,7 +6,7 @@
  * seam for deterministic unit testing.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import axios from 'axios'
 import { z } from 'zod/v4'
 import { getOauthConfig } from '../../constants/oauth.js'
@@ -149,7 +149,7 @@ export function isRemoteTriggerEnabled(): boolean {
   return (
     isEnvTruthy(process.env.COPILOT_CLI_ENABLE_REMOTE_TRIGGER) ||
     process.env.NODE_ENV === 'test' ||
-    getFeatureValueCachedMayBeStale('tengu_surreal_dali', false)
+    getFeatureValueCachedMayBeStale('copilot_surreal_dali', false)
   )
 }
 

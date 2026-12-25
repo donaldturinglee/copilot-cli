@@ -107,9 +107,9 @@ function makeStreams() {
 }
 
 describe('Phase 9.3 — Shared Task Board, 3-Backend Swarm, Permission Bridge, & Coordinator Mode', () => {
-  const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
-  const savedSwarmsEnv = process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
-  const savedCoordEnv = process.env.CLAUDE_CODE_COORDINATOR_MODE
+  const savedConfigDir = process.env.COPILOT_CONFIG_DIR
+  const savedSwarmsEnv = process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS
+  const savedCoordEnv = process.env.COPILOT_CLI_COORDINATOR_MODE
   let tempRoot = ''
   let configDir = ''
   let workDir = ''
@@ -121,8 +121,8 @@ describe('Phase 9.3 — Shared Task Board, 3-Backend Swarm, Permission Bridge, &
     mkdirSync(configDir, { recursive: true })
     mkdirSync(workDir, { recursive: true })
 
-    process.env.CLAUDE_CONFIG_DIR = configDir
-    process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = '1'
+    process.env.COPILOT_CONFIG_DIR = configDir
+    process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS = '1'
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()
     setOriginalCwd(workDir)
@@ -139,19 +139,19 @@ describe('Phase 9.3 — Shared Task Board, 3-Backend Swarm, Permission Bridge, &
     drainSdkEvents()
     clearLeaderTeamName()
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedSwarmsEnv === undefined) {
-      delete process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
+      delete process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS
     } else {
-      process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = savedSwarmsEnv
+      process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS = savedSwarmsEnv
     }
     if (savedCoordEnv === undefined) {
-      delete process.env.CLAUDE_CODE_COORDINATOR_MODE
+      delete process.env.COPILOT_CLI_COORDINATOR_MODE
     } else {
-      process.env.CLAUDE_CODE_COORDINATOR_MODE = savedCoordEnv
+      process.env.COPILOT_CLI_COORDINATOR_MODE = savedCoordEnv
     }
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()

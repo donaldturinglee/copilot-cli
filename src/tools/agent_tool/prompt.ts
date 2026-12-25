@@ -56,10 +56,10 @@ export function formatAgentLine(agent: AgentDefinition): string {
 export function shouldInjectAgentListInMessages(): boolean {
   const envVal =
     process.env.COPILOT_CLI_AGENT_LIST_IN_MESSAGES ??
-    process.env.CLAUDE_CODE_AGENT_LIST_IN_MESSAGES
+    process.env.COPILOT_CLI_AGENT_LIST_IN_MESSAGES
   if (isEnvTruthy(envVal)) return true
   if (isEnvDefinedFalsy(envVal)) return false
-  return getFeatureValueCachedMayBeStale('tengu_agent_list_attach', false)
+  return getFeatureValueCachedMayBeStale('copilot_agent_list_attach', false)
 }
 
 export async function getPrompt(
@@ -216,7 +216,7 @@ When NOT to use the ${AGENT_TOOL_NAME} tool:
 
   const backgroundDisabled =
     isEnvTruthy(process.env.COPILOT_CLI_DISABLE_BACKGROUND_TASKS) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS)
+    isEnvTruthy(process.env.COPILOT_CLI_DISABLE_BACKGROUND_TASKS)
 
   return `${shared}
 ${whenNotToUseSection}

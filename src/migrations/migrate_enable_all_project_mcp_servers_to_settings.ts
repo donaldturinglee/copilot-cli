@@ -86,11 +86,11 @@ export function migrateEnableAllProjectMcpServersToSettings(): void {
       })
     }
 
-    logEvent('tengu_migrate_mcp_approval_fields_success', {
+    logEvent('copilot_migrate_mcp_approval_fields_success', {
       migratedCount: fieldsToRemove.length,
     })
   } catch (error) {
     logError(error)
-    logEvent('tengu_migrate_mcp_approval_fields_error', {})
+    logEvent('copilot_migrate_mcp_approval_fields_error', {})
   }
 }

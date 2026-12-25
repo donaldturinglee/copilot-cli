@@ -6,7 +6,7 @@
  * headlessly; TUI renderers attach incrementally in Phases 5–6.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from './types/llm_ir.js'
 import type { z } from 'zod/v4'
 import type { AppState } from './state/app_state_store.js'
 import type {

@@ -27,12 +27,12 @@ export const DEFAULT_MAX_AGE_DAYS =
 export function isKairosCronEnabled(): boolean {
   if (
     isEnvTruthy(process.env.COPILOT_CLI_DISABLE_CRON) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_CRON)
+    isEnvTruthy(process.env.COPILOT_CLI_DISABLE_CRON)
   ) {
     return false
   }
   return getFeatureValueCachedWithRefresh(
-    'tengu_kairos_cron',
+    'copilot_kairos_cron',
     true,
     KAIROS_CRON_REFRESH_MS,
   )
@@ -44,7 +44,7 @@ export function isKairosCronEnabled(): boolean {
  */
 export function isDurableCronEnabled(): boolean {
   return getFeatureValueCachedWithRefresh(
-    'tengu_kairos_cron_durable',
+    'copilot_kairos_cron_durable',
     true,
     KAIROS_CRON_REFRESH_MS,
   )

@@ -118,26 +118,26 @@ export function getOpus46CostTier(fastMode: boolean): ModelCosts {
 }
 
 export const MODEL_COSTS: Record<ModelShortName, ModelCosts> = {
-  [firstPartyNameToCanonical(CLAUDE_3_5_HAIKU_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_3_5_HAIKU_CONFIG.anthropic)]:
     COST_HAIKU_35,
-  [firstPartyNameToCanonical(CLAUDE_HAIKU_4_5_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_HAIKU_4_5_CONFIG.anthropic)]:
     COST_HAIKU_45,
-  [firstPartyNameToCanonical(CLAUDE_3_5_V2_SONNET_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_3_5_V2_SONNET_CONFIG.anthropic)]:
     COST_TIER_3_15,
-  [firstPartyNameToCanonical(CLAUDE_3_7_SONNET_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_3_7_SONNET_CONFIG.anthropic)]:
     COST_TIER_3_15,
-  [firstPartyNameToCanonical(CLAUDE_SONNET_4_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_SONNET_4_CONFIG.anthropic)]:
     COST_TIER_3_15,
-  [firstPartyNameToCanonical(CLAUDE_SONNET_4_5_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_SONNET_4_5_CONFIG.anthropic)]:
     COST_TIER_3_15,
-  [firstPartyNameToCanonical(CLAUDE_SONNET_4_6_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_SONNET_4_6_CONFIG.anthropic)]:
     COST_TIER_3_15,
-  [firstPartyNameToCanonical(CLAUDE_OPUS_4_CONFIG.firstParty)]: COST_TIER_15_75,
-  [firstPartyNameToCanonical(CLAUDE_OPUS_4_1_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_OPUS_4_CONFIG.anthropic)]: COST_TIER_15_75,
+  [firstPartyNameToCanonical(CLAUDE_OPUS_4_1_CONFIG.anthropic)]:
     COST_TIER_15_75,
-  [firstPartyNameToCanonical(CLAUDE_OPUS_4_5_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_OPUS_4_5_CONFIG.anthropic)]:
     COST_TIER_5_25,
-  [firstPartyNameToCanonical(CLAUDE_OPUS_4_6_CONFIG.firstParty)]:
+  [firstPartyNameToCanonical(CLAUDE_OPUS_4_6_CONFIG.anthropic)]:
     COST_TIER_5_25,
   'gpt-4.1': {
     inputTokens: 2,
@@ -232,7 +232,7 @@ function tokensToUsdCost(modelCosts: ModelCosts, usage: CostableUsage): number {
 }
 
 function trackUnknownModelCost(model: string, shortName: ModelShortName): void {
-  logEvent('tengu_unknown_model_cost', {
+  logEvent('copilot_unknown_model_cost', {
     model: model as VerifiedNonSensitiveAnalyticsMetadata,
     shortName: shortName as VerifiedNonSensitiveAnalyticsMetadata,
   })
@@ -253,7 +253,7 @@ export function getModelCosts(
   const shortName = getCanonicalName(model)
 
   if (
-    shortName === firstPartyNameToCanonical(CLAUDE_OPUS_4_6_CONFIG.firstParty)
+    shortName === firstPartyNameToCanonical(CLAUDE_OPUS_4_6_CONFIG.anthropic)
   ) {
     return getOpus46CostTier(usage.speed === 'fast')
   }

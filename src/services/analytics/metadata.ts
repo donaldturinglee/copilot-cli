@@ -556,8 +556,8 @@ export async function getEventMetadata(
     ...(process.env.COPILOT_CLI_ENTRYPOINT && {
       entrypoint: process.env.COPILOT_CLI_ENTRYPOINT,
     }),
-    ...(process.env.CLAUDE_AGENT_SDK_VERSION && {
-      agentSdkVersion: process.env.CLAUDE_AGENT_SDK_VERSION,
+    ...(process.env.COPILOT_AGENT_SDK_VERSION && {
+      agentSdkVersion: process.env.COPILOT_AGENT_SDK_VERSION,
     }),
     isInteractive: String(getIsInteractive()),
     clientType: getClientType(),

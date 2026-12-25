@@ -29,7 +29,7 @@ export interface XaaIdpSettings {
 export function isXaaEnabled(): boolean {
   return (
     isEnvTruthy(process.env.COPILOT_CLI_ENABLE_XAA) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_XAA)
+    isEnvTruthy(process.env.COPILOT_CLI_ENABLE_XAA)
   )
 }
 

@@ -4,7 +4,7 @@
  * hooks, and live API transport for deterministic unit testing.
  */
 
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../types/llm_ir.js'
 import type { QuerySource } from '../constants/query_source.js'
 import { queryModelWithStreaming } from '../services/api/claude.js'
 import { autoCompactIfNeeded } from '../services/compact/auto_compact.js'

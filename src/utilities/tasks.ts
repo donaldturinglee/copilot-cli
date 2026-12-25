@@ -161,7 +161,7 @@ async function writeHighWaterMark(
 export function isTodoV2Enabled(): boolean {
   if (
     isEnvTruthy(process.env.COPILOT_CLI_ENABLE_TASKS) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_TASKS) ||
+    isEnvTruthy(process.env.COPILOT_CLI_ENABLE_TASKS) ||
     isAgentSwarmsEnabled()
   ) {
     return true
@@ -252,8 +252,8 @@ async function findHighestTaskId(taskListId: string): Promise<number> {
 }
 
 export function getTaskListId(): string {
-  if (process.env.CLAUDE_CODE_TASK_LIST_ID) {
-    return process.env.CLAUDE_CODE_TASK_LIST_ID
+  if (process.env.COPILOT_CLI_TASK_LIST_ID) {
+    return process.env.COPILOT_CLI_TASK_LIST_ID
   }
   const teammateCtx = getTeammateContext()
   if (teammateCtx) {

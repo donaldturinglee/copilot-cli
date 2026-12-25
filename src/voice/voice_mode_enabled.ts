@@ -9,7 +9,7 @@ export function isVoiceGrowthBookEnabled(): boolean {
   if (!isFeatureEnabled('VOICE_MODE')) {
     return false
   }
-  return !getFeatureValueCachedMayBeStale('tengu_amber_quartz_disabled', false)
+  return !getFeatureValueCachedMayBeStale('copilot_amber_quartz_disabled', false)
 }
 
 export function hasVoiceAuth(): boolean {

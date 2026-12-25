@@ -147,9 +147,10 @@ export class AuthCodeListener {
 
     const oauthConfig = getOauthConfig()
     const isClaudeAi = scopes.includes('user:inference')
-    const redirectUrl = isClaudeAi
-      ? oauthConfig.CLAUDEAI_SUCCESS_URL
-      : oauthConfig.CONSOLE_SUCCESS_URL
+    const redirectUrl =
+      (isClaudeAi
+        ? oauthConfig.CLAUDEAI_SUCCESS_URL
+        : oauthConfig.CONSOLE_SUCCESS_URL) || '/oauth/callback/success'
     res.writeHead(302, { Location: redirectUrl })
     res.end()
   }

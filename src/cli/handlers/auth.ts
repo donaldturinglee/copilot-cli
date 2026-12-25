@@ -66,7 +66,7 @@ export async function installOAuthTokens(tokens: OauthTokens): Promise<void> {
   clearAllAuthCaches()
 
   if (storageResult.warning) {
-    logEvent('tengu_oauth_storage_warning', {
+    logEvent('copilot_oauth_storage_warning', {
       warning: storageResult.warning as VerifiedNonSensitiveAnalyticsMetadata,
     })
   }
@@ -107,11 +107,11 @@ export async function authLogin({
 
   const envRefreshToken =
     process.env.COPILOT_CLI_OAUTH_REFRESH_TOKEN ??
-    process.env.CLAUDE_CODE_OAUTH_REFRESH_TOKEN
+    process.env.COPILOT_CLI_OAUTH_REFRESH_TOKEN
   if (envRefreshToken) {
     const envScopes =
       process.env.COPILOT_CLI_OAUTH_SCOPES ??
-      process.env.CLAUDE_CODE_OAUTH_SCOPES
+      process.env.COPILOT_CLI_OAUTH_SCOPES
     if (!envScopes) {
       process.stderr.write(
         'CLAUDE_CODE_OAUTH_SCOPES is required when using CLAUDE_CODE_OAUTH_REFRESH_TOKEN.\n',

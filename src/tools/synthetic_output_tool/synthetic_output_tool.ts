@@ -4,7 +4,7 @@
  * `--json-schema` structured output enforcement in headless `-p` / SDK mode.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import Ajv, { type ValidateFunction } from 'ajv'
 import { z } from 'zod/v4'
 import { DEFAULT_MAX_RESULT_SIZE_CHARS } from '../../constants/tool_limits.js'

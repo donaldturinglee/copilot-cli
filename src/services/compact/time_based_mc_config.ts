@@ -34,7 +34,7 @@ export function setTimeBasedMcConfigForTesting(
 export function getTimeBasedMcConfig(): TimeBasedMicrocompactConfig {
   const remote = getFeatureValueCachedMayBeStale<
     Partial<TimeBasedMicrocompactConfig>
-  >('tengu_slate_heron', {})
+  >('copilot_slate_heron', {})
 
   const merged: TimeBasedMicrocompactConfig = {
     enabled:

@@ -127,7 +127,7 @@ export function createAutoMemCanUseTool(memoryDir: string): CanUseToolFn {
       } catch {
         // Fall through to deny
       }
-      logEvent('tengu_auto_mem_tool_denied', {
+      logEvent('copilot_auto_mem_tool_denied', {
         tool: BASH_TOOL_NAME as VerifiedNonSensitiveAnalyticsMetadata,
       })
       return {
@@ -147,7 +147,7 @@ export function createAutoMemCanUseTool(memoryDir: string): CanUseToolFn {
       if (filePath && isTargetInsideDir(filePath)) {
         return { behavior: 'allow', updatedInput: input }
       }
-      logEvent('tengu_auto_mem_tool_denied', {
+      logEvent('copilot_auto_mem_tool_denied', {
         tool: toolName as VerifiedNonSensitiveAnalyticsMetadata,
       })
       return {
@@ -160,7 +160,7 @@ export function createAutoMemCanUseTool(memoryDir: string): CanUseToolFn {
       }
     }
 
-    logEvent('tengu_auto_mem_tool_denied', {
+    logEvent('copilot_auto_mem_tool_denied', {
       tool: toolName as VerifiedNonSensitiveAnalyticsMetadata,
     })
     return {
@@ -297,7 +297,7 @@ async function runSingleExtraction(
 ): Promise<void> {
   const throttleTurns = Math.max(
     1,
-    getFeatureValueCachedMayBeStale<number>('tengu_bramble_lintel', 1),
+    getFeatureValueCachedMayBeStale<number>('copilot_bramble_lintel', 1),
   )
 
   if (!bypassThrottle) {
@@ -313,7 +313,7 @@ async function runSingleExtraction(
 
   if (hasMemoryWritesSince(messages, state.lastMemoryMessageUuid)) {
     state.lastMemoryMessageUuid = messages.at(-1)?.uuid
-    logEvent('tengu_extract_memories_skipped_direct_write', {})
+    logEvent('copilot_extract_memories_skipped_direct_write', {})
     return
   }
 
@@ -331,7 +331,7 @@ async function runSingleExtraction(
     context.toolUseContext.abortController.signal,
   )
   const manifest = formatMemoryManifest(existingHeaders)
-  const skipIndex = getFeatureValueCachedMayBeStale('tengu_moth_copse', false)
+  const skipIndex = getFeatureValueCachedMayBeStale('copilot_moth_copse', false)
   const useCombined = isFeatureEnabled('TEAMMEM') && isTeamMemoryEnabled()
   const promptText = useCombined
     ? buildExtractCombinedPrompt(newMessageCount, manifest, skipIndex)

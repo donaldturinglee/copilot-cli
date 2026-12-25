@@ -15,7 +15,7 @@ export function ClaudeMdExternalIncludesDialog({
 }: ClaudeMdExternalIncludesDialogProps): React.ReactNode {
   return (
     <Dialog
-      title="External CLAUDE.md Includes Detected"
+      title="External INSTRUCTIONS.md Includes Detected"
       borderColor="warning"
       onCancel={() => onDecision(false)}
     >

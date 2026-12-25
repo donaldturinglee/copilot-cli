@@ -54,7 +54,7 @@ const DEFAULT_ADVERTISED_WORKER_TOOLS: readonly string[] = [
 export function isCoordinatorMode(): boolean {
   const envRaw =
     process.env.COPILOT_CLI_COORDINATOR_MODE ??
-    process.env.CLAUDE_CODE_COORDINATOR_MODE
+    process.env.COPILOT_CLI_COORDINATOR_MODE
   if (isEnvTruthy(envRaw)) {
     return true
   }
@@ -83,11 +83,11 @@ export function matchSessionMode(
   }
 
   if (targetCoordinator) {
-    process.env.CLAUDE_CODE_COORDINATOR_MODE = '1'
+    process.env.COPILOT_CLI_COORDINATOR_MODE = '1'
     return 'Entered coordinator mode to match resumed session.'
   }
 
-  delete process.env.CLAUDE_CODE_COORDINATOR_MODE
+  delete process.env.COPILOT_CLI_COORDINATOR_MODE
   return 'Exited coordinator mode to match resumed session.'
 }
 
@@ -125,10 +125,10 @@ function isScratchpadEnabled(explicitScratchpadDir?: string): boolean {
   if (explicitScratchpadDir) {
     return true
   }
-  if (isEnvTruthy(process.env.CLAUDE_CODE_COORDINATOR_SCRATCHPAD)) {
+  if (isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_SCRATCHPAD)) {
     return true
   }
-  return Boolean(getFeatureValueCachedMayBeStale('tengu_scratch', false))
+  return Boolean(getFeatureValueCachedMayBeStale('copilot_scratch', false))
 }
 
 export type CoordinatorUserContextOptions = {
@@ -144,7 +144,7 @@ export type CoordinatorUserContextOptions = {
 export function getCoordinatorUserContext(
   options: CoordinatorUserContextOptions = {},
 ): Record<string, string> {
-  const simpleMode = isEnvTruthy(process.env.CLAUDE_CODE_SIMPLE)
+  const simpleMode = isEnvTruthy(process.env.COPILOT_CLI_SIMPLE)
 
   const workerTools = simpleMode
     ? ['Bash', 'Read', 'Edit']

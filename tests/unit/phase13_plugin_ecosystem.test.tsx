@@ -163,9 +163,9 @@ describe('Phase 13 Workstream 4 — Plugin Installation Manager, Zip Cache, Vers
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
 
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedPluginCacheDir = process.env.COPILOT_CLI_PLUGIN_CACHE_DIR
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     delete process.env.COPILOT_CLI_PLUGIN_CACHE_DIR
     getClaudeConfigHomeDir.cache.clear?.()
 
@@ -182,9 +182,9 @@ describe('Phase 13 Workstream 4 — Plugin Installation Manager, Zip Cache, Vers
     clearAllPluginCaches()
     resetSettingsCache()
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedPluginCacheDir === undefined) {
       delete process.env.COPILOT_CLI_PLUGIN_CACHE_DIR

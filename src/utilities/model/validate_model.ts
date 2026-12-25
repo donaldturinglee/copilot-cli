@@ -3,7 +3,7 @@
  * a minimal 1-token `sideQuery` probe with 3P fallback model hints.
  */
 
-import { APIError } from '@anthropic-ai/sdk'
+import { APIError } from '../../types/llm_ir.js'
 import { sideQuery } from '../side_query.js'
 import { isModelAlias } from './aliases.js'
 import { parseUserSpecifiedModel } from './model.js'
@@ -26,15 +26,7 @@ export function clearValidModelCacheForTesting(): void {
   validModelCache.clear()
 }
 
-function get3pSuggestion(model: string): string | undefined {
-  if (getApiProvider() === 'firstParty') {
-    return undefined
-  }
-  const lower = model.toLowerCase()
-  const strings = getModelStrings()
-  if (lower.includes('opus-4-6')) return strings.opus41
-  if (lower.includes('sonnet-4-6')) return strings.sonnet45
-  if (lower.includes('sonnet-4-5')) return strings.sonnet40
+function get3pSuggestion(_model: string): string | undefined {
   return undefined
 }
 

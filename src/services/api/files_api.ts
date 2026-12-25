@@ -37,15 +37,13 @@ export interface RemoteFileMetadata {
 }
 
 function getFilesApiBaseUrl(): string {
-  return (
-    process.env.ANTHROPIC_BASE_URL || getOauthConfig().BASE_API_URL
-  ).replace(/\/+$/, '')
+  return (process.env.COPILOT_CLI_FILES_API_URL || '').replace(/\/+$/, '')
 }
 
 function buildFilesApiHeaders(): Record<string, string> {
-  if (!process.env.ANTHROPIC_BASE_URL && !supportsAnthropicFilesApi()) {
+  if (!process.env.COPILOT_CLI_FILES_API_URL && !supportsAnthropicFilesApi()) {
     throw new Error(
-      formatUnsupportedCapabilityError('Anthropic Files API (--file)'),
+      formatUnsupportedCapabilityError('Remote Files API (--file)'),
     )
   }
   const auth = getAuthHeaders()

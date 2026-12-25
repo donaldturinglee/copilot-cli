@@ -1,4 +1,4 @@
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 
 export type RemoteMessageContent = string | ContentBlockParam[]

@@ -13,7 +13,7 @@
 import type {
   ContentBlockParam,
   ToolResultBlockParam,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
 import { readFile } from 'fs/promises'
 import { extname } from 'path'
 import { z } from 'zod/v4'

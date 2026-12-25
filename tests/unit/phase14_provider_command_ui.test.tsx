@@ -35,7 +35,7 @@ import { getClaudeConfigHomeDir } from '../../src/utilities/env_utils.js'
 import { resetSettingsCache } from '../../src/utilities/settings/settings_cache.js'
 
 const SAVED_ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'COPILOT_CLI_PROVIDER',
   'COPILOT_CLI_API_BASE_URL',
   'COPILOT_CLI_API_KEY',
@@ -129,7 +129,7 @@ describe('Phase 14 — Multi-Vendor <ModelPicker />, <ProviderPicker />, and /pr
 
     workDir = mkdtempSync(join(tmpdir(), 'copilot-p14-work-'))
     configDir = mkdtempSync(join(tmpdir(), 'copilot-p14-cfg-'))
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
 
     resetStateForTests()

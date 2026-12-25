@@ -33,7 +33,7 @@ export function enterTeammateView(
   taskId: string,
   setAppState: (updater: (prev: AppState) => AppState) => void,
 ): void {
-  logEvent('tengu_transcript_view_enter', {})
+  logEvent('copilot_transcript_view_enter', {})
   setAppState(prev => {
     const prevId = prev.viewingAgentTaskId
     const prevTask = prevId && prevId !== taskId ? prev.tasks[prevId] : undefined
@@ -79,7 +79,7 @@ export function enterTeammateView(
 export function exitTeammateView(
   setAppState: (updater: (prev: AppState) => AppState) => void,
 ): void {
-  logEvent('tengu_transcript_view_exit', {})
+  logEvent('copilot_transcript_view_exit', {})
   setAppState(prev => {
     const prevId = prev.viewingAgentTaskId
     if (prevId === undefined && prev.viewSelectionMode === 'none') {

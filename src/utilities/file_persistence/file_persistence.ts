@@ -78,7 +78,7 @@ export async function executeFilePersistence(
   }
 
   if (modifiedFiles.length > limit) {
-    logEvent('tengu_file_persistence_limit_exceeded', {
+    logEvent('copilot_file_persistence_limit_exceeded', {
       fileCount: modifiedFiles.length,
       limit,
     })

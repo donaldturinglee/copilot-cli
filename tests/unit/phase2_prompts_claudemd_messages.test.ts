@@ -55,13 +55,13 @@ let savedConfigDir: string | undefined
 let savedUseBedrock: string | undefined
 
 beforeEach(() => {
-  savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+  savedConfigDir = process.env.COPILOT_CONFIG_DIR
   savedUseBedrock = process.env.COPILOT_CLI_USE_BEDROCK
   delete process.env.COPILOT_CLI_USE_BEDROCK
 
   tempRoot = mkdtempSync(join(tmpdir(), 'copilot-phase2-prompts-'))
-  process.env.CLAUDE_CONFIG_DIR = join(tempRoot, 'config')
-  mkdirSync(process.env.CLAUDE_CONFIG_DIR, { recursive: true })
+  process.env.COPILOT_CONFIG_DIR = join(tempRoot, 'config')
+  mkdirSync(process.env.COPILOT_CONFIG_DIR, { recursive: true })
 
   resetStateForTests()
   resetSettingsCache()
@@ -71,9 +71,9 @@ beforeEach(() => {
 
 afterEach(() => {
   if (savedConfigDir === undefined) {
-    delete process.env.CLAUDE_CONFIG_DIR
+    delete process.env.COPILOT_CONFIG_DIR
   } else {
-    process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    process.env.COPILOT_CONFIG_DIR = savedConfigDir
   }
   if (savedUseBedrock === undefined) {
     delete process.env.COPILOT_CLI_USE_BEDROCK
@@ -183,7 +183,7 @@ describe('Step 2.4 — System Prompt, Cache Breakpoints, CLAUDE.md, and Messages
 
   test('INSTRUCTIONS.md layered precedence, @include expansion/cycle/depth, HTML stripping, excludes, and conditional rules (no legacy CLAUDE.md fallback)', async () => {
     const userInstructionsPath = join(
-      process.env.CLAUDE_CONFIG_DIR!,
+      process.env.COPILOT_CONFIG_DIR!,
       'INSTRUCTIONS.md',
     )
     const projectParent = join(tempRoot, 'workspace')

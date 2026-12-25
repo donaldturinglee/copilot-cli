@@ -2,6 +2,13 @@
  * Barrel exports for Universal Multi-Vendor LLM Provider Adapters & Protocol Translators.
  */
 
+export {
+  ANTHROPIC_API_VERSION,
+  AnthropicProviderAdapter,
+  buildAnthropicHeaders,
+  buildAnthropicRequestBody,
+  resolveAnthropicApiUrl,
+} from './anthropic_adapter.js'
 export { GeminiProviderAdapter } from './gemini_adapter.js'
 export {
   LocalProviderAdapter,
@@ -36,7 +43,9 @@ export {
   OpenAiCompatibleProviderAdapter,
 } from './openai_adapter.js'
 export {
+  getAnthropicProviderAdapter,
   getNonAnthropicProviderAdapter,
+  getProviderAdapter,
   getProviderDescriptor,
   isNonAnthropicProvider,
   isVendorProviderId,

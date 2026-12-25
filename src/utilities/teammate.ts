@@ -51,13 +51,13 @@ export function getParentSessionId(): string | undefined {
 export function getAgentId(): string | undefined {
   const inProcessCtx = getTeammateContext()
   if (inProcessCtx) return inProcessCtx.agentId
-  return dynamicTeamContext?.agentId ?? process.env.CLAUDE_CODE_AGENT_ID
+  return dynamicTeamContext?.agentId ?? process.env.COPILOT_CLI_AGENT_ID
 }
 
 export function getAgentName(): string | undefined {
   const inProcessCtx = getTeammateContext()
   if (inProcessCtx) return inProcessCtx.agentName
-  return dynamicTeamContext?.agentName ?? process.env.CLAUDE_CODE_AGENT_NAME
+  return dynamicTeamContext?.agentName ?? process.env.COPILOT_CLI_AGENT_NAME
 }
 
 function extractTeamName(teamContext: unknown): string | undefined {
@@ -90,7 +90,7 @@ export function getTeamName(teamContext?: unknown): string | undefined {
   if (dynamicTeamContext?.teamName) return dynamicTeamContext.teamName
   const fromContext = extractTeamName(teamContext)
   if (fromContext) return fromContext
-  return process.env.CLAUDE_CODE_TEAM_NAME
+  return process.env.COPILOT_CLI_TEAM_NAME
 }
 
 export function isTeammate(): boolean {
@@ -100,14 +100,14 @@ export function isTeammate(): boolean {
     return true
   }
   return Boolean(
-    process.env.CLAUDE_CODE_AGENT_ID && process.env.CLAUDE_CODE_TEAM_NAME,
+    process.env.COPILOT_CLI_AGENT_ID && process.env.COPILOT_CLI_TEAM_NAME,
   )
 }
 
 export function getTeammateColor(): string | undefined {
   const inProcessCtx = getTeammateContext()
   if (inProcessCtx) return inProcessCtx.color
-  return dynamicTeamContext?.color ?? process.env.CLAUDE_CODE_AGENT_COLOR
+  return dynamicTeamContext?.color ?? process.env.COPILOT_CLI_AGENT_COLOR
 }
 
 export function isPlanModeRequired(): boolean {
@@ -116,7 +116,7 @@ export function isPlanModeRequired(): boolean {
   if (dynamicTeamContext !== null) {
     return dynamicTeamContext.planModeRequired
   }
-  return isEnvTruthy(process.env.CLAUDE_CODE_PLAN_MODE_REQUIRED)
+  return isEnvTruthy(process.env.COPILOT_CLI_PLAN_MODE_REQUIRED)
 }
 
 export function isTeamLead(teamContext: unknown): boolean {

@@ -194,7 +194,7 @@ export async function executeAutoDream(
     })
 
     const filesTouched = collectTouchedFiles(forkRes.messages)
-    logEvent('tengu_auto_dream_completed', {
+    logEvent('copilot_auto_dream_completed', {
       filesTouchedCount: filesTouched.length,
       sessionsReviewedCount: sessionsToReview.length,
     })
@@ -213,7 +213,7 @@ export async function executeAutoDream(
     }
   } catch {
     await rollbackConsolidationLock(priorMtime, memoryRoot)
-    logEvent('tengu_auto_dream_failed', {})
+    logEvent('copilot_auto_dream_failed', {})
     return { ran: true, reason: 'failed' }
   }
 }

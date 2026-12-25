@@ -35,7 +35,7 @@ function readConfiguredTeammateMode(): TeammateMode {
     return cliOverride
   }
 
-  const envMode = process.env.CLAUDE_CODE_TEAMMATE_MODE
+  const envMode = process.env.COPILOT_CLI_TEAMMATE_MODE
   if (isValidTeammateMode(envMode)) {
     return envMode
   }

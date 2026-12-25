@@ -205,7 +205,7 @@ export async function suggestPathUnderCwd(
 
 export function isCompactLinePrefixEnabled(): boolean {
   return !getFeatureValueCachedMayBeStale(
-    'tengu_compact_line_prefix_killswitch',
+    'copilot_compact_line_prefix_killswitch',
     false,
   )
 }
@@ -320,7 +320,7 @@ export function writeFileSyncAndFlushDeprecated(
     logForDebugging(`Failed to write file atomically: ${atomicError}`, {
       level: 'error',
     })
-    logEvent('tengu_atomic_write_error', {})
+    logEvent('copilot_atomic_write_error', {})
 
     try {
       fsImpl.unlinkSync(tempPath)

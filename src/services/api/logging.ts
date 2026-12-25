@@ -92,7 +92,7 @@ export function logApiQuery(params: {
   globalCacheStrategy?: GlobalCacheStrategy
   agentId?: string
 }): void {
-  logEvent('tengu_api_query', {
+  logEvent('copilot_api_query', {
     model: params.model as VerifiedNonSensitiveAnalyticsMetadata,
     messagesLength: params.messagesLength,
     ...(params.temperature !== undefined
@@ -134,7 +134,7 @@ export function logApiError(params: {
     `API error (${params.model}, status=${params.statusCode ?? 'unknown'}): ${params.errorMessage}`,
     { level: 'error' },
   )
-  logEvent('tengu_api_error', {
+  logEvent('copilot_api_error', {
     model: params.model as VerifiedNonSensitiveAnalyticsMetadata,
     error: (params.errorType ?? 'unknown') as VerifiedNonSensitiveAnalyticsMetadata,
     status: String(params.statusCode ?? '') as VerifiedNonSensitiveAnalyticsMetadata,
@@ -179,7 +179,7 @@ export function logApiSuccessAndDuration(params: {
 
   const gateway = detectApiGateway(params.responseHeaders)
 
-  logEvent('tengu_api_success', {
+  logEvent('copilot_api_success', {
     model: params.model as VerifiedNonSensitiveAnalyticsMetadata,
     inputTokens: params.usage.input_tokens,
     outputTokens: params.usage.output_tokens,

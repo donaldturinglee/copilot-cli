@@ -4,7 +4,7 @@
  * matches sorted by modification time descending.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { GLOB_TOOL_NAME } from '../../constants/tools.js'
 import { buildTool, type ToolUseContext } from '../../tool.js'

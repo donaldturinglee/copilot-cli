@@ -1,4 +1,4 @@
-import type { BetaContentBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaContentBlock } from '../types/llm_ir.js'
 import type { ToolUseContext } from '../tool.js'
 import type { AssistantMessage } from '../types/message.js'
 import type { PermissionResult } from '../types/permissions.js'

@@ -7,11 +7,11 @@
  * - Provides `probeLocalProviderHealth` for low-latency local server liveness checks.
  */
 
-import { APIError, APIUserAbortError } from '@anthropic-ai/sdk'
+import { APIError, APIUserAbortError } from '../../types/llm_ir.js'
 import type {
   BetaMessage,
   BetaRawMessageStreamEvent,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from '../../types/llm_ir.js'
 import { OpenAiCompatibleProviderAdapter } from './openai_adapter.js'
 import { executeProviderFetch } from './sse_parser.js'
 import type {

@@ -161,8 +161,8 @@ describe('Phase 8.1: MCP client, transports, scope merging, OAuth/XAA auth, Elic
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
 
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
+    process.env.COPILOT_CONFIG_DIR = configDir
 
     resetStateForTests()
     setCwdState(repoDir)
@@ -178,9 +178,9 @@ describe('Phase 8.1: MCP client, transports, scope merging, OAuth/XAA auth, Elic
       await new Promise<void>(resolve => srv.close(() => resolve()))
     }
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     rmSync(tempRoot, { recursive: true, force: true })
   })

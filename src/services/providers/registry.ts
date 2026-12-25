@@ -1,8 +1,10 @@
 /**
  * Central Provider Descriptor Registry and singleton adapter resolver for all
- * multi-vendor and local LLM backends.
+ * multi-vendor and local LLM backends (`anthropic`, `openai`, `openrouter`,
+ * `gemini`, `ollama`, `lmstudio`, `vllm`, `local`).
  */
 
+import { AnthropicProviderAdapter } from './anthropic_adapter.js'
 import { GeminiProviderAdapter } from './gemini_adapter.js'
 import { LocalProviderAdapter } from './local_adapter.js'
 import { OpenAiCompatibleProviderAdapter } from './openai_adapter.js'
@@ -16,18 +18,6 @@ import type {
 export const PROVIDER_DESCRIPTORS: Readonly<
   Record<VendorProviderId, ProviderDescriptor>
 > = Object.freeze({
-  firstParty: {
-    id: 'firstParty',
-    label: 'Anthropic (First-Party)',
-    family: 'anthropic-messages',
-    defaultBaseUrl: 'https://api.anthropic.com',
-    apiKeyEnvVars: ['ANTHROPIC_API_KEY'],
-    baseUrlEnvVars: ['ANTHROPIC_BASE_URL'],
-    defaultModel: 'claude-sonnet-4-6',
-    smallFastModel: 'claude-haiku-4-5-20251001',
-    requiresApiKey: true,
-    isLocal: false,
-  },
   anthropic: {
     id: 'anthropic',
     label: 'Anthropic API',
@@ -37,42 +27,6 @@ export const PROVIDER_DESCRIPTORS: Readonly<
     baseUrlEnvVars: ['ANTHROPIC_BASE_URL'],
     defaultModel: 'claude-sonnet-4-6',
     smallFastModel: 'claude-haiku-4-5-20251001',
-    requiresApiKey: true,
-    isLocal: false,
-  },
-  bedrock: {
-    id: 'bedrock',
-    label: 'Amazon Bedrock',
-    family: 'anthropic-messages',
-    defaultBaseUrl: 'https://bedrock-runtime.us-east-1.amazonaws.com',
-    apiKeyEnvVars: ['AWS_BEARER_TOKEN_BEDROCK', 'AWS_ACCESS_KEY_ID'],
-    baseUrlEnvVars: ['ANTHROPIC_BEDROCK_BASE_URL'],
-    defaultModel: 'us.anthropic.claude-sonnet-4-6-v1:0',
-    smallFastModel: 'us.anthropic.claude-haiku-4-5-20251001-v1:0',
-    requiresApiKey: false,
-    isLocal: false,
-  },
-  vertex: {
-    id: 'vertex',
-    label: 'Google Vertex AI',
-    family: 'anthropic-messages',
-    defaultBaseUrl: 'https://us-east5-aiplatform.googleapis.com',
-    apiKeyEnvVars: ['GOOGLE_APPLICATION_CREDENTIALS'],
-    baseUrlEnvVars: ['ANTHROPIC_VERTEX_BASE_URL'],
-    defaultModel: 'claude-sonnet-4-6@default',
-    smallFastModel: 'claude-haiku-4-5@20251001',
-    requiresApiKey: false,
-    isLocal: false,
-  },
-  foundry: {
-    id: 'foundry',
-    label: 'Azure AI Foundry',
-    family: 'anthropic-messages',
-    defaultBaseUrl: 'https://models.inference.ai.azure.com',
-    apiKeyEnvVars: ['ANTHROPIC_FOUNDRY_API_KEY', 'AZURE_API_KEY'],
-    baseUrlEnvVars: ['ANTHROPIC_FOUNDRY_BASE_URL'],
-    defaultModel: 'claude-sonnet-4-6',
-    smallFastModel: 'claude-haiku-4-5',
     requiresApiKey: true,
     isLocal: false,
   },
@@ -95,8 +49,8 @@ export const PROVIDER_DESCRIPTORS: Readonly<
     defaultBaseUrl: 'https://openrouter.ai/api/v1',
     apiKeyEnvVars: ['OPENROUTER_API_KEY'],
     baseUrlEnvVars: ['OPENROUTER_BASE_URL'],
-    defaultModel: 'anthropic/claude-sonnet-4',
-    smallFastModel: 'anthropic/claude-3.5-haiku',
+    defaultModel: 'openai/gpt-4.1',
+    smallFastModel: 'openai/gpt-4.1-mini',
     requiresApiKey: true,
     isLocal: false,
   },
@@ -172,9 +126,12 @@ const NON_ANTHROPIC_PROVIDER_SET = new Set<string>([
   'local',
 ])
 
+const ANTHROPIC_ADAPTER_SINGLETON = new AnthropicProviderAdapter()
+
 const ADAPTER_SINGLETONS: Readonly<
-  Record<NonAnthropicProviderId, LlmProviderAdapter>
+  Record<VendorProviderId, LlmProviderAdapter>
 > = Object.freeze({
+  anthropic: ANTHROPIC_ADAPTER_SINGLETON,
   openai: new OpenAiCompatibleProviderAdapter('openai'),
   openrouter: new OpenAiCompatibleProviderAdapter('openrouter'),
   gemini: new GeminiProviderAdapter(),
@@ -200,6 +157,20 @@ export function getProviderDescriptor(
   provider: VendorProviderId,
 ): ProviderDescriptor {
   return PROVIDER_DESCRIPTORS[provider]
+}
+
+export function getAnthropicProviderAdapter(): AnthropicProviderAdapter {
+  return ANTHROPIC_ADAPTER_SINGLETON
+}
+
+export function getProviderAdapter(
+  provider: VendorProviderId,
+): LlmProviderAdapter {
+  const adapter = ADAPTER_SINGLETONS[provider]
+  if (!adapter) {
+    throw new Error(`Unsupported provider adapter: ${provider}`)
+  }
+  return adapter
 }
 
 export function getNonAnthropicProviderAdapter(

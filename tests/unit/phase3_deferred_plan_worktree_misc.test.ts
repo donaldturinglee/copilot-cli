@@ -63,13 +63,13 @@ describe('Phase 3.6: ToolSearch, Plan Mode, Git Worktree, Web, Todo, StructuredO
   let tempDir: string
   let prevCwd: string
   const origEnableToolSearch = process.env.ENABLE_TOOL_SEARCH
-  const origConfigDir = process.env.CLAUDE_CONFIG_DIR
+  const origConfigDir = process.env.COPILOT_CONFIG_DIR
 
   beforeEach(() => {
     prevCwd = process.cwd()
     tempDir = mkdtempSync(join(tmpdir(), 'copilot-p3-misc-'))
-    process.env.CLAUDE_CONFIG_DIR = join(tempDir, '.copilot-home')
-    mkdirSync(process.env.CLAUDE_CONFIG_DIR, { recursive: true })
+    process.env.COPILOT_CONFIG_DIR = join(tempDir, '.copilot-home')
+    mkdirSync(process.env.COPILOT_CONFIG_DIR, { recursive: true })
     setOriginalCwd(tempDir)
     setCwdState(tempDir)
     clearAllPlanSlugs()
@@ -87,9 +87,9 @@ describe('Phase 3.6: ToolSearch, Plan Mode, Git Worktree, Web, Todo, StructuredO
       process.env.ENABLE_TOOL_SEARCH = origEnableToolSearch
     }
     if (origConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = origConfigDir
+      process.env.COPILOT_CONFIG_DIR = origConfigDir
     }
     restoreWorktreeSession(null)
     clearGitRootCachesForTesting()

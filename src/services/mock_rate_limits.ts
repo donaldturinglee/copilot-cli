@@ -3,7 +3,7 @@
  * 429 limits, early warnings, overage transitions, and fast-mode cooldowns.
  */
 
-import { APIError } from '@anthropic-ai/sdk'
+import { APIError } from '../types/llm_ir.js'
 import { setMockBillingAccessOverride } from '../utilities/billing.js'
 import { registerMockRateLimitInterceptor } from './rate_limit_mocking.js'
 

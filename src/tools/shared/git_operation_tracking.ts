@@ -122,14 +122,14 @@ export function trackGitOperations(
   const detected = detectGitOperation(command, stdout)
   if (detected.commits.length > 0) {
     getCommitCounter()?.add(detected.commits.length)
-    logEvent('tengu_git_operation', {
+    logEvent('copilot_git_operation', {
       operation: 'commit' as VerifiedNonSensitiveAnalyticsMetadata,
       count: detected.commits.length,
     })
   }
   if (detected.prs.length > 0) {
     getPrCounter()?.add(detected.prs.length)
-    logEvent('tengu_git_operation', {
+    logEvent('copilot_git_operation', {
       operation: 'pr' as VerifiedNonSensitiveAnalyticsMetadata,
       count: detected.prs.length,
     })

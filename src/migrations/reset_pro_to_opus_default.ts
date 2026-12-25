@@ -18,7 +18,7 @@ export function resetProToOpusDefault(): void {
       ...current,
       opusProMigrationComplete: true,
     }))
-    logEvent('tengu_reset_pro_to_opus_default', { skipped: true })
+    logEvent('copilot_reset_pro_to_opus_default', { skipped: true })
     return
   }
 
@@ -30,7 +30,7 @@ export function resetProToOpusDefault(): void {
       opusProMigrationComplete: true,
       opusProMigrationTimestamp,
     }))
-    logEvent('tengu_reset_pro_to_opus_default', {
+    logEvent('copilot_reset_pro_to_opus_default', {
       skipped: false,
       had_custom_model: false,
     })
@@ -39,7 +39,7 @@ export function resetProToOpusDefault(): void {
       ...current,
       opusProMigrationComplete: true,
     }))
-    logEvent('tengu_reset_pro_to_opus_default', {
+    logEvent('copilot_reset_pro_to_opus_default', {
       skipped: false,
       had_custom_model: true,
     })

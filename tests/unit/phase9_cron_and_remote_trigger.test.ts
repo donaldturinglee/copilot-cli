@@ -300,7 +300,7 @@ describe('Phase 9.4 — Deterministic Cron Jitter & Expiry Config', () => {
   test('validates GrowthBook jitter config and recurring task age expiration', () => {
     expect(getCronJitterConfig()).toEqual(DEFAULT_CRON_JITTER_CONFIG)
 
-    setGrowthBookConfigOverride('tengu_kairos_cron_config', {
+    setGrowthBookConfigOverride('copilot_kairos_cron_config', {
       recurringFrac: 0.2,
       recurringCapMs: 60_000,
       oneShotMaxMs: 30_000,
@@ -311,7 +311,7 @@ describe('Phase 9.4 — Deterministic Cron Jitter & Expiry Config', () => {
     expect(getCronJitterConfig().recurringMaxAgeMs).toBe(THREE_DAYS_MS)
 
     // Inverted floor > max falls back to defaults
-    setGrowthBookConfigOverride('tengu_kairos_cron_config', {
+    setGrowthBookConfigOverride('copilot_kairos_cron_config', {
       recurringFrac: 0.2,
       recurringCapMs: 60_000,
       oneShotMaxMs: 10_000,

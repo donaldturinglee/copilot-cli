@@ -30,11 +30,11 @@ export const keychainCacheState: KeychainCacheState = {
  */
 export function getMacOsKeychainStorageServiceName(serviceSuffix = ''): string {
   const configDir = getClaudeConfigHomeDir()
-  const isDefaultDir = !process.env.CLAUDE_CONFIG_DIR
+  const isDefaultDir = !process.env.COPILOT_CONFIG_DIR
   const dirHash = isDefaultDir
     ? ''
     : '-' + createHash('sha256').update(configDir).digest('hex').substring(0, 8)
-  return `Claude Code${getOauthConfig().OAUTH_FILE_SUFFIX}${serviceSuffix}${dirHash}`
+  return `Copilot CLI${getOauthConfig().OAUTH_FILE_SUFFIX}${serviceSuffix}${dirHash}`
 }
 
 /**
@@ -42,7 +42,7 @@ export function getMacOsKeychainStorageServiceName(serviceSuffix = ''): string {
  */
 export function getUsername(): string {
   try {
-    return process.env.USER || userInfo().username || 'claude-code-user'
+    return process.env.USER || userInfo().username || 'copilot-cli-user'
   } catch {
     return 'claude-code-user'
   }

@@ -372,7 +372,7 @@ export async function initBridgeCore(
 
     const useV2 =
       useCodeSessions ||
-      isEnvTruthy(process.env.CLAUDE_CODE_USE_CCR_V2) ||
+      isEnvTruthy(process.env.COPILOT_CLI_USE_CCR_V2) ||
       isEnvTruthy(process.env.COPILOT_CLI_USE_CCR_V2)
 
     let nextTransport: ReplBridgeTransport

@@ -1,4 +1,4 @@
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import type { ToolUseContext } from '../../tool.js'
 import type { UserMessage } from '../../types/message.js'

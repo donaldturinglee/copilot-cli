@@ -107,11 +107,11 @@ describe('Step 0.2 — Leaf constants & branded IDs/permissions', () => {
       CLAUDE_AI_LOCAL_BASE_URL,
     )
     expect(getRemoteSessionUrl('cse_abc123')).toBe(
-      `${CLAUDE_AI_BASE_URL}/code/session_abc123`,
+      `${CLAUDE_AI_BASE_URL}/sessions/session_abc123`,
     )
     setCompatSessionIdTranslator(id => id)
     expect(getRemoteSessionUrl('cse_abc123')).toBe(
-      `${CLAUDE_AI_BASE_URL}/code/cse_abc123`,
+      `${CLAUDE_AI_BASE_URL}/sessions/cse_abc123`,
     )
   })
 

@@ -51,15 +51,13 @@ export type SessionsWebSocketOptions = {
 
 function defaultWsUrlForSession(sessionId: string): string {
   const baseOverride = process.env.COPILOT_CLI_SESSIONS_WS_BASE_URL
-  if (baseOverride) {
-    const trimmed = baseOverride.replace(/\/+$/, '')
-    return `${trimmed}/v1/sessions/ws/${encodeURIComponent(sessionId)}/subscribe`
+  if (!baseOverride) {
+    throw new Error(
+      'Remote session WebSocket requires explicit COPILOT_CLI_SESSIONS_WS_BASE_URL configuration.',
+    )
   }
-  const apiBase =
-    process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'
-  const parsed = new URL(apiBase)
-  const wsProto = parsed.protocol === 'http:' ? 'ws:' : 'wss:'
-  return `${wsProto}//${parsed.host}/v1/sessions/ws/${encodeURIComponent(sessionId)}/subscribe`
+  const trimmed = baseOverride.replace(/\/+$/, '')
+  return `${trimmed}/v1/sessions/ws/${encodeURIComponent(sessionId)}/subscribe`
 }
 
 export class SessionsWebSocket {

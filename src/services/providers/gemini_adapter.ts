@@ -6,11 +6,11 @@
  * - `verifyCredentials`: returns `false` on HTTP 400/401/403 API key errors
  */
 
-import { APIError } from '@anthropic-ai/sdk'
+import { APIError } from '../../types/llm_ir.js'
 import type {
   BetaMessage,
   BetaRawMessageStreamEvent,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from '../../types/llm_ir.js'
 import { randomUUID } from '../../utilities/crypto.js'
 import {
   buildNormalizedBetaUsage,

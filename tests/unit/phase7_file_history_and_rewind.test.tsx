@@ -62,14 +62,14 @@ describe('Phase 7.2 — File History Snapshot Checkpoints & /rewind', () => {
   let savedTestPersist: string | undefined
 
   beforeEach(() => {
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedTestPersist = process.env.TEST_ENABLE_SESSION_PERSISTENCE
     tempRoot = mkdtempSync(join(tmpdir(), 'copilot-p7-s2-'))
     configDir = join(tempRoot, 'config')
     workDir = join(tempRoot, 'repo')
     const { mkdirSync } = require('fs') as typeof import('fs')
     mkdirSync(workDir, { recursive: true })
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     process.env.TEST_ENABLE_SESSION_PERSISTENCE = '1'
     resetStateForTests()
     resetSessionStorageForTests()
@@ -82,8 +82,8 @@ describe('Phase 7.2 — File History Snapshot Checkpoints & /rewind', () => {
     await flushSessionStorage().catch(() => {})
     resetSessionStorageForTests()
     resetStateForTests()
-    if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-    else process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    if (savedConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+    else process.env.COPILOT_CONFIG_DIR = savedConfigDir
     if (savedTestPersist === undefined) {
       delete process.env.TEST_ENABLE_SESSION_PERSISTENCE
     } else {

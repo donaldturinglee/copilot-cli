@@ -3,7 +3,7 @@
  * raw utilization snapshots, and pub/sub status listeners.
  */
 
-import type { APIError } from '@anthropic-ai/sdk'
+import type { APIError } from '../types/llm_ir.js'
 import isEqual from 'lodash-es/isEqual.js'
 import { getIsNonInteractiveSession } from '../bootstrap/state.js'
 import { isClaudeAiSubscriber } from '../utilities/auth.js'
@@ -76,7 +76,7 @@ export function getRawUtilization(): RawUtilization {
  */
 export function emitStatusChange(limits: ClaudeAiLimits): void {
   currentLimitsState = { ...limits }
-  logEvent('tengu_claudeai_limits_status_changed', {
+  logEvent('copilot_claudeai_limits_status_changed', {
     status: limits.status as VerifiedNonSensitiveAnalyticsMetadata,
     isUsingOverage: Boolean(limits.isUsingOverage),
   })
@@ -352,31 +352,5 @@ export function extractQuotaStatusFromError(error: APIError): void {
  * Sends a minimal Haiku probe to refresh interactive quota limits.
  */
 export async function checkQuotaStatus(): Promise<void> {
-  if (
-    isEssentialTrafficOnly() ||
-    !shouldProcessRateLimits(isClaudeAiSubscriber()) ||
-    getIsNonInteractiveSession()
-  ) {
-    return
-  }
-  try {
-    const model = getSmallFastModel()
-    const client = await getAnthropicClient({
-      maxRetries: 0,
-      model,
-      source: 'quota_check',
-    })
-    const response = await client.beta.messages
-      .create({
-        model,
-        max_tokens: 1,
-        messages: [{ role: 'user', content: 'quota' }],
-      })
-      .asResponse()
-    extractQuotaStatusFromHeaders(response.headers)
-  } catch (error) {
-    if (error && typeof error === 'object' && 'status' in error) {
-      extractQuotaStatusFromError(error as APIError)
-    }
-  }
+  return
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaMessage } from '../../src/types/llm_ir.js'
 import type { UUID } from 'crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -121,7 +121,7 @@ describe('Phase 7.3 — Multi-Tier Context Compaction Pipeline', () => {
   let savedSmCompact: string | undefined
 
   beforeEach(() => {
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedWindow = process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW
     savedBlocking = process.env.COPILOT_CLI_BLOCKING_LIMIT_OVERRIDE
     savedUserType = process.env.USER_TYPE
@@ -130,7 +130,7 @@ describe('Phase 7.3 — Multi-Tier Context Compaction Pipeline', () => {
     configDir = join(tempRoot, 'config')
     workDir = join(tempRoot, 'repo')
     mkdirSync(workDir, { recursive: true })
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     delete process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW
     delete process.env.COPILOT_CLI_BLOCKING_LIMIT_OVERRIDE
     delete process.env.ENABLE_COPILOT_CLI_SM_COMPACT
@@ -149,8 +149,8 @@ describe('Phase 7.3 — Multi-Tier Context Compaction Pipeline', () => {
     resetMicrocompactState()
     clearCompactWarningSuppression()
     resetStateForTests()
-    if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-    else process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    if (savedConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+    else process.env.COPILOT_CONFIG_DIR = savedConfigDir
     if (savedWindow === undefined) delete process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW
     else process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW = savedWindow
     if (savedBlocking === undefined) {

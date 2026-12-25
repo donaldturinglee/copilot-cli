@@ -1,37 +1,21 @@
 /**
- * Multi-provider Anthropic SDK client factory supporting:
- * - Anthropic 1P (`@anthropic-ai/sdk`)
- * - AWS Bedrock (`@anthropic-ai/bedrock-sdk`, dynamically loaded)
- * - Google Vertex AI (`@anthropic-ai/vertex-sdk`, dynamically loaded)
- * - Azure AI Foundry (`@anthropic-ai/foundry-sdk`, dynamically loaded)
+ * Vendor-neutral HTTP transport configuration & native `AnthropicProviderAdapter`
+ * client wrapper (zero `@anthropic-ai/sdk` dependency, zero proprietary session
+ * or telemetry headers).
  */
 
-import Anthropic, { type ClientOptions } from '@anthropic-ai/sdk'
-import { getIsNonInteractiveSession, getSessionId } from '../../bootstrap/state.js'
-import {
-  checkAndRefreshOauthTokenIfNeeded,
-  getAnthropicApiKey,
-  getApiKeyFromApiKeyHelper,
-  getClaudeAiOauthTokens,
-  isClaudeAiSubscriber,
-  refreshAndGetAwsCredentials,
-  refreshGcpCredentialsIfNeeded,
-} from '../../utilities/auth.js'
+import { getIsNonInteractiveSession } from '../../bootstrap/state.js'
+import type { LlmMockClient } from '../../types/llm_ir.js'
+import { getApiKeyFromApiKeyHelper } from '../../utilities/auth.js'
 import { randomUUID } from '../../utilities/crypto.js'
 import { logForDebugging } from '../../utilities/debug.js'
 import {
-  getAwsRegion,
-  getVertexRegionForModel,
-  isEnvTruthy,
-} from '../../utilities/env_utils.js'
-import { getUserAgent } from '../../utilities/http.js'
-import { getSmallFastModel } from '../../utilities/model/model.js'
-import {
-  getApiProvider,
-  isFirstPartyAnthropicBaseUrl,
+  getProviderApiKey,
+  getProviderBaseUrl,
+  resolveProviderForModel,
 } from '../../utilities/model/providers.js'
-import { importOptionalModule } from '../../utilities/optional_import.js'
-import { getProxyFetchOptions } from '../../utilities/proxy.js'
+import { getAnthropicProviderAdapter } from '../providers/registry.js'
+import type { ProviderEndpointConfig } from '../providers/types.js'
 
 export const CLIENT_REQUEST_ID_HEADER = 'x-client-request-id'
 
@@ -45,35 +29,13 @@ export interface GetAnthropicClientOptions {
   source?: string
 }
 
-interface BedrockSdkModule {
-  AnthropicBedrock: new (options: Record<string, unknown>) => Anthropic
-}
-
-interface VertexSdkModule {
-  AnthropicVertex: new (options: Record<string, unknown>) => Anthropic
-}
-
-interface FoundrySdkModule {
-  AnthropicFoundry: new (options: Record<string, unknown>) => Anthropic
-}
-
-interface GoogleAuthModule {
-  GoogleAuth: new (options?: Record<string, unknown>) => unknown
-}
-
-interface AzureIdentityModule {
-  DefaultAzureCredential: new () => unknown
-  getBearerTokenProvider: (
-    credential: unknown,
-    scopes: string | string[],
-  ) => () => Promise<string>
-}
-
 /**
- * Parses newline-delimited `Name: Value` pairs from `ANTHROPIC_CUSTOM_HEADERS`.
+ * Parses newline-delimited `Name: Value` pairs from `COPILOT_CLI_CUSTOM_HEADERS`
+ * (or `ANTHROPIC_CUSTOM_HEADERS` when explicitly passed).
  */
 export function parseCustomHeaders(
-  raw: string | undefined = process.env.ANTHROPIC_CUSTOM_HEADERS,
+  raw: string | undefined = process.env.COPILOT_CLI_CUSTOM_HEADERS ??
+    process.env.ANTHROPIC_CUSTOM_HEADERS,
 ): Record<string, string> {
   if (!raw) {
     return {}
@@ -110,7 +72,6 @@ export function getApiTimeoutMs(): number {
 function buildWrappedFetch(
   baseFetch: typeof fetch,
   source: string | undefined,
-  attachRequestId: boolean,
 ): typeof fetch {
   const wrapped = async (
     input: Parameters<typeof fetch>[0],
@@ -118,7 +79,7 @@ function buildWrappedFetch(
   ): Promise<Response> => {
     const requestId = randomUUID()
     const headers = new Headers(init?.headers)
-    if (attachRequestId && !headers.has(CLIENT_REQUEST_ID_HEADER)) {
+    if (!headers.has(CLIENT_REQUEST_ID_HEADER)) {
       headers.set(CLIENT_REQUEST_ID_HEADER, requestId)
     }
 
@@ -147,227 +108,110 @@ function buildWrappedFetch(
   return wrapped as typeof fetch
 }
 
-function buildDefaultHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {
-    'x-app': 'cli',
-    'User-Agent': getUserAgent(),
-    'X-Claude-Code-Session-Id': getSessionId(),
-    ...parseCustomHeaders(),
-  }
-
-  if (process.env.COPILOT_CLI_CONTAINER_ID) {
-    headers['x-claude-remote-container-id'] =
-      process.env.COPILOT_CLI_CONTAINER_ID
-  }
-  if (process.env.COPILOT_CLI_REMOTE_SESSION_ID) {
-    headers['x-claude-remote-session-id'] =
-      process.env.COPILOT_CLI_REMOTE_SESSION_ID
-  }
-  if (process.env.CLAUDE_AGENT_SDK_CLIENT_APP) {
-    headers['x-client-app'] = process.env.CLAUDE_AGENT_SDK_CLIENT_APP
-  }
-  if (isEnvTruthy(process.env.COPILOT_CLI_ADDITIONAL_PROTECTION)) {
-    headers['x-anthropic-additional-protection'] = 'true'
-  }
-
-  return headers
-}
-
 /**
- * Creates a configured Anthropic SDK client for the active provider
- * (`firstParty`, `bedrock`, `vertex`, or `foundry`).
+ * Creates a lightweight native `fetch`/SSE transport client backed by
+ * `AnthropicProviderAdapter` for the `anthropic` provider.
  */
 export async function getAnthropicClient(
   options: GetAnthropicClientOptions = {},
-): Promise<Anthropic> {
-  const { apiKey, maxRetries = 0, model, fetchOverride, source } = options
-  const provider = getApiProvider()
-  const timeout = getApiTimeoutMs()
-  const defaultHeaders = buildDefaultHeaders()
-  const fetchOptions = getProxyFetchOptions({ forAnthropicApi: true })
+): Promise<LlmMockClient> {
+  const { apiKey, model, fetchOverride, source } = options
+  const adapter = getAnthropicProviderAdapter()
+  const timeoutMs = getApiTimeoutMs()
+  const routed = model ? resolveProviderForModel(model) : null
+  const baseUrl = routed?.baseUrl ?? getProviderBaseUrl('anthropic')
+  const helperKey = await getApiKeyFromApiKeyHelper(
+    getIsNonInteractiveSession(),
+  )
+  const effectiveApiKey =
+    apiKey ?? routed?.apiKey ?? getProviderApiKey('anthropic') ?? helperKey
 
-  await checkAndRefreshOauthTokenIfNeeded()
-
-  const isSubscriber = isClaudeAiSubscriber()
-  if (!isSubscriber) {
-    const bearerToken =
-      process.env.ANTHROPIC_AUTH_TOKEN ||
-      (await getApiKeyFromApiKeyHelper(getIsNonInteractiveSession()))
-    if (bearerToken && !defaultHeaders.Authorization) {
-      defaultHeaders.Authorization = `Bearer ${bearerToken}`
-    }
+  const endpoint: ProviderEndpointConfig = {
+    provider: 'anthropic',
+    family: 'anthropic-messages',
+    modelId: routed?.modelId || model || 'claude-sonnet-4-6',
+    baseUrl,
+    ...(effectiveApiKey ? { apiKey: effectiveApiKey } : {}),
+    requiresApiKey: true,
+    headers: parseCustomHeaders(),
   }
 
-  const attachClientRequestId =
-    provider === 'firstParty' && isFirstPartyAnthropicBaseUrl()
-  const baseFetch = fetchOverride ?? globalThis.fetch
-  const customFetch = buildWrappedFetch(
-    baseFetch,
+  const wrappedFetch = buildWrappedFetch(
+    fetchOverride ?? globalThis.fetch,
     source,
-    attachClientRequestId,
   )
 
-  if (provider === 'bedrock') {
-    const bedrockMod = await importOptionalModule<BedrockSdkModule>(
-      '@anthropic-ai/bedrock-sdk',
-      'AWS Bedrock provider',
-    )
-    const awsRegion =
-      model &&
-      model === getSmallFastModel() &&
-      process.env.ANTHROPIC_SMALL_FAST_MODEL_AWS_REGION
-        ? process.env.ANTHROPIC_SMALL_FAST_MODEL_AWS_REGION
-        : getAwsRegion()
-
-    const bedrockOptions: Record<string, unknown> = {
-      awsRegion,
-      maxRetries,
-      timeout,
-      dangerouslyAllowBrowser: true,
-      fetch: customFetch,
-      fetchOptions,
-      defaultHeaders,
-      ...(process.env.ANTHROPIC_BEDROCK_BASE_URL
-        ? { baseURL: process.env.ANTHROPIC_BEDROCK_BASE_URL }
-        : {}),
-    }
-
-    if (process.env.AWS_BEARER_TOKEN_BEDROCK) {
-      bedrockOptions.skipAuth = true
-      defaultHeaders.Authorization = `Bearer ${process.env.AWS_BEARER_TOKEN_BEDROCK}`
-    } else if (isEnvTruthy(process.env.COPILOT_CLI_SKIP_BEDROCK_AUTH)) {
-      bedrockOptions.skipAuth = true
-    } else {
-      const creds = await refreshAndGetAwsCredentials()
-      if (creds) {
-        bedrockOptions.awsAccessKey = creds.accessKeyId
-        bedrockOptions.awsSecretKey = creds.secretAccessKey
-        if (creds.sessionToken) {
-          bedrockOptions.awsSessionToken = creds.sessionToken
-        }
-      }
-    }
-
-    return new bedrockMod.AnthropicBedrock(bedrockOptions)
-  }
-
-  if (provider === 'foundry') {
-    const foundryMod = await importOptionalModule<FoundrySdkModule>(
-      '@anthropic-ai/foundry-sdk',
-      'Azure AI Foundry provider',
-    )
-    const foundryApiKey = process.env.ANTHROPIC_FOUNDRY_API_KEY
-    const foundryOptions: Record<string, unknown> = {
-      maxRetries,
-      timeout,
-      dangerouslyAllowBrowser: true,
-      fetch: customFetch,
-      fetchOptions,
-      defaultHeaders,
-      ...(process.env.ANTHROPIC_FOUNDRY_BASE_URL
-        ? { baseURL: process.env.ANTHROPIC_FOUNDRY_BASE_URL }
-        : {}),
-      ...(process.env.ANTHROPIC_FOUNDRY_RESOURCE
-        ? { resource: process.env.ANTHROPIC_FOUNDRY_RESOURCE }
-        : {}),
-    }
-
-    if (foundryApiKey) {
-      foundryOptions.apiKey = foundryApiKey
-    } else if (isEnvTruthy(process.env.COPILOT_CLI_SKIP_FOUNDRY_AUTH)) {
-      foundryOptions.azureADTokenProvider = async () => ''
-    } else {
-      const azureMod = await importOptionalModule<AzureIdentityModule>(
-        '@azure/identity',
-        'Azure AI Foundry Entra ID authentication',
-      )
-      foundryOptions.azureADTokenProvider = azureMod.getBearerTokenProvider(
-        new azureMod.DefaultAzureCredential(),
-        'https://cognitiveservices.azure.com/.default',
-      )
-    }
-
-    return new foundryMod.AnthropicFoundry(foundryOptions)
-  }
-
-  if (provider === 'vertex') {
-    const skipVertexAuth = isEnvTruthy(process.env.COPILOT_CLI_SKIP_VERTEX_AUTH)
-    if (!skipVertexAuth) {
-      await refreshGcpCredentialsIfNeeded()
-    }
-    const [vertexMod, googleAuthMod] = await Promise.all([
-      importOptionalModule<VertexSdkModule>(
-        '@anthropic-ai/vertex-sdk',
-        'Google Vertex AI provider',
-      ),
-      skipVertexAuth
-        ? Promise.resolve(null)
-        : importOptionalModule<GoogleAuthModule>(
-            'google-auth-library',
-            'Google Vertex AI authentication',
-          ).catch(() => null),
-    ])
-
-    const hasAmbientGcpProjectOrCreds = Boolean(
-      process.env.GCLOUD_PROJECT ||
-        process.env.GOOGLE_CLOUD_PROJECT ||
-        process.env.gcloud_project ||
-        process.env.google_cloud_project ||
-        process.env.GOOGLE_APPLICATION_CREDENTIALS ||
-        process.env.google_application_credentials,
-    )
-
-    const vertexOptions: Record<string, unknown> = {
-      region: getVertexRegionForModel(model),
-      maxRetries,
-      timeout,
-      dangerouslyAllowBrowser: true,
-      fetch: customFetch,
-      fetchOptions,
-      defaultHeaders,
-      ...(process.env.ANTHROPIC_VERTEX_BASE_URL
-        ? { baseURL: process.env.ANTHROPIC_VERTEX_BASE_URL }
-        : {}),
-      ...(process.env.ANTHROPIC_VERTEX_PROJECT_ID &&
-      !hasAmbientGcpProjectOrCreds
-        ? { projectId: process.env.ANTHROPIC_VERTEX_PROJECT_ID }
-        : {}),
-      ...(googleAuthMod
-        ? {
-            googleAuth: new googleAuthMod.GoogleAuth({
-              scopes: ['https://www.googleapis.com/auth/cloud-platform'],
-            }),
+  return {
+    beta: {
+      messages: {
+        create(
+          params: Record<string, unknown>,
+          reqOpts?: { signal?: AbortSignal },
+        ) {
+          const isStream = params.stream === true
+          if (isStream) {
+            return {
+              async withResponse() {
+                const res = await adapter.streamMessagesRaw(params, {
+                  endpoint,
+                  signal: reqOpts?.signal,
+                  fetchOverride: wrappedFetch,
+                  timeoutMs,
+                })
+                return {
+                  data: res.stream,
+                  request_id: res.requestId ?? null,
+                  response: res.response,
+                }
+              },
+            }
           }
-        : {}),
-    }
 
-    return new vertexMod.AnthropicVertex(vertexOptions)
+          const promise = adapter.completeMessagesRaw(params, {
+            endpoint,
+            signal: reqOpts?.signal,
+            fetchOverride: wrappedFetch,
+            timeoutMs,
+          })
+
+          const thenable = promise.then(res => res.data) as Promise<unknown> & {
+            withResponse: () => Promise<{
+              data: unknown
+              request_id: string | null
+              response: { headers: Headers }
+            }>
+            asResponse: () => Promise<{ headers: Headers }>
+          }
+
+          thenable.withResponse = async () => {
+            const res = await promise
+            return {
+              data: res.data,
+              request_id: res.requestId ?? null,
+              response: { headers: res.headers },
+            }
+          }
+
+          thenable.asResponse = async () => {
+            const res = await promise
+            return { headers: res.headers }
+          }
+
+          return thenable
+        },
+
+        async countTokens(
+          params: Record<string, unknown>,
+          reqOpts?: { signal?: AbortSignal },
+        ): Promise<{ input_tokens: number }> {
+          return adapter.countTokensRaw(params, {
+            endpoint,
+            signal: reqOpts?.signal,
+            fetchOverride: wrappedFetch,
+            timeoutMs,
+          })
+        },
+      },
+    },
   }
-
-  const resolvedApiKey = isSubscriber
-    ? null
-    : (apiKey ?? getAnthropicApiKey() ?? null)
-  const resolvedAuthToken = isSubscriber
-    ? getClaudeAiOauthTokens()?.accessToken
-    : undefined
-
-  const clientOptions: ClientOptions = {
-    apiKey: resolvedApiKey,
-    ...(resolvedAuthToken ? { authToken: resolvedAuthToken } : {}),
-    ...(process.env.ANTHROPIC_BASE_URL || process.env.COPILOT_CLI_API_BASE_URL
-      ? {
-          baseURL:
-            process.env.ANTHROPIC_BASE_URL ||
-            process.env.COPILOT_CLI_API_BASE_URL,
-        }
-      : {}),
-    maxRetries,
-    timeout,
-    dangerouslyAllowBrowser: true,
-    defaultHeaders,
-    fetch: customFetch,
-    fetchOptions: fetchOptions as ClientOptions['fetchOptions'],
-  }
-
-  return new Anthropic(clientOptions)
 }

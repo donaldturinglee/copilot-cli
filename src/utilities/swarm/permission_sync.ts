@@ -3,7 +3,7 @@
  * mailbox-transported permission coordination between swarm workers and leader.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import { mkdir, readdir, readFile, unlink, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { z } from 'zod/v4'

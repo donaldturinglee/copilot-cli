@@ -528,7 +528,7 @@ export async function checkResponseForCacheBreak(
     }
   }
 
-  logEvent('tengu_prompt_cache_break', {
+  logEvent('copilot_prompt_cache_break', {
     reason: reason as VerifiedNonSensitiveAnalyticsMetadata,
     prevCacheReadTokens: prevCacheRead,
     cacheReadTokens,

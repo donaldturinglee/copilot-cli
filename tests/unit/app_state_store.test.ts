@@ -40,9 +40,9 @@ let tempRoot = ''
 let savedConfigDir: string | undefined
 
 beforeEach(() => {
-  savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+  savedConfigDir = process.env.COPILOT_CONFIG_DIR
   tempRoot = mkdtempSync(join(tmpdir(), 'copilot-app-state-test-'))
-  process.env.CLAUDE_CONFIG_DIR = join(tempRoot, '.copilot')
+  process.env.COPILOT_CONFIG_DIR = join(tempRoot, '.copilot')
   getClaudeConfigHomeDir.cache.clear?.()
   resetStateForTests()
   setOriginalCwd(join(tempRoot, 'project'))
@@ -54,9 +54,9 @@ afterEach(() => {
   setSessionMetadataChangedListener(null)
   setPermissionModeChangedListener(null)
   if (savedConfigDir === undefined) {
-    delete process.env.CLAUDE_CONFIG_DIR
+    delete process.env.COPILOT_CONFIG_DIR
   } else {
-    process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    process.env.COPILOT_CONFIG_DIR = savedConfigDir
   }
   getClaudeConfigHomeDir.cache.clear?.()
   resetSettingsCache()

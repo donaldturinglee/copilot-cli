@@ -104,7 +104,7 @@ import {
 } from '../../src/utilities/swarm/teammate_model.js'
 
 const ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'COPILOT_CLI_PROVIDER',
   'COPILOT_CLI_MODEL',
   'COPILOT_CLI_API_BASE_URL',
@@ -168,7 +168,7 @@ beforeEach(() => {
   }
   originalFetch = globalThis.fetch
   tempDir = mkdtempSync(join(tmpdir(), 'copilot-phase15-'))
-  process.env.CLAUDE_CONFIG_DIR = tempDir
+  process.env.COPILOT_CONFIG_DIR = tempDir
   process.env.NODE_ENV = 'test'
   getClaudeConfigHomeDir.cache.clear?.()
   resetProviderOverridesForTesting()
@@ -549,9 +549,9 @@ describe('Phase 15 — Vendor-Neutral Tiers, Zero-Egress Isolation & Provider Ca
     )
     expect(preconnectedUrls).toEqual(['https://openrouter.ai'])
 
-    // firstParty -> https://api.anthropic.com
+    // anthropic -> https://api.anthropic.com
     preconnectedUrls.length = 0
-    setProviderOverride('firstParty')
+    setProviderOverride('anthropic')
     expect(await preconnectActiveProviderApi(mockFetch)).toBe(
       'https://api.anthropic.com',
     )
@@ -641,10 +641,7 @@ describe('Phase 15 — Vendor-Neutral Tiers, Zero-Egress Isolation & Provider Ca
   })
 
   test('getAttributionTexts and HTTP User-Agent helpers switch cleanly between Anthropic and vendor-neutral modes', () => {
-    expect(getAttributionEmailForProvider('firstParty')).toBe(
-      'noreply@anthropic.com',
-    )
-    expect(getAttributionEmailForProvider('bedrock')).toBe(
+    expect(getAttributionEmailForProvider('anthropic')).toBe(
       'noreply@anthropic.com',
     )
     expect(getAttributionEmailForProvider('openai')).toBe('noreply@openai.com')
@@ -656,14 +653,15 @@ describe('Phase 15 — Vendor-Neutral Tiers, Zero-Egress Isolation & Provider Ca
       'noreply@copilot-cli.local',
     )
 
-    // Default firstParty preserves Anthropic branding & User-Agent strings
-    setProviderOverride('firstParty')
+    // Anthropic provider uses vendor-neutral copilot-cli User-Agent strings
+    setProviderOverride('anthropic')
     expect(getAttributionTexts('claude-sonnet-4-6').commit).toBe(
       'Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>',
     )
-    expect(getUserAgent()).toContain('claude-cli/')
-    expect(getMcpUserAgent()).toContain('claude-code/')
-    expect(getWebFetchUserAgent()).toContain('Claude-User (claude-code/')
+    expect(getUserAgent()).toContain('copilot-cli/')
+    expect(getUserAgent()).not.toContain('claude-cli/')
+    expect(getMcpUserAgent()).toContain('copilot-cli/')
+    expect(getWebFetchUserAgent()).toContain('Copilot-User (copilot-cli/')
 
     // OpenAI -> GPT-4.1 <noreply@openai.com> and copilot-cli User-Agent
     setProviderOverride('openai')
@@ -730,19 +728,18 @@ describe('Phase 15 — Vendor-Neutral Tiers, Zero-Egress Isolation & Provider Ca
     expect(msgParam.role).toBe('user')
     expect(streamEvt.message.stop_reason).toBe('end_turn')
 
-    // 2. Provider capabilities matrix
-    const fpCaps = getProviderCapabilities('firstParty')
+    // 2. Provider capabilities matrix (1P Anthropic cloud permanently disabled)
+    const fpCaps = getProviderCapabilities('anthropic')
     expect(fpCaps.isAnthropicFamily).toBe(true)
     expect(fpCaps.isLocalZeroEgress).toBe(false)
-    expect(fpCaps.supportsFirstPartyAnthropicCloud).toBe(true)
-    expect(fpCaps.supportsCcrRemoteSessions).toBe(true)
-    expect(fpCaps.supportsAnthropicFilesApi).toBe(true)
+    expect(fpCaps.supportsFirstPartyAnthropicCloud).toBe(false)
+    expect(fpCaps.supportsCcrRemoteSessions).toBe(false)
+    expect(fpCaps.supportsAnthropicFilesApi).toBe(false)
     expect(fpCaps.supportsNativeCountTokens).toBe(true)
     expect(fpCaps.supportsPromptCachingControl).toBe(true)
 
-    // Custom ANTHROPIC_BASE_URL disables 1P cloud features even on firstParty
     process.env.ANTHROPIC_BASE_URL = 'https://proxy.corp.example/anthropic'
-    expect(supportsFirstPartyAnthropicCloud('firstParty')).toBe(false)
+    expect(supportsFirstPartyAnthropicCloud('anthropic')).toBe(false)
     delete process.env.ANTHROPIC_BASE_URL
 
     const geminiCaps = getProviderCapabilities('gemini')
@@ -792,15 +789,15 @@ describe('Phase 15 — Vendor-Neutral Tiers, Zero-Egress Isolation & Provider Ca
     const sampleUploadPath = join(tempDir, 'upload.txt')
     writeFileSync(sampleUploadPath, 'hello', 'utf8')
     await expect(downloadFile('file_123')).rejects.toThrow(
-      /Anthropic Files API \(--file\) is not supported/,
+      /Files API \(--file\) is disabled/,
     )
     await expect(uploadFile(sampleUploadPath)).rejects.toThrow(
-      /Anthropic Files API \(--file\) is not supported/,
+      /Files API \(--file\) is disabled/,
     )
 
     await expect(
       executeRemoteTriggerRequest({ action: 'list' }),
-    ).rejects.toThrow(/RemoteTrigger cloud triggers is not supported/)
+    ).rejects.toThrow(/RemoteTrigger cloud triggers is disabled/)
 
     expect(unexpectedNetworkCalls).toBe(0)
   })

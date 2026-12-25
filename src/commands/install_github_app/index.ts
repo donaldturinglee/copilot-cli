@@ -150,106 +150,14 @@ export function buildGithubActionWorkflowYaml(
   const secretName = sanitizeSecretIdentifier(opts?.secretName, defaultSecret)
   const nodeOrBun = opts?.nodeOrBun ?? 'bun'
 
-  if (!isAnthropicProvider(effectiveProvider)) {
-    return buildMultiVendorCopilotWorkflowYaml({
-      provider: effectiveProvider,
-      workflowType,
-      secretName,
-      model: opts?.model,
-      runtime: nodeOrBun,
-      branches: opts?.branches,
-    })
-  }
-
-  const branches =
-    opts?.branches && opts.branches.length > 0
-      ? opts.branches.map(b => b.trim()).filter(Boolean)
-      : ['main']
-
-  const branchListYaml = `[${branches.join(', ')}]`
-
-  const onBlocks: string[] = []
-  if (workflowType === 'review' || workflowType === 'full') {
-    onBlocks.push(
-      `  pull_request:\n    types: [opened, synchronize, reopened]\n    branches: ${branchListYaml}`,
-    )
-  }
-  if (workflowType === 'mention' || workflowType === 'full') {
-    onBlocks.push(`  issue_comment:\n    types: [created]`)
-    onBlocks.push(`  pull_request_review_comment:\n    types: [created]`)
-    onBlocks.push(`  issues:\n    types: [opened, assigned]`)
-  } else if (workflowType === 'review') {
-    onBlocks.push(`  pull_request_review_comment:\n    types: [created]`)
-  }
-
-  let jobCondition: string
-  if (workflowType === 'review') {
-    jobCondition = [
-      `      github.event_name == 'pull_request' ||`,
-      `      (github.event_name == 'pull_request_review_comment' && (contains(github.event.comment.body, '@copilot') || contains(github.event.comment.body, '@claude')))`,
-    ].join('\n')
-  } else if (workflowType === 'mention') {
-    jobCondition = [
-      `      (github.event_name == 'issue_comment' && (contains(github.event.comment.body, '@copilot') || contains(github.event.comment.body, '@claude'))) ||`,
-      `      (github.event_name == 'pull_request_review_comment' && (contains(github.event.comment.body, '@copilot') || contains(github.event.comment.body, '@claude'))) ||`,
-      `      (github.event_name == 'issues' && (contains(github.event.issue.body, '@copilot') || contains(github.event.issue.body, '@claude')))`,
-    ].join('\n')
-  } else {
-    jobCondition = [
-      `      github.event_name == 'pull_request' ||`,
-      `      (github.event_name == 'issue_comment' && (contains(github.event.comment.body, '@copilot') || contains(github.event.comment.body, '@claude'))) ||`,
-      `      (github.event_name == 'pull_request_review_comment' && (contains(github.event.comment.body, '@copilot') || contains(github.event.comment.body, '@claude'))) ||`,
-      `      (github.event_name == 'issues' && (contains(github.event.issue.body, '@copilot') || contains(github.event.issue.body, '@claude')))`,
-    ].join('\n')
-  }
-
-  const runtimeStep =
-    nodeOrBun === 'node'
-      ? [
-          '      - name: Setup Node.js',
-          '        uses: actions/setup-node@v4',
-          '        with:',
-          "          node-version: '20'",
-        ].join('\n')
-      : [
-          '      - name: Setup Bun',
-          '        uses: oven-sh/setup-bun@v2',
-          '        with:',
-          '          bun-version: latest',
-        ].join('\n')
-
-  return [
-    `name: AI Code Assistant (${workflowType})`,
-    '',
-    'on:',
-    ...onBlocks,
-    '',
-    'jobs:',
-    '  assistant:',
-    '    if: |',
-    jobCondition,
-    '    runs-on: ubuntu-latest',
-    '    permissions:',
-    '      contents: read',
-    '      pull-requests: write',
-    '      issues: write',
-    '      id-token: write',
-    '    steps:',
-    '      - name: Checkout repository',
-    '        uses: actions/checkout@v4',
-    '        with:',
-    '          fetch-depth: 1',
-    '',
-    runtimeStep,
-    '',
-    '      - name: Run Code Assistant Action',
-    '        uses: anthropics/claude-code-action@beta',
-    '        env:',
-    `          ${secretName}: \${{ secrets.${secretName} }}`,
-    '        with:',
-    `          anthropic_api_key: \${{ secrets.${secretName} }}`,
-    '',
-  ].join('\n')
+  return buildMultiVendorCopilotWorkflowYaml({
+    provider: effectiveProvider,
+    workflowType,
+    secretName,
+    model: opts?.model,
+    runtime: nodeOrBun,
+    branches: opts?.branches,
+  })
 }
 
 export async function scaffoldGithubActionWorkflow(

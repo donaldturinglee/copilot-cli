@@ -14,14 +14,14 @@ export function isAgentSwarmsEnabled(): boolean {
   }
 
   if (
-    !isEnvTruthy(process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS) &&
+    !isEnvTruthy(process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS) &&
     !isEnvTruthy(process.env.COPILOT_CLI_AGENT_TEAMS) &&
     !isAgentTeamsFlagSet()
   ) {
     return false
   }
 
-  if (!getFeatureValueCachedMayBeStale('tengu_amber_flint', true)) {
+  if (!getFeatureValueCachedMayBeStale('copilot_amber_flint', true)) {
     return false
   }
 

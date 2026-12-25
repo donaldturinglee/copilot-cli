@@ -17,7 +17,7 @@ import { sanitizePluginId } from './plugin_identifier.js'
 export function getPluginsDirectory(): string {
   const envOverride =
     process.env.COPILOT_CLI_PLUGIN_CACHE_DIR ??
-    process.env.CLAUDE_CODE_PLUGIN_CACHE_DIR
+    process.env.COPILOT_CLI_PLUGIN_CACHE_DIR
   if (envOverride && envOverride.trim()) {
     return resolve(envOverride.trim())
   }
@@ -60,7 +60,7 @@ export function getVersionedPluginCachePath(
 }
 
 /**
- * Returns the persistent `${COPILOT_PLUGIN_DATA}` / `${CLAUDE_PLUGIN_DATA}`
+ * Returns the persistent `${COPILOT_PLUGIN_DATA}` / `${COPILOT_PLUGIN_DATA}`
  * directory for `pluginId`, creating it lazily when `ensureCreated` is true.
  */
 export function getPluginDataDir(

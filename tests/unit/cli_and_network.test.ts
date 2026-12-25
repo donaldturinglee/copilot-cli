@@ -92,9 +92,9 @@ describe('Step 1.4 CLI args, networking, repository, and MDM utilities', () => {
   })
 
   test('HTTP user agents, auth headers, and OAuth 401 retry work with provider hooks', async () => {
-    expect(getUserAgent()).toContain('claude-cli/')
-    expect(getMcpUserAgent()).toContain('claude-code/')
-    expect(getWebFetchUserAgent()).toContain('Claude-User (claude-code/')
+    expect(getUserAgent()).toContain('copilot-cli/')
+    expect(getMcpUserAgent()).toContain('copilot-cli/')
+    expect(getWebFetchUserAgent()).toContain('Copilot-User (copilot-cli/')
 
     let token = 'expired-token'
     let refreshes = 0

@@ -1,4 +1,4 @@
-import type { BetaRawMessageStreamEvent } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaRawMessageStreamEvent } from '../types/llm_ir.js'
 import type {
   SDKControlRequest,
   SDKControlResponse,

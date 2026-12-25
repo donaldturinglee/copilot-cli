@@ -9,7 +9,7 @@
  *   `tool_use` order after concurrent batches complete.
  */
 
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../../types/llm_ir.js'
 import type { ToolRunUpdate } from '../../query/deps.js'
 import { findToolByName, type ToolUseContext } from '../../tool.js'
 import type { CanUseToolFn } from '../../types/forward.js'

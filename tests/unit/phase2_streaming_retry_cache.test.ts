@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type Anthropic from '@anthropic-ai/sdk'
-import { APIError } from '@anthropic-ai/sdk'
+import type Anthropic from '../../src/types/llm_ir.js'
+import { APIError } from '../../src/types/llm_ir.js'
 import type {
   BetaMessage,
   BetaRawMessageStreamEvent,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from '../../src/types/llm_ir.js'
 import {
   resetCostState,
   resetStateForTests,

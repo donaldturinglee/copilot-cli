@@ -574,7 +574,7 @@ export function getGlobalConfigWriteCount(): number {
 function reportConfigCacheStats(): void {
   const total = configCacheHits + configCacheMisses
   if (total > 0) {
-    logEvent('tengu_config_cache_stats', {
+    logEvent('copilot_config_cache_stats', {
       cache_hits: configCacheHits,
       cache_misses: configCacheMisses,
       hit_rate: configCacheHits / total,
@@ -826,7 +826,7 @@ function getConfig<ConfigType>(
           } catch {
             // No legacy backup
           }
-          logEvent('tengu_config_parse_error', { has_backup: hasBackup })
+          logEvent('copilot_config_parse_error', { has_backup: hasBackup })
         } finally {
           insideGetConfig = false
         }
@@ -927,7 +927,7 @@ function saveConfigWithLock<ConfigType extends object>(
     })
     const lockTime = Date.now() - startTime
     if (lockTime > 100) {
-      logEvent('tengu_config_lock_contention', { lock_time_ms: lockTime })
+      logEvent('copilot_config_lock_contention', { lock_time_ms: lockTime })
     }
 
     if (lastReadFileStats && file === getGlobalClaudeFile()) {
@@ -937,7 +937,7 @@ function saveConfigWithLock<ConfigType extends object>(
           currentStats.mtimeMs !== lastReadFileStats.mtime ||
           currentStats.size !== lastReadFileStats.size
         ) {
-          logEvent('tengu_config_stale_write', {
+          logEvent('copilot_config_stale_write', {
             read_mtime: lastReadFileStats.mtime,
             write_mtime: currentStats.mtimeMs,
             read_size: lastReadFileStats.size,
@@ -953,7 +953,7 @@ function saveConfigWithLock<ConfigType extends object>(
 
     const currentConfig = getConfig(file, createDefault)
     if (file === getGlobalClaudeFile() && wouldLoseAuthState(currentConfig)) {
-      logEvent('tengu_config_auth_loss_prevented', {})
+      logEvent('copilot_config_auth_loss_prevented', {})
       return false
     }
 
@@ -1071,7 +1071,7 @@ export function saveGlobalConfig(
       createDefaultGlobalConfig,
     )
     if (wouldLoseAuthState(currentConfig)) {
-      logEvent('tengu_config_auth_loss_prevented', {})
+      logEvent('copilot_config_auth_loss_prevented', {})
       return
     }
     const config = updater(currentConfig)
@@ -1217,7 +1217,7 @@ export function saveCurrentProjectConfig(
     })
     const config = getConfig(getGlobalClaudeFile(), createDefaultGlobalConfig)
     if (wouldLoseAuthState(config)) {
-      logEvent('tengu_config_auth_loss_prevented', {})
+      logEvent('copilot_config_auth_loss_prevented', {})
       return
     }
     const currentProjectConfig =

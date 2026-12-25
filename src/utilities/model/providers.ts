@@ -1,6 +1,9 @@
 /**
  * Multi-vendor LLM API provider detection, runtime overrides, `provider:model`
  * specification parsing, base URL / API key resolution, and protocol routing.
+ *
+ * All providers (`anthropic`, `openai`, `openrouter`, `gemini`, `ollama`,
+ * `lmstudio`, `vllm`, `local`) are peer backends with no first-party privilege.
  */
 
 import {
@@ -9,14 +12,10 @@ import {
   setApiBaseUrlOverrideState,
   setProviderOverrideState,
 } from '../../bootstrap/state.js'
-import { isEnvTruthy } from '../env_utils.js'
 import { getInitialSettings } from '../settings/settings.js'
 
 export type ApiProvider =
-  | 'firstParty'
-  | 'bedrock'
-  | 'vertex'
-  | 'foundry'
+  | 'anthropic'
   | 'openai'
   | 'openrouter'
   | 'gemini'
@@ -46,9 +45,6 @@ export interface ResolvedProviderModel {
   requiresApiKey: boolean
 }
 
-/**
- * Sets an in-memory CLI/runtime provider override.
- */
 export function setProviderOverride(provider: string | undefined): void {
   if (provider === undefined || provider.trim() === '') {
     setProviderOverrideState(undefined)
@@ -57,30 +53,18 @@ export function setProviderOverride(provider: string | undefined): void {
   setProviderOverrideState(normalizeProviderId(provider) ?? undefined)
 }
 
-/**
- * Returns the active runtime provider override, if any.
- */
 export function getProviderOverride(): ApiProvider | undefined {
   return getProviderOverrideState() as ApiProvider | undefined
 }
 
-/**
- * Sets an in-memory CLI/runtime API base URL override.
- */
 export function setApiBaseUrlOverride(baseUrl: string | undefined): void {
   setApiBaseUrlOverrideState(nonEmpty(baseUrl))
 }
 
-/**
- * Returns the active runtime API base URL override, if any.
- */
 export function getApiBaseUrlOverride(): string | undefined {
   return getApiBaseUrlOverrideState()
 }
 
-/**
- * Clears runtime provider and base URL overrides (for unit tests).
- */
 export function resetProviderOverridesForTesting(): void {
   setProviderOverrideState(undefined)
   setApiBaseUrlOverrideState(undefined)
@@ -148,16 +132,11 @@ export function normalizeProviderId(
   }
   switch (cleaned) {
     case 'anthropic':
-    case '1p':
+    case 'claude':
     case 'firstparty':
     case 'first-party':
-      return 'firstParty'
-    case 'bedrock':
-      return 'bedrock'
-    case 'vertex':
-      return 'vertex'
-    case 'foundry':
-      return 'foundry'
+    case '1p':
+      return 'anthropic'
     case 'openai':
       return 'openai'
     case 'openrouter':
@@ -182,16 +161,10 @@ export function normalizeProviderId(
 }
 
 /**
- * Returns true if `provider` speaks the Anthropic Messages protocol family
- * (`firstParty`, `bedrock`, `vertex`, `foundry`).
+ * Returns true if `provider` speaks the Anthropic Messages protocol family.
  */
 export function isAnthropicProvider(provider: ApiProvider): boolean {
-  return (
-    provider === 'firstParty' ||
-    provider === 'bedrock' ||
-    provider === 'vertex' ||
-    provider === 'foundry'
-  )
+  return provider === 'anthropic'
 }
 
 /**
@@ -207,22 +180,9 @@ export function isLocalProvider(provider: ApiProvider): boolean {
   )
 }
 
-function getActiveAnthropicProvider(): ApiProvider {
-  if (isEnvTruthy(process.env.COPILOT_CLI_USE_BEDROCK)) {
-    return 'bedrock'
-  }
-  if (isEnvTruthy(process.env.COPILOT_CLI_USE_VERTEX)) {
-    return 'vertex'
-  }
-  if (isEnvTruthy(process.env.COPILOT_CLI_USE_FOUNDRY)) {
-    return 'foundry'
-  }
-  return 'firstParty'
-}
-
 /**
  * Resolves the active API provider from runtime overrides, explicit configuration,
- * Anthropic cloud flags, or non-Anthropic credential auto-detection.
+ * or ambient provider credentials.
  */
 export function getApiProvider(): ApiProvider {
   const activeOverride = getProviderOverride()
@@ -244,58 +204,50 @@ export function getApiProvider(): ApiProvider {
     return settingsProvider
   }
 
-  if (isEnvTruthy(process.env.COPILOT_CLI_USE_BEDROCK)) {
-    return 'bedrock'
-  }
-  if (isEnvTruthy(process.env.COPILOT_CLI_USE_VERTEX)) {
-    return 'vertex'
-  }
-  if (isEnvTruthy(process.env.COPILOT_CLI_USE_FOUNDRY)) {
-    return 'foundry'
-  }
-
-  const hasAnthropicEnv = Boolean(
+  if (
     nonEmpty(process.env.ANTHROPIC_API_KEY) ||
-      nonEmpty(process.env.ANTHROPIC_AUTH_TOKEN) ||
-      nonEmpty(process.env.ANTHROPIC_BASE_URL),
-  )
-
-  if (!hasAnthropicEnv) {
-    if (nonEmpty(process.env.OPENAI_API_KEY)) {
-      return 'openai'
-    }
-    if (
-      nonEmpty(process.env.GEMINI_API_KEY) ||
-      nonEmpty(process.env.GOOGLE_API_KEY)
-    ) {
-      return 'gemini'
-    }
-    if (nonEmpty(process.env.OPENROUTER_API_KEY)) {
-      return 'openrouter'
-    }
-    if (
-      nonEmpty(process.env.OLLAMA_HOST) ||
-      nonEmpty(process.env.OLLAMA_BASE_URL)
-    ) {
-      return 'ollama'
-    }
-    if (nonEmpty(process.env.LMSTUDIO_BASE_URL)) {
-      return 'lmstudio'
-    }
-    if (nonEmpty(process.env.VLLM_BASE_URL)) {
-      return 'vllm'
-    }
-    if (nonEmpty(process.env.COPILOT_CLI_LOCAL_BASE_URL)) {
-      return 'local'
-    }
+    nonEmpty(process.env.ANTHROPIC_AUTH_TOKEN) ||
+    nonEmpty(process.env.ANTHROPIC_BASE_URL)
+  ) {
+    return 'anthropic'
+  }
+  if (nonEmpty(process.env.OPENAI_API_KEY)) {
+    return 'openai'
+  }
+  if (
+    nonEmpty(process.env.GEMINI_API_KEY) ||
+    nonEmpty(process.env.GOOGLE_API_KEY)
+  ) {
+    return 'gemini'
+  }
+  if (nonEmpty(process.env.OPENROUTER_API_KEY)) {
+    return 'openrouter'
+  }
+  if (
+    nonEmpty(process.env.OLLAMA_HOST) ||
+    nonEmpty(process.env.OLLAMA_BASE_URL)
+  ) {
+    return 'ollama'
+  }
+  if (nonEmpty(process.env.LMSTUDIO_BASE_URL)) {
+    return 'lmstudio'
+  }
+  if (nonEmpty(process.env.VLLM_BASE_URL)) {
+    return 'vllm'
+  }
+  if (
+    nonEmpty(process.env.COPILOT_CLI_LOCAL_BASE_URL) ||
+    nonEmpty(process.env.LOCAL_LLM_BASE_URL)
+  ) {
+    return 'local'
   }
 
-  return 'firstParty'
+  return 'anthropic'
 }
 
 /**
  * Parses an optional leading `<provider>:<model>` prefix without mangling
- * colon-bearing model tags (`qwen2.5-coder:32b`) or Bedrock `:0` ARNs.
+ * colon-bearing model tags (`qwen2.5-coder:32b`).
  */
 export function parseProviderModelSpec(
   rawModel: string,
@@ -329,23 +281,8 @@ export function getProviderBaseUrl(provider: ApiProvider): string {
   }
 
   switch (provider) {
-    case 'firstParty': {
+    case 'anthropic': {
       const envUrl = nonEmpty(process.env.ANTHROPIC_BASE_URL)
-      if (envUrl) return stripTrailingSlash(envUrl)
-      break
-    }
-    case 'bedrock': {
-      const envUrl = nonEmpty(process.env.ANTHROPIC_BEDROCK_BASE_URL)
-      if (envUrl) return stripTrailingSlash(envUrl)
-      break
-    }
-    case 'vertex': {
-      const envUrl = nonEmpty(process.env.ANTHROPIC_VERTEX_BASE_URL)
-      if (envUrl) return stripTrailingSlash(envUrl)
-      break
-    }
-    case 'foundry': {
-      const envUrl = nonEmpty(process.env.ANTHROPIC_FOUNDRY_BASE_URL)
       if (envUrl) return stripTrailingSlash(envUrl)
       break
     }
@@ -372,7 +309,9 @@ export function getProviderBaseUrl(provider: ApiProvider): string {
       break
     }
     case 'lmstudio': {
-      const envUrl = nonEmpty(process.env.LMSTUDIO_BASE_URL)
+      const envUrl =
+        nonEmpty(process.env.LMSTUDIO_BASE_URL) ??
+        nonEmpty(process.env.LM_STUDIO_BASE_URL)
       if (envUrl) return stripTrailingSlash(envUrl)
       break
     }
@@ -382,7 +321,9 @@ export function getProviderBaseUrl(provider: ApiProvider): string {
       break
     }
     case 'local': {
-      const envUrl = nonEmpty(process.env.COPILOT_CLI_LOCAL_BASE_URL)
+      const envUrl =
+        nonEmpty(process.env.COPILOT_CLI_LOCAL_BASE_URL) ??
+        nonEmpty(process.env.LOCAL_LLM_BASE_URL)
       if (envUrl) return stripTrailingSlash(envUrl)
       break
     }
@@ -396,6 +337,8 @@ export function getProviderBaseUrl(provider: ApiProvider): string {
   }
 
   switch (provider) {
+    case 'anthropic':
+      return 'https://api.anthropic.com'
     case 'openai':
       return 'https://api.openai.com/v1'
     case 'openrouter':
@@ -410,18 +353,6 @@ export function getProviderBaseUrl(provider: ApiProvider): string {
       return 'http://127.0.0.1:8000/v1'
     case 'local':
       return 'http://127.0.0.1:8080/v1'
-    case 'bedrock':
-      return `https://bedrock-runtime.${nonEmpty(process.env.AWS_REGION) ?? 'us-east-1'}.amazonaws.com`
-    case 'vertex':
-      return `https://${nonEmpty(process.env.CLOUD_ML_REGION) ?? 'us-east5'}-aiplatform.googleapis.com`
-    case 'foundry': {
-      const resource = nonEmpty(process.env.ANTHROPIC_FOUNDRY_RESOURCE)
-      return resource
-        ? `https://${resource}.services.ai.azure.com`
-        : 'https://models.inference.ai.azure.com'
-    }
-    case 'firstParty':
-      return 'https://api.anthropic.com'
   }
 }
 
@@ -431,19 +362,10 @@ export function getProviderBaseUrl(provider: ApiProvider): string {
 export function getProviderApiKey(provider: ApiProvider): string | undefined {
   let providerSpecific: string | undefined
   switch (provider) {
-    case 'firstParty':
+    case 'anthropic':
       providerSpecific =
         nonEmpty(process.env.ANTHROPIC_API_KEY) ??
         nonEmpty(process.env.ANTHROPIC_AUTH_TOKEN)
-      break
-    case 'foundry':
-      providerSpecific = nonEmpty(process.env.ANTHROPIC_FOUNDRY_API_KEY)
-      break
-    case 'bedrock':
-      providerSpecific = nonEmpty(process.env.AWS_BEARER_TOKEN_BEDROCK)
-      break
-    case 'vertex':
-      providerSpecific = undefined
       break
     case 'openai':
       providerSpecific = nonEmpty(process.env.OPENAI_API_KEY)
@@ -460,13 +382,17 @@ export function getProviderApiKey(provider: ApiProvider): string | undefined {
       providerSpecific = nonEmpty(process.env.OLLAMA_API_KEY)
       break
     case 'lmstudio':
-      providerSpecific = nonEmpty(process.env.LMSTUDIO_API_KEY)
+      providerSpecific =
+        nonEmpty(process.env.LMSTUDIO_API_KEY) ??
+        nonEmpty(process.env.LM_STUDIO_API_KEY)
       break
     case 'vllm':
       providerSpecific = nonEmpty(process.env.VLLM_API_KEY)
       break
     case 'local':
-      providerSpecific = nonEmpty(process.env.COPILOT_CLI_LOCAL_API_KEY)
+      providerSpecific =
+        nonEmpty(process.env.COPILOT_CLI_LOCAL_API_KEY) ??
+        nonEmpty(process.env.LOCAL_LLM_API_KEY)
       break
   }
 
@@ -478,8 +404,7 @@ export function getProviderApiKey(provider: ApiProvider): string | undefined {
 }
 
 /**
- * Returns true if `provider` is ready to authenticate (always true for local
- * providers; checks API keys or cloud IAM flags for hosted providers).
+ * Returns true if `provider` is ready to authenticate.
  */
 export function hasProviderCredentials(provider: ApiProvider): boolean {
   if (isLocalProvider(provider)) {
@@ -488,41 +413,16 @@ export function hasProviderCredentials(provider: ApiProvider): boolean {
   if (getProviderApiKey(provider)) {
     return true
   }
-  switch (provider) {
-    case 'bedrock':
-      return Boolean(
-        nonEmpty(process.env.AWS_ACCESS_KEY_ID) ||
-          nonEmpty(process.env.AWS_PROFILE) ||
-          nonEmpty(process.env.AWS_ROLE_ARN) ||
-          nonEmpty(process.env.AWS_WEB_IDENTITY_TOKEN_FILE) ||
-          isEnvTruthy(process.env.COPILOT_CLI_USE_BEDROCK) ||
-          isEnvTruthy(process.env.COPILOT_CLI_SKIP_BEDROCK_AUTH),
-      )
-    case 'vertex':
-      return Boolean(
-        nonEmpty(process.env.GOOGLE_APPLICATION_CREDENTIALS) ||
-          nonEmpty(process.env.ANTHROPIC_VERTEX_PROJECT_ID) ||
-          nonEmpty(process.env.GOOGLE_CLOUD_PROJECT) ||
-          nonEmpty(process.env.GCLOUD_PROJECT) ||
-          isEnvTruthy(process.env.COPILOT_CLI_USE_VERTEX) ||
-          isEnvTruthy(process.env.COPILOT_CLI_SKIP_VERTEX_AUTH),
-      )
-    case 'foundry':
-      return Boolean(
-        nonEmpty(process.env.AZURE_CLIENT_ID) ||
-          nonEmpty(process.env.ANTHROPIC_FOUNDRY_RESOURCE) ||
-          isEnvTruthy(process.env.COPILOT_CLI_USE_FOUNDRY) ||
-          isEnvTruthy(process.env.COPILOT_CLI_SKIP_FOUNDRY_AUTH),
-      )
-    case 'firstParty':
-      return Boolean(nonEmpty(getSettingsRecord().apiKeyHelper as string | undefined))
-    default:
-      return false
+  if (provider === 'anthropic') {
+    return Boolean(
+      nonEmpty(getSettingsRecord().apiKeyHelper as string | undefined),
+    )
   }
+  return false
 }
 
 function getProtocolFamily(provider: ApiProvider): ProtocolFamily {
-  if (isAnthropicProvider(provider)) {
+  if (provider === 'anthropic') {
     return 'anthropic-messages'
   }
   if (provider === 'gemini') {
@@ -532,17 +432,7 @@ function getProtocolFamily(provider: ApiProvider): ProtocolFamily {
 }
 
 function providerRequiresApiKey(provider: ApiProvider): boolean {
-  if (isLocalProvider(provider)) {
-    return false
-  }
-  if (
-    provider === 'bedrock' ||
-    provider === 'vertex' ||
-    provider === 'foundry'
-  ) {
-    return false
-  }
-  return true
+  return !isLocalProvider(provider)
 }
 
 function inferProviderFromBareModel(
@@ -554,14 +444,13 @@ function inferProviderFromBareModel(
     return activeProvider
   }
 
-  if (
-    lower.startsWith('claude-') ||
-    lower.startsWith('anthropic.') ||
-    /^(?:[a-z]{2}|global)\.anthropic\./.test(lower)
-  ) {
-    return isAnthropicProvider(activeProvider)
-      ? activeProvider
-      : getActiveAnthropicProvider()
+  // OpenRouter and local gateways host arbitrary model prefixes (including claude-*, gpt-*, gemini-*)
+  if (activeProvider === 'openrouter' || isLocalProvider(activeProvider)) {
+    return activeProvider
+  }
+
+  if (lower.startsWith('claude-') || lower.startsWith('anthropic/')) {
+    return 'anthropic'
   }
 
   if (
@@ -569,16 +458,10 @@ function inferProviderFromBareModel(
     lower.startsWith('chatgpt-') ||
     /^o[134](?:$|-)/.test(lower)
   ) {
-    if (activeProvider === 'openrouter' || isLocalProvider(activeProvider)) {
-      return activeProvider
-    }
     return 'openai'
   }
 
   if (lower.startsWith('gemini-')) {
-    if (activeProvider === 'openrouter') {
-      return activeProvider
-    }
     return 'gemini'
   }
 
@@ -625,27 +508,9 @@ export function resolveProviderForModel(
 }
 
 /**
- * Returns true if requests target Anthropic's first-party API host (default or
- * explicit `api.anthropic.com`).
+ * De-Anthropicized: first-party Anthropic cloud services (OAuth, CCR, settings sync,
+ * policy limits, claude.ai connectors) are permanently disabled.
  */
 export function isFirstPartyAnthropicBaseUrl(): boolean {
-  const baseUrl = process.env.ANTHROPIC_BASE_URL
-  if (!baseUrl) {
-    return true
-  }
-  try {
-    const host = new URL(baseUrl).host.toLowerCase()
-    if (host === 'api.anthropic.com') {
-      return true
-    }
-    if (
-      process.env.USER_TYPE === 'ant' &&
-      host === 'api-staging.anthropic.com'
-    ) {
-      return true
-    }
-    return false
-  } catch {
-    return false
-  }
+  return false
 }

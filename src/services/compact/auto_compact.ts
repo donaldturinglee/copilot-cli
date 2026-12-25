@@ -55,7 +55,7 @@ export function getEffectiveContextWindowSize(model: string): number {
 
   const autoCompactWindowRaw =
     process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW ??
-    process.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW
+    process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW
   if (autoCompactWindowRaw) {
     const parsed = Number.parseInt(autoCompactWindowRaw, 10)
     if (Number.isFinite(parsed) && parsed > 0) {
@@ -77,7 +77,7 @@ export function getAutoCompactThreshold(model: string): number {
 
   const envPctRaw =
     process.env.COPILOT_CLI_AUTOCOMPACT_PCT_OVERRIDE ??
-    process.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE
+    process.env.COPILOT_AUTOCOMPACT_PCT_OVERRIDE
   if (envPctRaw) {
     const parsed = Number(envPctRaw)
     if (Number.isFinite(parsed) && parsed > 0 && parsed <= 100) {
@@ -139,7 +139,7 @@ export function calculateTokenWarningState(
   )
   const blockingOverrideRaw =
     process.env.COPILOT_CLI_BLOCKING_LIMIT_OVERRIDE ??
-    process.env.CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE
+    process.env.COPILOT_CLI_BLOCKING_LIMIT_OVERRIDE
   const parsedBlockingOverride = blockingOverrideRaw
     ? Number.parseInt(blockingOverrideRaw, 10)
     : Number.NaN

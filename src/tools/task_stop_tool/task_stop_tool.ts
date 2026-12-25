@@ -3,7 +3,7 @@
  * Stops a running background task by `task_id` (or legacy `shell_id`) via `stopTask`.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { stopTask } from '../../tasks/stop_task.js'
 import { buildTool, type Tool, type ToolDef } from '../../tool.js'

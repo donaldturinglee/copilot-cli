@@ -1294,13 +1294,13 @@ export function createCliProgram(argv: string[] = process.argv) {
       process.env.COPILOT_CLI_ADVISOR_MODEL = options.advisor.trim()
     }
     if (typeof options.teamName === 'string' && options.teamName.trim()) {
-      process.env.CLAUDE_CODE_TEAM_NAME = options.teamName.trim()
+      process.env.COPILOT_CLI_TEAM_NAME = options.teamName.trim()
     }
     if (typeof options.agentName === 'string' && options.agentName.trim()) {
-      process.env.CLAUDE_CODE_AGENT_NAME = options.agentName.trim()
+      process.env.COPILOT_CLI_AGENT_NAME = options.agentName.trim()
     }
     if (typeof options.agentId === 'string' && options.agentId.trim()) {
-      process.env.CLAUDE_CODE_AGENT_ID = options.agentId.trim()
+      process.env.COPILOT_CLI_AGENT_ID = options.agentId.trim()
     }
     if (options.delegatePermissions) {
       process.env.COPILOT_CLI_DELEGATE_PERMISSIONS = '1'

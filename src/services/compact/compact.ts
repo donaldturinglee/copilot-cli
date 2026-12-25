@@ -536,7 +536,7 @@ async function streamCompactSummary(params: {
 
   try {
     const useCachePrefix = getFeatureValueCachedMayBeStale(
-      'tengu_compact_cache_prefix',
+      'copilot_compact_cache_prefix',
       true,
     )
 
@@ -691,7 +691,7 @@ async function runSummaryWithPtlRetries(params: {
 
     if (res.isPtlError || res.summaryText.startsWith('Prompt is too long')) {
       if (attempt >= MAX_PTL_RETRIES) {
-        logEvent('tengu_compact_failed', {
+        logEvent('copilot_compact_failed', {
           reason: 'prompt_too_long' as VerifiedNonSensitiveAnalyticsMetadata,
         })
         throw new Error(ERROR_MESSAGE_PROMPT_TOO_LONG)
@@ -701,12 +701,12 @@ async function runSummaryWithPtlRetries(params: {
         res.summaryText,
       )
       if (!truncated) {
-        logEvent('tengu_compact_failed', {
+        logEvent('copilot_compact_failed', {
           reason: 'prompt_too_long' as VerifiedNonSensitiveAnalyticsMetadata,
         })
         throw new Error(ERROR_MESSAGE_PROMPT_TOO_LONG)
       }
-      logEvent('tengu_compact_ptl_retry', {
+      logEvent('copilot_compact_ptl_retry', {
         attempt: attempt + 1,
         beforeCount: messagesToSummarize.length,
         afterCount: truncated.length,
@@ -879,7 +879,7 @@ export async function compactConversation(
     const postCompactTokenCount = estimateMessageTokens(postCompactMessages)
 
     const breakdownMetrics = tokenStatsToMetrics(analyzeContext(messages))
-    logEvent('tengu_compact', {
+    logEvent('copilot_compact', {
       trigger: trigger as VerifiedNonSensitiveAnalyticsMetadata,
       preCompactTokenCount,
       postCompactTokenCount,

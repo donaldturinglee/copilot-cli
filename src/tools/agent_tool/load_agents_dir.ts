@@ -377,7 +377,7 @@ async function initializeAgentMemorySnapshots(
 
 function extractFlagAgentsFromEnvOrArgv(): AgentDefinition[] {
   const envRaw =
-    process.env.COPILOT_CLI_AGENTS_JSON ?? process.env.CLAUDE_CODE_AGENTS_JSON
+    process.env.COPILOT_CLI_AGENTS_JSON ?? process.env.COPILOT_CLI_AGENTS_JSON
   if (envRaw && envRaw.trim().length > 0) {
     try {
       return parseAgentsFromJson(jsonParse(envRaw), 'flagSettings')
@@ -410,7 +410,7 @@ export async function loadAgentDefinitions(
 ): Promise<AgentDefinitionsResult> {
   if (
     isEnvTruthy(process.env.COPILOT_CLI_SIMPLE) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_SIMPLE)
+    isEnvTruthy(process.env.COPILOT_CLI_SIMPLE)
   ) {
     const builtInAgents = getBuiltInAgents()
     return {
@@ -445,7 +445,7 @@ export async function loadAgentDefinitions(
         const errorMsg = getParseError(frontmatter)
         failedFiles.push({ path: filePath, error: errorMsg })
         logForDebugging(`Failed to parse agent from ${filePath}: ${errorMsg}`)
-        logEvent('tengu_agent_parse_error', {
+        logEvent('copilot_agent_parse_error', {
           error: errorMsg as VerifiedNonSensitiveAnalyticsMetadata,
           location: source as VerifiedNonSensitiveAnalyticsMetadata,
         })

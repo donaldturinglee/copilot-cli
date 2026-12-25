@@ -4,19 +4,19 @@
  * slicing, and content extraction utilities.
  */
 
-import type { APIError } from '@anthropic-ai/sdk'
+import type { APIError } from '../types/llm_ir.js'
 import type {
   BetaContentBlock,
   BetaMessage,
   BetaUsage,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from '../types/llm_ir.js'
 import type {
   ContentBlockParam,
   ImageBlockParam,
   MessageParam,
   TextBlockParam,
   ToolResultBlockParam,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import { getStrictToolResultPairing } from '../bootstrap/state.js'
 import { API_IMAGE_MAX_BASE64_SIZE } from '../constants/api_limits.js'

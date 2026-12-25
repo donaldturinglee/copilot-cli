@@ -7,7 +7,7 @@
  * underlying tool execution.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { inspect } from 'node:util'
 import vm from 'node:vm'
 import { z } from 'zod/v4'

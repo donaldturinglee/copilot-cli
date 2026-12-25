@@ -1,4 +1,4 @@
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import React, { memo } from 'react'
 import { Box } from '../../ink/components/box.js'
 import { ThemedText } from '../design_system/themed_text.js'

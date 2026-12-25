@@ -1,4 +1,4 @@
-import type { Usage } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { Usage } from '../../types/llm_ir.js'
 
 export type NonNullableUsage = {
   [K in keyof Usage]: NonNullable<Usage[K]>

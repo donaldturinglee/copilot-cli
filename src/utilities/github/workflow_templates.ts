@@ -1,17 +1,10 @@
 /**
- * GitHub Actions workflow templates for Anthropic and multi-vendor Copilot CLI setups.
+ * Vendor-neutral GitHub Actions workflow templates for Copilot CLI setups.
  */
 
-import {
-  isAnthropicProvider,
-  isLocalProvider,
-  type ApiProvider,
-} from '../model/providers.js'
+import { isLocalProvider, type ApiProvider } from '../model/providers.js'
 
-/**
- * Legacy default Claude Code GitHub Actions workflow preserved for backwards compatibility.
- */
-export const DEFAULT_GITHUB_ACTION_WORKFLOW = `name: Claude Code
+export const DEFAULT_GITHUB_ACTION_WORKFLOW = `name: Copilot CLI Assistant
 
 on:
   issue_comment:
@@ -22,32 +15,35 @@ on:
     types: [opened, assigned]
 
 jobs:
-  claude:
+  assistant:
     if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'issues' && contains(github.event.issue.body, '@claude'))
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@copilot')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@copilot')) ||
+      (github.event_name == 'issues' && contains(github.event.issue.body, '@copilot'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
-      issues: read
-      id-token: write
+      pull-requests: write
+      issues: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Run Claude Code
-        uses: anthropics/claude-code-action@beta
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          anthropic_api_key: \${{ secrets.ANTHROPIC_API_KEY }}
+          bun-version: latest
+
+      - name: Run Copilot CLI
+        env:
+          COPILOT_CLI_API_KEY: \${{ secrets.COPILOT_CLI_API_KEY }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          copilot -p "Handle GitHub event \${{ github.event_name }} for \${{ github.repository }}."
 `
 
-/**
- * Parameters for building a multi-vendor GitHub Actions workflow.
- */
 export interface MultiVendorCopilotWorkflowParams {
   provider: ApiProvider
   workflowType?: 'mention' | 'pr-review' | 'review' | 'full'
@@ -58,9 +54,6 @@ export interface MultiVendorCopilotWorkflowParams {
   branches?: readonly string[]
 }
 
-/**
- * Returns the default GitHub Actions repository secret name for `provider`.
- */
 export function getDefaultSecretNameForProvider(provider: ApiProvider): string {
   if (provider === 'openai') {
     return 'OPENAI_API_KEY'
@@ -96,11 +89,6 @@ function buildCommentMentionExpr(
   return `(${handles.map(h => `contains(${fieldExpr}, '${h}')`).join(' || ')})`
 }
 
-/**
- * Builds a GitHub Actions workflow YAML supporting vendor-neutral `@copilot` CLI
- * execution for non-Anthropic providers while preserving `anthropics/claude-code-action@beta`
- * compatibility for Anthropic providers when `triggerHandle` is not explicitly `@copilot`.
- */
 export function buildMultiVendorCopilotWorkflowYaml(
   params: MultiVendorCopilotWorkflowParams,
 ): string {
@@ -120,8 +108,7 @@ export function buildMultiVendorCopilotWorkflowYaml(
   const branchListYaml = `[${branches.join(', ')}]`
 
   const trimmedTrigger = params.triggerHandle?.trim()
-  const useAnthropicAction =
-    isAnthropicProvider(params.provider) && trimmedTrigger !== '@copilot'
+  const handles = [trimmedTrigger || '@copilot']
 
   const onBlocks: string[] = []
   if (isReviewMode || isFullMode) {
@@ -136,12 +123,6 @@ export function buildMultiVendorCopilotWorkflowYaml(
   } else if (isReviewMode) {
     onBlocks.push('  pull_request_review_comment:\n    types: [created]')
   }
-
-  const handles = useAnthropicAction
-    ? trimmedTrigger
-      ? [trimmedTrigger]
-      : ['@copilot', '@claude']
-    : [trimmedTrigger || '@copilot']
 
   const commentExpr = buildCommentMentionExpr(
     'github.event.comment.body',
@@ -184,43 +165,6 @@ export function buildMultiVendorCopilotWorkflowYaml(
           '        with:',
           '          bun-version: latest',
         ].join('\n')
-
-  if (useAnthropicAction) {
-    const trimmedModel = params.model?.trim()
-    return [
-      `name: AI Code Assistant (${workflowType})`,
-      '',
-      'on:',
-      ...onBlocks,
-      '',
-      'jobs:',
-      '  assistant:',
-      '    if: |',
-      jobCondition,
-      '    runs-on: ubuntu-latest',
-      '    permissions:',
-      '      contents: read',
-      '      pull-requests: write',
-      '      issues: write',
-      '      id-token: write',
-      '    steps:',
-      '      - name: Checkout repository',
-      '        uses: actions/checkout@v4',
-      '        with:',
-      '          fetch-depth: 1',
-      '',
-      runtimeStep,
-      '',
-      '      - name: Run Code Assistant Action',
-      '        uses: anthropics/claude-code-action@beta',
-      '        env:',
-      `          ${secretName}: \${{ secrets.${secretName} }}`,
-      ...(trimmedModel ? [`          COPILOT_CLI_MODEL: ${trimmedModel}`] : []),
-      '        with:',
-      `          anthropic_api_key: \${{ secrets.${secretName} }}`,
-      '',
-    ].join('\n')
-  }
 
   const trimmedModel = params.model?.trim()
   const modelFlag = trimmedModel ? ` --model ${trimmedModel}` : ''

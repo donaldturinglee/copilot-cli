@@ -3,14 +3,14 @@
  * billing fingerprint attribution, CLI system prefix, model betas, and metrics.
  */
 
-import type Anthropic from '@anthropic-ai/sdk'
+import type { LlmMockClient as Anthropic } from '../types/llm_ir.js'
 import type {
   BetaMessage,
   BetaTextBlockParam,
   BetaToolChoice,
   BetaToolUnion,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../types/llm_ir.js'
+import type { MessageParam } from '../types/llm_ir.js'
 import {
   getLastApiCompletionTimestamp,
   setLastApiCompletionTimestamp,
@@ -181,7 +181,7 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
     const prevCompletion = getLastApiCompletionTimestamp()
     setLastApiCompletionTimestamp(now)
 
-    logEvent('tengu_api_success', {
+    logEvent('copilot_api_success', {
       ...(requestId
         ? { requestId: requestId as VerifiedNonSensitiveAnalyticsMetadata }
         : {}),
@@ -281,7 +281,7 @@ export async function sideQuery(opts: SideQueryOptions): Promise<BetaMessage> {
   setLastApiCompletionTimestamp(now)
 
   const betaResponse = response as BetaMessage
-  logEvent('tengu_api_success', {
+  logEvent('copilot_api_success', {
     ...(requestId
       ? { requestId: requestId as VerifiedNonSensitiveAnalyticsMetadata }
       : {}),

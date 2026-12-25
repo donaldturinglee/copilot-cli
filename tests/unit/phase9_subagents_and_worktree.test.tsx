@@ -104,7 +104,7 @@ function createMockStreams() {
 }
 
 describe('Phase 9.2 — Subagent Engine, Implicit Cache Forking, & Git Worktree Isolation', () => {
-  const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+  const savedConfigDir = process.env.COPILOT_CONFIG_DIR
   const savedForkEnv = process.env.COPILOT_CLI_FORK_SUBAGENT
   let tempRoot = ''
   let configDir = ''
@@ -117,7 +117,7 @@ describe('Phase 9.2 — Subagent Engine, Implicit Cache Forking, & Git Worktree 
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
 
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()
     setOriginalCwd(repoDir)
@@ -138,9 +138,9 @@ describe('Phase 9.2 — Subagent Engine, Implicit Cache Forking, & Git Worktree 
     clearAgentDefinitionsCache()
     clearInMemoryAgentTranscriptsForTesting()
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedForkEnv === undefined) {
       delete process.env.COPILOT_CLI_FORK_SUBAGENT

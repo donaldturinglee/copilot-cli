@@ -5,7 +5,7 @@ import type { EnvironmentResource } from './types.js'
 export function getConfiguredRemoteEnvironmentId(): string | undefined {
   const envOverride =
     process.env.COPILOT_CLI_REMOTE_ENVIRONMENT_ID ||
-    process.env.CLAUDE_CODE_REMOTE_ENVIRONMENT_ID
+    process.env.COPILOT_CLI_REMOTE_ENVIRONMENT_ID
   if (envOverride) {
     return envOverride
   }

@@ -206,8 +206,8 @@ export function deletePluginOptions(pluginId: string): void {
 }
 
 /**
- * Substitutes `${COPILOT_PLUGIN_ROOT}` / `${CLAUDE_PLUGIN_ROOT}` and
- * `${COPILOT_PLUGIN_DATA}` / `${CLAUDE_PLUGIN_DATA}` (lazily creating the data
+ * Substitutes `${COPILOT_PLUGIN_ROOT}` / `${COPILOT_PLUGIN_ROOT}` and
+ * `${COPILOT_PLUGIN_DATA}` / `${COPILOT_PLUGIN_DATA}` (lazily creating the data
  * directory when referenced).
  */
 export function substitutePluginRootAndData(

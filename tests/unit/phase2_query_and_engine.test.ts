@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type Anthropic from '@anthropic-ai/sdk'
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type Anthropic from '../../src/types/llm_ir.js'
+import type { BetaMessage } from '../../src/types/llm_ir.js'
 import {
   resetCostState,
   resetStateForTests,
@@ -190,7 +190,7 @@ describe('Steps 2.5–2.6 — Core query() State Machine, Forked Agent, SideQuer
   })
 
   test('query() withholds max_output_tokens for 8k->64k escalation and continuation nudges', async () => {
-    setGrowthBookConfigOverride('tengu_otk_slot_v1', true)
+    setGrowthBookConfigOverride('copilot_otk_slot_v1', true)
     const seenMaxOverrides: Array<number | undefined> = []
     let calls = 0
 
@@ -255,7 +255,7 @@ describe('Steps 2.5–2.6 — Core query() State Machine, Forked Agent, SideQuer
         'Completed after escalation + recovery nudge',
       )
     } finally {
-      setGrowthBookConfigOverride('tengu_otk_slot_v1', undefined)
+      setGrowthBookConfigOverride('copilot_otk_slot_v1', undefined)
     }
   })
 

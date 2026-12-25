@@ -1,4 +1,4 @@
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaMessage } from '../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import React, {
   useCallback,
@@ -301,7 +301,7 @@ export function REPL({
 
   const submitToModel = useCallback(
     async (
-      promptPayload: string | import('@anthropic-ai/sdk/resources/index.mjs').ContentBlockParam[],
+      promptPayload: string | import('../types/llm_ir.js').ContentBlockParam[],
     ) => {
       const engine = engineRef.current!
       const ac = beginRequest()

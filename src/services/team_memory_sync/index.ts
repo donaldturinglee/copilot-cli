@@ -356,7 +356,7 @@ export async function pullTeamMemory(
         : await validateTeamMemKey(key)
     } catch (error) {
       if (error instanceof PathTraversalError) {
-        logEvent('tengu_team_mem_path_traversal_blocked', { blocked: true })
+        logEvent('copilot_team_mem_path_traversal_blocked', { blocked: true })
         continue
       }
       throw error

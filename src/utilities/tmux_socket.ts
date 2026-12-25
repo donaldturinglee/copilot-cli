@@ -12,7 +12,7 @@ import { logError } from './log.js'
 import { getPlatform } from './platform.js'
 
 const TMUX_COMMAND = 'tmux'
-const CLAUDE_SOCKET_PREFIX = 'claude'
+const CLAUDE_SOCKET_PREFIX = 'copilot'
 
 export type TmuxSocketCommandRunner = (
   command: string,

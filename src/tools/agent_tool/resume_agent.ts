@@ -466,7 +466,7 @@ export async function resumeAgentBackground({
 
   const isCoordinator =
     isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_MODE) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_COORDINATOR_MODE)
+    isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_MODE)
 
   const wrapWithCwd = <T>(fn: () => T): T =>
     resumedWorktreePath ? runWithCwdOverride(resumedWorktreePath, fn) : fn()

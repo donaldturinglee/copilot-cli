@@ -7,16 +7,12 @@ import type {
   BetaMessage,
   BetaRawMessageStreamEvent,
   BetaToolChoice,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+  MessageParam,
+} from '../../types/llm_ir.js'
 import type { ThinkingConfig } from '../../utilities/thinking.js'
 
 export type VendorProviderId =
-  | 'firstParty'
   | 'anthropic'
-  | 'bedrock'
-  | 'vertex'
-  | 'foundry'
   | 'openai'
   | 'openrouter'
   | 'gemini'
@@ -25,14 +21,7 @@ export type VendorProviderId =
   | 'vllm'
   | 'local'
 
-export type NonAnthropicProviderId =
-  | 'openai'
-  | 'openrouter'
-  | 'gemini'
-  | 'ollama'
-  | 'lmstudio'
-  | 'vllm'
-  | 'local'
+export type NonAnthropicProviderId = Exclude<VendorProviderId, 'anthropic'>
 
 export type OpenAiCompatibleProviderId = Exclude<
   NonAnthropicProviderId,
@@ -109,7 +98,7 @@ export interface ProviderDescriptor {
 }
 
 export interface LlmProviderAdapter {
-  readonly id: NonAnthropicProviderId
+  readonly id: VendorProviderId
   readonly family: ProviderProtocolFamily
   streamChat(
     req: NormalizedLlmRequest,

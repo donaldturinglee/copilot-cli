@@ -1,5 +1,5 @@
-import type { BetaRawMessageStreamEvent } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { BetaRawMessageStreamEvent } from '../types/llm_ir.js'
+import type { MessageParam } from '../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import type {
   SDKControlRequest,

@@ -218,15 +218,11 @@ let activeStop: (() => Promise<void>) | null = null
 export async function initUpstreamProxy(): Promise<void> {
   if (activeStop) return
 
-  const isRemote =
-    isEnvTruthy(process.env.COPILOT_CLI_REMOTE) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+  const isRemote = isEnvTruthy(process.env.COPILOT_CLI_REMOTE)
   if (!isRemote) return
   if (!isEnvTruthy(process.env.UPSTREAM_PROXY_ENABLED)) return
 
-  const sessionId =
-    process.env.COPILOT_CLI_REMOTE_SESSION_ID ||
-    process.env.CLAUDE_CODE_REMOTE_SESSION_ID
+  const sessionId = process.env.COPILOT_CLI_REMOTE_SESSION_ID
   if (!sessionId) {
     logForDebugging(
       '[upstreamproxy] remote session ID missing; skipping upstream proxy',
@@ -234,8 +230,13 @@ export async function initUpstreamProxy(): Promise<void> {
     return
   }
 
-  const baseUrl =
-    process.env.ANCHOR_BASE_URL || 'https://api.anthropic.com'
+  const baseUrl = process.env.ANCHOR_BASE_URL
+  if (!baseUrl) {
+    logForDebugging(
+      '[upstreamproxy] ANCHOR_BASE_URL not configured; skipping upstream proxy',
+    )
+    return
+  }
   let wsUrl: string
   let upstreamHost: string
   try {

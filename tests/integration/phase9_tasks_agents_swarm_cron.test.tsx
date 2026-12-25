@@ -47,8 +47,8 @@ import {
 } from '../../src/utilities/task/disk_output.js'
 
 describe('Phase 9 End-to-End Integration — Tasks, Subagents, Swarm, & Cron', () => {
-  const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
-  const savedSwarmsEnv = process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
+  const savedConfigDir = process.env.COPILOT_CONFIG_DIR
+  const savedSwarmsEnv = process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS
   let tempRoot = ''
   let configDir = ''
   let projectDir = ''
@@ -60,8 +60,8 @@ describe('Phase 9 End-to-End Integration — Tasks, Subagents, Swarm, & Cron', (
     mkdirSync(configDir, { recursive: true })
     mkdirSync(projectDir, { recursive: true })
 
-    process.env.CLAUDE_CONFIG_DIR = configDir
-    process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = '1'
+    process.env.COPILOT_CONFIG_DIR = configDir
+    process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS = '1'
     setFeatureOverrideForTesting('AGENT_TRIGGERS', true)
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()
@@ -79,14 +79,14 @@ describe('Phase 9 End-to-End Integration — Tasks, Subagents, Swarm, & Cron', (
     clearCommandQueue()
     setFeatureOverrideForTesting('AGENT_TRIGGERS', undefined)
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedSwarmsEnv === undefined) {
-      delete process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS
+      delete process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS
     } else {
-      process.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = savedSwarmsEnv
+      process.env.COPILOT_CLI_EXPERIMENTAL_AGENT_TEAMS = savedSwarmsEnv
     }
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()

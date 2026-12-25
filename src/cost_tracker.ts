@@ -319,7 +319,7 @@ export function addToTotalSessionCost(
   let totalCost = cost
   for (const advisorUsage of getAdvisorUsage(usage)) {
     const advisorCost = calculateUsdCost(advisorUsage.model, advisorUsage)
-    logEvent('tengu_advisor_tool_token_usage', {
+    logEvent('copilot_advisor_tool_token_usage', {
       advisor_model:
         advisorUsage.model as VerifiedNonSensitiveAnalyticsMetadata,
       input_tokens: advisorUsage.input_tokens,

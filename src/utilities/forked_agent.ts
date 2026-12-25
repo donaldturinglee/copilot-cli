@@ -263,7 +263,7 @@ export async function runForkedAgent(
       ? totalUsage.cache_read_input_tokens / totalInputTokens
       : 0
 
-  logEvent('tengu_fork_agent_query', {
+  logEvent('copilot_fork_agent_query', {
     forkLabel: forkLabel as VerifiedNonSensitiveAnalyticsMetadata,
     querySource: querySource as VerifiedNonSensitiveAnalyticsMetadata,
     cacheHitRate,

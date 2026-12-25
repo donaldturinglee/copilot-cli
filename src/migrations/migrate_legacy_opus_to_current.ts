@@ -38,7 +38,7 @@ export function migrateLegacyOpusToCurrent(): void {
     ...current,
     legacyOpusMigrationTimestamp: Date.now(),
   }))
-  logEvent('tengu_legacy_opus_migration', {
+  logEvent('copilot_legacy_opus_migration', {
     from_model: model as VerifiedNonSensitiveAnalyticsMetadata,
   })
 }

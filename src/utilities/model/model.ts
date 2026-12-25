@@ -136,13 +136,7 @@ export function getDefaultSonnetModel(): string {
   if (process.env.ANTHROPIC_DEFAULT_SONNET_MODEL) {
     return process.env.ANTHROPIC_DEFAULT_SONNET_MODEL
   }
-  const strings = getModelStrings()
-  const provider = getApiProvider()
-  return provider === 'bedrock' ||
-    provider === 'vertex' ||
-    provider === 'foundry'
-    ? strings.sonnet45
-    : strings.sonnet46
+  return getModelStrings().sonnet46
 }
 
 /**
@@ -300,19 +294,7 @@ export function getBestModel(): string {
  * Returns true if Opus 1M context is automatically merged for eligible 1P plans.
  */
 export function isOpus1mMergeEnabled(): boolean {
-  if (is1mContextDisabled()) {
-    return false
-  }
-  if (isProSubscriber()) {
-    return false
-  }
-  if (getApiProvider() !== 'firstParty') {
-    return false
-  }
-  if (isClaudeAiSubscriber() && getSubscriptionType() === null) {
-    return false
-  }
-  return true
+  return false
 }
 
 /**
@@ -386,11 +368,11 @@ export function parseUserSpecifiedModel(input: string): string {
   }
 
   if (
-    getApiProvider() === 'firstParty' &&
+    getApiProvider() === 'anthropic' &&
     !isEnvTruthy(process.env.COPILOT_CLI_DISABLE_LEGACY_MODEL_REMAP) &&
     LEGACY_1P_OPUS_IDS.has(lower)
   ) {
-    return `${getDefaultOpusModel()}${suffix}`
+    return `${getDefaultOpusModel()}`
   }
 
   // Preserve original casing for custom/Foundry deployment IDs while normalizing [1m]
@@ -443,18 +425,6 @@ export function getDefaultMainLoopModelSetting(): string {
           `${provider}:default`
         )
     }
-  }
-
-  if (process.env.USER_TYPE === 'ant') {
-    const antDefault = getAntModelOverrideConfig()?.defaultModel
-    if (antDefault) {
-      return antDefault
-    }
-    return `${getDefaultOpusModel()}${is1mContextDisabled() ? '' : '[1m]'}`
-  }
-
-  if (isMaxSubscriber() || isTeamPremiumSubscriber()) {
-    return `${getDefaultOpusModel()}${isOpus1mMergeEnabled() ? '[1m]' : ''}`
   }
 
   return getDefaultSonnetModel()

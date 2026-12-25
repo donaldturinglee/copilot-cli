@@ -5,7 +5,7 @@ import { isSinkKilled } from './sink_killswitch.js'
 
 type LogEventMetadata = { [key: string]: boolean | number | undefined }
 
-const DATADOG_GATE_NAME = 'tengu_log_datadog_events'
+const DATADOG_GATE_NAME = 'copilot_log_datadog_events'
 
 let isDatadogGateEnabled: boolean | undefined = undefined
 const sampleRates = new Map<string, number>()

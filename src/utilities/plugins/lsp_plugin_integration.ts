@@ -42,9 +42,7 @@ function resolvePluginLspVariables(
     ).expanded
 
   const envOut: Record<string, string> = {
-    CLAUDE_PLUGIN_ROOT: plugin.path,
     COPILOT_PLUGIN_ROOT: plugin.path,
-    CLAUDE_PLUGIN_DATA: getPluginDataDir(plugin.source, true),
     COPILOT_PLUGIN_DATA: getPluginDataDir(plugin.source, true),
   }
   for (const [k, v] of Object.entries(config.env ?? {})) {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../../src/types/llm_ir.js'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -35,13 +35,13 @@ describe('Phase 3 Integration: Headless -p coding loop, ToolSearch deferred disc
   let tempDir: string
   let prevCwd: string
   const origEnableToolSearch = process.env.ENABLE_TOOL_SEARCH
-  const origConfigDir = process.env.CLAUDE_CONFIG_DIR
+  const origConfigDir = process.env.COPILOT_CONFIG_DIR
 
   beforeEach(() => {
     prevCwd = process.cwd()
     tempDir = mkdtempSync(join(tmpdir(), 'copilot-p3-int-'))
-    process.env.CLAUDE_CONFIG_DIR = join(tempDir, '.copilot-home')
-    mkdirSync(process.env.CLAUDE_CONFIG_DIR, { recursive: true })
+    process.env.COPILOT_CONFIG_DIR = join(tempDir, '.copilot-home')
+    mkdirSync(process.env.COPILOT_CONFIG_DIR, { recursive: true })
     setOriginalCwd(tempDir)
     setCwdState(tempDir)
   })
@@ -55,9 +55,9 @@ describe('Phase 3 Integration: Headless -p coding loop, ToolSearch deferred disc
       process.env.ENABLE_TOOL_SEARCH = origEnableToolSearch
     }
     if (origConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = origConfigDir
+      process.env.COPILOT_CONFIG_DIR = origConfigDir
     }
     rmSync(tempDir, { recursive: true, force: true })
   })

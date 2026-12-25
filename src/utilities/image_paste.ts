@@ -1,4 +1,4 @@
-import type { ImageBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import type { ImageBlockParam } from '../types/llm_ir.js'
 
 export const IMAGE_CHIP_RE = /\[Image #(\d+)\]/g
 

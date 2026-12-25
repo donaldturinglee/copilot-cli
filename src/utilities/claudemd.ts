@@ -962,7 +962,7 @@ export function getLargeMemoryFiles(
 export function filterInjectedMemoryFiles(
   files: readonly MemoryFileInfo[],
 ): MemoryFileInfo[] {
-  if (getFeatureValueCachedMayBeStale('tengu_moth_copse', false)) {
+  if (getFeatureValueCachedMayBeStale('copilot_moth_copse', false)) {
     return files.filter(f => f.type !== 'AutoMem' && f.type !== 'TeamMem')
   }
   return [...files]

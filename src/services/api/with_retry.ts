@@ -8,12 +8,12 @@
  * - Optional persistent unattended retry mode with 30s heartbeat yields.
  */
 
-import type Anthropic from '@anthropic-ai/sdk'
+import type { LlmMockClient as Anthropic } from '../../types/llm_ir.js'
 import {
   APIConnectionError,
   APIError,
   APIUserAbortError,
-} from '@anthropic-ai/sdk'
+} from '../../types/llm_ir.js'
 import type { QuerySource } from '../../constants/query_source.js'
 import type { SystemApiErrorMessage } from '../../types/message.js'
 import {
@@ -450,7 +450,7 @@ export async function* withRetry<Result>(
     const staleConn = isStaleConnectionError(lastError)
     if (
       staleConn &&
-      getFeatureValueCachedMayBeStale('tengu_disable_keepalive_on_econnreset', false)
+      getFeatureValueCachedMayBeStale('copilot_disable_keepalive_on_econnreset', false)
     ) {
       disableKeepAlive()
     }
@@ -540,7 +540,7 @@ export async function* withRetry<Result>(
 
       // (c) Background 529 drop
       if (is529Error(error) && !shouldRetry529(options.querySource)) {
-        logEvent('tengu_api_529_background_dropped', {
+        logEvent('copilot_api_529_background_dropped', {
           querySource: (options.querySource ??
             'unknown') as VerifiedNonSensitiveAnalyticsMetadata,
         })
@@ -556,7 +556,7 @@ export async function* withRetry<Result>(
         consecutive529Errors++
         if (consecutive529Errors >= MAX_529_RETRIES) {
           if (options.fallbackModel) {
-            logEvent('tengu_api_opus_fallback_triggered', {
+            logEvent('copilot_api_opus_fallback_triggered', {
               original_model:
                 options.model as VerifiedNonSensitiveAnalyticsMetadata,
               fallback_model:
@@ -572,7 +572,7 @@ export async function* withRetry<Result>(
             process.env.IS_SANDBOX !== '1' &&
             !isPersistentRetryEnabled()
           ) {
-            logEvent('tengu_api_custom_529_overloaded_error', {
+            logEvent('copilot_api_custom_529_overloaded_error', {
               model: options.model as VerifiedNonSensitiveAnalyticsMetadata,
             })
             throw new CannotRetryError(
@@ -631,7 +631,7 @@ export async function* withRetry<Result>(
             minRequired,
           )
           retryContext.maxTokensOverride = adjustedMaxTokens
-          logEvent('tengu_max_tokens_context_overflow_adjustment', {
+          logEvent('copilot_max_tokens_context_overflow_adjustment', {
             inputTokens: overflow.inputTokens,
             originalMaxTokens: overflow.maxTokens,
             contextLimit: overflow.contextLimit,
@@ -669,7 +669,7 @@ export async function* withRetry<Result>(
           )
         }
 
-        logEvent('tengu_api_retry', {
+        logEvent('copilot_api_retry', {
           attempt: persistentAttempt,
           delayMs,
           persistent: true,
@@ -696,7 +696,7 @@ export async function* withRetry<Result>(
       }
 
       delayMs = getRetryDelay(attempt, retryAfter)
-      logEvent('tengu_api_retry', {
+      logEvent('copilot_api_retry', {
         attempt,
         delayMs,
         status: error instanceof APIError ? (error.status ?? 0) : 0,

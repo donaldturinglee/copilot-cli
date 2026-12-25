@@ -7,7 +7,7 @@ import type {
   ImageBlockParam,
   TextBlockParam,
   ToolResultBlockParam,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../types/llm_ir.js'
 import { readFile } from 'fs/promises'
 import type {
   NotebookCell,

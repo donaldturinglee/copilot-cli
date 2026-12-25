@@ -19,7 +19,7 @@ export function isPromptSuggestionFeatureEnabled(): boolean {
   if (isEnvTruthy(process.env.COPILOT_CLI_PROMPT_SUGGESTION)) {
     return true
   }
-  return getFeatureValueCachedMayBeStale('tengu_prompt_suggestion', false)
+  return getFeatureValueCachedMayBeStale('copilot_prompt_suggestion', false)
 }
 
 export function shouldFilterSuggestion(raw: string): boolean {

@@ -246,7 +246,7 @@ export class WebSocketTransport implements Transport {
 
   private handleOpenEvent(): void {
     if (this.isBridge && this.reconnectStartTime !== null) {
-      logEvent('tengu_ws_transport_reconnected', {
+      logEvent('copilot_ws_transport_reconnected', {
         attempts: this.reconnectAttempts,
         downtimeMs: this.now() - this.reconnectStartTime,
       })
@@ -524,7 +524,7 @@ export class WebSocketTransport implements Transport {
     this.stopKeepaliveInterval()
     if (
       isEnvTruthy(process.env.COPILOT_CLI_REMOTE) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+      isEnvTruthy(process.env.COPILOT_CLI_REMOTE)
     ) {
       return
     }

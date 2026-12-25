@@ -188,10 +188,10 @@ describe('Phase 13 Workstream 5 — Engineering Workflows, Rich IDE Bridge, Sess
   const cleanups: Array<() => Promise<void>> = []
 
   beforeEach(() => {
-    prevClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR
+    prevClaudeConfigDir = process.env.COPILOT_CONFIG_DIR
     workDir = mkdtempSync(join(tmpdir(), 'copilot-p13-work-'))
     configDir = mkdtempSync(join(tmpdir(), 'copilot-p13-cfg-'))
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
 
     resetStateForTests()
@@ -219,9 +219,9 @@ describe('Phase 13 Workstream 5 — Engineering Workflows, Rich IDE Bridge, Sess
     }
 
     if (prevClaudeConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = prevClaudeConfigDir
+      process.env.COPILOT_CONFIG_DIR = prevClaudeConfigDir
     }
     getClaudeConfigHomeDir.cache.clear?.()
 
@@ -482,7 +482,7 @@ describe('Phase 13 Workstream 5 — Engineering Workflows, Rich IDE Bridge, Sess
       expect(checkRes.type).toBe('text')
       if (checkRes.type === 'text') {
         expect(checkRes.value).toContain('Repository: acme/rocket-engine')
-        expect(checkRes.value).toContain('Default workflow (.github/workflows/claude.yml): present')
+        expect(checkRes.value).toContain('Default workflow (.github/workflows/copilot.yml): present')
       }
 
       const writeRes = await mod.call(
@@ -536,7 +536,7 @@ describe('Phase 13 Workstream 5 — Engineering Workflows, Rich IDE Bridge, Sess
     await new Promise(r => setTimeout(r, 15))
     inst.flush()
     expect(inst.ink.getPlainScreenLines().join('\n')).toContain(
-      'Step 3/3: Write .github/workflows/claude.yml',
+      'Step 3/3: Write .github/workflows/copilot.yml',
     )
 
     // Step 3 -> confirm write
@@ -545,7 +545,7 @@ describe('Phase 13 Workstream 5 — Engineering Workflows, Rich IDE Bridge, Sess
     inst.flush()
     expect(wizardSummary).toContain('WIZARD_SECRET')
     expect(
-      existsSync(join(wizardDir, '.github', 'workflows', 'claude.yml')),
+      existsSync(join(wizardDir, '.github', 'workflows', 'copilot.yml')),
     ).toBe(true)
     inst.unmount()
   })

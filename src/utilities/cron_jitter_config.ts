@@ -112,7 +112,7 @@ export function resolveCronJitterConfig(
  */
 export function getCronJitterConfig(): CronJitterConfig {
   const raw = getFeatureValueCachedWithRefresh<unknown>(
-    'tengu_kairos_cron_config',
+    'copilot_kairos_cron_config',
     DEFAULT_CRON_JITTER_CONFIG,
     JITTER_CONFIG_REFRESH_MS,
   )

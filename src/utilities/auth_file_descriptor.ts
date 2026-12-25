@@ -30,7 +30,7 @@ export function maybePersistTokenForSubprocesses(
 ): void {
   if (
     !isEnvTruthy(process.env.COPILOT_CLI_REMOTE) &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+    !isEnvTruthy(process.env.COPILOT_CLI_REMOTE)
   ) {
     return
   }

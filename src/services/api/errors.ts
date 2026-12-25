@@ -8,7 +8,7 @@ import {
   APIConnectionTimeoutError,
   APIError,
   APIUserAbortError,
-} from '@anthropic-ai/sdk'
+} from '../../types/llm_ir.js'
 import type { SdkAssistantMessageError } from '../../types/forward.js'
 import type { AssistantMessage } from '../../types/message.js'
 import { isClaudeAiSubscriber } from '../../utilities/auth.js'
@@ -225,9 +225,7 @@ export function classifyApiError(error: unknown): string {
       return 'oauth_org_not_allowed'
     }
     if (error.status === 401 || error.status === 403) {
-      return getApiProvider() === 'bedrock'
-        ? 'bedrock_model_access'
-        : 'auth_error'
+      return 'auth_error'
     }
     if (error.status !== undefined && error.status >= 500) {
       return 'server_error'
@@ -285,21 +283,7 @@ export function getErrorMessageIfRefusal(
   })
 }
 
-function get3pFallbackSuggestion(model: string): string | null {
-  if (getApiProvider() === 'firstParty') {
-    return null
-  }
-  const lower = model.toLowerCase()
-  const strings = getModelStrings()
-  if (lower.includes('opus-4-6')) {
-    return strings.opus41
-  }
-  if (lower.includes('sonnet-4-6')) {
-    return strings.sonnet45
-  }
-  if (lower.includes('sonnet-4-5')) {
-    return strings.sonnet40
-  }
+function get3pFallbackSuggestion(_model: string): string | null {
   return null
 }
 

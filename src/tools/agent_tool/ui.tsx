@@ -8,7 +8,7 @@
 import type {
   ToolResultBlockParam,
   ToolUseBlockParam,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
 import React from 'react'
 import { AgentProgressLine } from '../../components/agent_progress_line.js'
 import { CtrlOToExpand } from '../../components/ctrl_o_to_expand.js'

@@ -137,7 +137,7 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
       const baseEnv = {
         ...process.env,
         NODE_ENV: 'production',
-        CLAUDE_CONFIG_DIR: configDir,
+        COPILOT_CONFIG_DIR: configDir,
         ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.port}`,
         ANTHROPIC_API_KEY: 'sk-ant-api03-m1-integration-test-key',
         COPILOT_CLI_DISABLE_NONESSENTIAL_TRAFFIC: '1',
@@ -301,7 +301,7 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
           env: {
             ...process.env,
             NODE_ENV: 'production',
-            CLAUDE_CONFIG_DIR: configDir,
+            COPILOT_CONFIG_DIR: configDir,
             ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.port}`,
             ANTHROPIC_API_KEY: 'sk-ant-api03-fallback-test-key',
             COPILOT_CLI_DISABLE_NONESSENTIAL_TRAFFIC: '1',
@@ -355,7 +355,7 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
       const env = {
         ...process.env,
         NODE_ENV: 'production',
-        CLAUDE_CONFIG_DIR: configDir,
+        COPILOT_CONFIG_DIR: configDir,
         ANTHROPIC_API_KEY: 'sk-ant-api03-cli-status-key',
         COPILOT_CLI_DISABLE_NONESSENTIAL_TRAFFIC: '1',
       }
@@ -377,7 +377,7 @@ describe('Phase 2 M1 Milestone — End-to-End Headless `-p` Integration', () => 
         apiProvider: string
       }
       expect(statusJson.loggedIn).toBe(true)
-      expect(statusJson.apiProvider).toBe('firstParty')
+      expect(statusJson.apiProvider).toBe('anthropic')
 
       const logoutProc = Bun.spawn(['bun', 'run', CLI_ENTRY, 'auth', 'logout'], {
         cwd: REPO_ROOT,

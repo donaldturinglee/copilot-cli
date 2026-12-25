@@ -49,12 +49,12 @@ export async function checkManagedSettingsSecurity(
   }
 
   if (promptApproverOverride) {
-    logEvent('tengu_managed_settings_security_dialog_shown', {})
+    logEvent('copilot_managed_settings_security_dialog_shown', {})
     const decision = await promptApproverOverride(newSettings, cachedSettings)
     logEvent(
       decision === 'approved'
-        ? 'tengu_managed_settings_security_dialog_accepted'
-        : 'tengu_managed_settings_security_dialog_rejected',
+        ? 'copilot_managed_settings_security_dialog_accepted'
+        : 'copilot_managed_settings_security_dialog_rejected',
       {},
     )
     return decision
@@ -64,19 +64,19 @@ export async function checkManagedSettingsSecurity(
     return 'no_check_needed'
   }
 
-  logEvent('tengu_managed_settings_security_dialog_shown', {})
+  logEvent('copilot_managed_settings_security_dialog_shown', {})
 
   return new Promise<SecurityCheckResult>(resolve => {
     const inst = render(
       <ManagedSettingsSecurityDialog
         settings={newSettings}
         onAccept={() => {
-          logEvent('tengu_managed_settings_security_dialog_accepted', {})
+          logEvent('copilot_managed_settings_security_dialog_accepted', {})
           inst.unmount()
           resolve('approved')
         }}
         onReject={() => {
-          logEvent('tengu_managed_settings_security_dialog_rejected', {})
+          logEvent('copilot_managed_settings_security_dialog_rejected', {})
           inst.unmount()
           resolve('rejected')
         }}

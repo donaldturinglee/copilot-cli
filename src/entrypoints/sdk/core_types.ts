@@ -3,7 +3,7 @@ import type {
   Message as APIAssistantMessage,
   MessageParam,
   RawMessageStreamEvent,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import type { z } from 'zod/v4'
 import type {

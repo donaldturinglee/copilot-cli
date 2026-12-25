@@ -18,7 +18,7 @@ export function getSessionEnvDir(): string {
  */
 export function getSessionEnvFiles(): string[] {
   const files: string[] = []
-  const envFile = process.env.CLAUDE_ENV_FILE
+  const envFile = process.env.COPILOT_ENV_FILE
   if (envFile && existsSync(envFile)) {
     files.push(envFile)
   }

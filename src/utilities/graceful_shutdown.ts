@@ -204,7 +204,7 @@ export const setupGracefulShutdown = memoize((): void => {
       error_name: error.name,
       error_message: error.message.slice(0, 2000),
     })
-    logEvent('tengu_uncaught_exception', {
+    logEvent('copilot_uncaught_exception', {
       error_name: error.name as VerifiedNonSensitiveAnalyticsMetadata,
     })
   })
@@ -216,7 +216,7 @@ export const setupGracefulShutdown = memoize((): void => {
       error_message: err.message.slice(0, 2000),
       error_stack: (err.stack ?? '').slice(0, 4000),
     })
-    logEvent('tengu_unhandled_rejection', {
+    logEvent('copilot_unhandled_rejection', {
       error_name: err.name as VerifiedNonSensitiveAnalyticsMetadata,
     })
   })
@@ -313,7 +313,7 @@ export async function gracefulShutdown(
 
   const lastRequestId = getLastMainRequestId()
   if (lastRequestId) {
-    logEvent('tengu_cache_eviction_hint', {
+    logEvent('copilot_cache_eviction_hint', {
       session_id: getSessionId() as VerifiedNonSensitiveAnalyticsMetadata,
       request_id: lastRequestId as VerifiedNonSensitiveAnalyticsMetadata,
     })

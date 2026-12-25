@@ -10,7 +10,7 @@ export function logUnaryOperation(
     duration_ms: durationMs,
     ok,
   })
-  logEvent('tengu_unary_operation', {
+  logEvent('copilot_unary_operation', {
     duration_ms: durationMs,
     ok,
   })

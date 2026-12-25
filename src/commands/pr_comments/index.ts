@@ -1,4 +1,4 @@
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import type { Command } from '../../types/command.js'
 import type { ToolUseContext } from '../../types/forward.js'
 import { getCwd } from '../../utilities/cwd.js'

@@ -7,6 +7,7 @@ import { TOOL_SEARCH_TOOL_NAME } from '../constants/tools.js'
 import type { Tool } from '../types/forward.js'
 import type { Message } from '../types/message.js'
 import { getContextWindowForModel } from './context.js'
+import { resolveProviderForModel } from './model/providers.js'
 
 export type ToolSearchMode = 'tst' | 'tst-auto' | 'standard'
 
@@ -57,12 +58,21 @@ export function getAutoToolSearchCharThreshold(model = ''): number {
  * `tool_reference` blocks (Claude 3.7 / 4.x Sonnet/Opus/Haiku families).
  */
 export function modelSupportsToolReference(model: string): boolean {
+  if (model && !resolveProviderForModel(model).isAnthropicFamily) {
+    return false
+  }
   const lower = model.toLowerCase()
-  if (!lower) return true
+  if (!lower) {
+    return resolveProviderForModel().isAnthropicFamily
+  }
   if (lower.includes('claude-3-5') || lower.includes('claude-3.5')) {
     return false
   }
-  if (lower.includes('claude-3-opus') || lower.includes('claude-3-haiku') || lower.includes('claude-3-sonnet')) {
+  if (
+    lower.includes('claude-3-opus') ||
+    lower.includes('claude-3-haiku') ||
+    lower.includes('claude-3-sonnet')
+  ) {
     return false
   }
   return true

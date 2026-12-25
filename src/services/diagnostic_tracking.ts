@@ -8,7 +8,7 @@ export function trackDiagnosticMilestone(
   logForDiagnosticsNoPII('info', milestone, {
     ...(durationMs !== undefined ? { duration_ms: durationMs } : {}),
   })
-  logEvent('tengu_diagnostic_milestone', {
+  logEvent('copilot_diagnostic_milestone', {
     ...(durationMs !== undefined ? { duration_ms: durationMs } : {}),
   })
 }

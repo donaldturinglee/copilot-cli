@@ -11,12 +11,12 @@
  * - 2-stage prompt cache break detection and media item cap (`100`).
  */
 
-import type Anthropic from '@anthropic-ai/sdk'
+import type { LlmMockClient as Anthropic } from '../../types/llm_ir.js'
 import {
   APIConnectionTimeoutError,
   APIError,
   APIUserAbortError,
-} from '@anthropic-ai/sdk'
+} from '../../types/llm_ir.js'
 import type {
   BetaContentBlock,
   BetaMessage,
@@ -28,8 +28,8 @@ import type {
   BetaToolChoice,
   BetaToolUnion,
   BetaUsage,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
+import type { MessageParam } from '../../types/llm_ir.js'
 import {
   getAfkModeHeaderLatched,
   getCacheEditingHeaderLatched,
@@ -315,18 +315,9 @@ export function getPromptCachingEnabled(model: string): boolean {
 }
 
 function should1hCacheTtl(querySource?: QuerySource): boolean {
-  if (
-    getApiProvider() === 'bedrock' &&
-    isEnvTruthy(process.env.ENABLE_PROMPT_CACHING_1H_BEDROCK)
-  ) {
-    return true
-  }
-
   let eligible = getPromptCache1hEligible()
   if (eligible === null) {
-    eligible =
-      process.env.USER_TYPE === 'ant' ||
-      (isClaudeAiSubscriber() && !getCurrentLimits().isUsingOverage)
+    eligible = false
     setPromptCache1hEligible(eligible)
   }
   if (!eligible || !querySource) {
@@ -336,7 +327,7 @@ function should1hCacheTtl(querySource?: QuerySource): boolean {
   let allowlist = getPromptCache1hAllowlist()
   if (allowlist === null) {
     const cfg = getFeatureValueCachedMayBeStale<{ allowlist?: string[] }>(
-      'tengu_prompt_cache_1h_config',
+      'copilot_prompt_cache_1h_config',
       {},
     )
     allowlist = Array.isArray(cfg.allowlist) ? cfg.allowlist : []
@@ -602,7 +593,7 @@ export function stripExcessMediaItems(
  */
 export function getMaxOutputTokensForModel(model: string): number {
   const bounds = getModelMaxOutputTokens(model)
-  const capDefault = getFeatureValueCachedMayBeStale('tengu_otk_slot_v1', false)
+  const capDefault = getFeatureValueCachedMayBeStale('copilot_otk_slot_v1', false)
   const defaultTokens = capDefault
     ? Math.min(bounds.default, CAPPED_DEFAULT_MAX_TOKENS)
     : bounds.default
@@ -675,7 +666,7 @@ export function configureTaskBudgetParams(
   outputConfig: Record<string, unknown>,
   betas: string[],
 ): void {
-  if (!taskBudget || getApiProvider() !== 'firstParty') {
+  if (!taskBudget || getApiProvider() !== 'anthropic') {
     return
   }
   outputConfig.task_budget = {
@@ -734,7 +725,7 @@ function isNonStreamingFallbackDisabled(): boolean {
   return (
     isEnvTruthy(process.env.COPILOT_CLI_DISABLE_NONSTREAMING_FALLBACK) ||
     getFeatureValueCachedMayBeStale(
-      'tengu_disable_streaming_to_non_streaming_fallback',
+      'copilot_disable_streaming_to_non_streaming_fallback',
       false,
     )
   )
@@ -802,34 +793,11 @@ async function* queryModelInner({
   const overallStart = Date.now()
   let attemptStart = overallStart
 
-  // Opus capacity off-switch check for non-subscribers
-  if (
-    !isClaudeAiSubscriber() &&
-    isNonCustomOpusModel(options.model) &&
-    getFeatureValueCachedMayBeStale<{ activated?: boolean }>(
-      'tengu-off-switch',
-      {},
-    ).activated
-  ) {
-    yield createAssistantApiErrorMessage({
-      content: CUSTOM_OFF_SWITCH_MESSAGE,
-      error: 'server_error',
-    })
-    return
-  }
-
   let resolvedModel = options.model
   const routedProvider = resolveProviderForModel(options.model)
   const useNonAnthropicAdapter =
     !options.clientFactoryOverride &&
     isNonAnthropicProvider(routedProvider.provider)
-
-  if (!useNonAnthropicAdapter && routedProvider.provider === 'bedrock') {
-    const backing = await getInferenceProfileBackingModel(options.model)
-    if (backing) {
-      resolvedModel = backing
-    }
-  }
 
   const enablePromptCaching =
     options.enablePromptCaching ?? getPromptCachingEnabled(options.model)
@@ -1014,17 +982,6 @@ async function* queryModelInner({
     }
 
     const extraBodyParams = getExtraBodyParams(bedrockExtraBetas)
-    if (
-      typeof appliedEffort === 'number' &&
-      process.env.USER_TYPE === 'ant'
-    ) {
-      extraBodyParams.anthropic_internal = {
-        ...((extraBodyParams.anthropic_internal as
-          | Record<string, unknown>
-          | undefined) ?? {}),
-        effort_override: appliedEffort,
-      }
-    }
 
     const disableThinking = isEnvTruthy(
       process.env.COPILOT_CLI_DISABLE_THINKING,
@@ -1272,7 +1229,7 @@ async function* queryModelInner({
   ): AsyncGenerator<StreamEvent | AssistantMessage | SystemApiErrorMessage, void> {
     didFallBackToNonStreaming = true
     options.onStreamingFallback?.()
-    logEvent('tengu_nonstreaming_fallback_started', {
+    logEvent('copilot_nonstreaming_fallback_started', {
       model: options.model as VerifiedNonSensitiveAnalyticsMetadata,
     })
 
@@ -1488,7 +1445,7 @@ async function* queryModelInner({
 
         idleTimeoutHandle = setTimeout(() => {
           streamIdleAborted = true
-          logEvent('tengu_streaming_idle_timeout', {
+          logEvent('copilot_streaming_idle_timeout', {
             timeoutMs: idleTimeoutMs,
             model: options.model as VerifiedNonSensitiveAnalyticsMetadata,
           })
@@ -1507,7 +1464,7 @@ async function* queryModelInner({
             if (gap >= STALL_THRESHOLD_MS) {
               stallCount++
               totalStallTime += gap
-              logEvent('tengu_streaming_stall', {
+              logEvent('copilot_streaming_stall', {
                 stallMs: gap,
                 stallCount,
               })
@@ -1536,7 +1493,7 @@ async function* queryModelInner({
                 contentBlocks[part.index] = { ...block, input: '' }
                 if ((block as { name?: string }).name === 'advisor') {
                   isAdvisorInProgress = true
-                  logEvent('tengu_advisor_tool_call', {})
+                  logEvent('copilot_advisor_tool_call', {})
                 }
               } else if (blockType === 'text') {
                 // Discard initial text on start to prevent first-delta duplication
@@ -1559,7 +1516,7 @@ async function* queryModelInner({
             case 'content_block_delta': {
               const target = contentBlocks[part.index]
               if (!target) {
-                logEvent('tengu_streaming_error', {
+                logEvent('copilot_streaming_error', {
                   reason:
                     'content_block_not_found_delta' as VerifiedNonSensitiveAnalyticsMetadata,
                 })
@@ -1678,7 +1635,7 @@ async function* queryModelInner({
                 const maxOut =
                   options.maxOutputTokensOverride ??
                   getMaxOutputTokensForModel(options.model)
-                logEvent('tengu_max_tokens_reached', {
+                logEvent('copilot_max_tokens_reached', {
                   maxOutputTokens: maxOut,
                 })
                 yield createAssistantApiErrorMessage({
@@ -1690,7 +1647,7 @@ async function* queryModelInner({
                 (stopReason as string | null) ===
                 'model_context_window_exceeded'
               ) {
-                logEvent('tengu_context_window_exceeded', {})
+                logEvent('copilot_context_window_exceeded', {})
                 yield createAssistantApiErrorMessage({
                   content:
                     'API Error: The model has reached its context window limit.',
@@ -1714,19 +1671,19 @@ async function* queryModelInner({
         }
 
         if (streamIdleAborted) {
-          logEvent('tengu_stream_loop_exited_after_watchdog', {
+          logEvent('copilot_stream_loop_exited_after_watchdog', {
             exit_path: 'clean' as VerifiedNonSensitiveAnalyticsMetadata,
           })
           throw new Error('Stream idle timeout - no chunks received')
         }
 
         if (!partialMessage || (newMessages.length === 0 && !stopReason)) {
-          logEvent('tengu_stream_no_events', {})
+          logEvent('copilot_stream_no_events', {})
           throw new Error('Stream ended without receiving any events')
         }
 
         if (stallCount > 0) {
-          logEvent('tengu_streaming_stall_summary', {
+          logEvent('copilot_streaming_stall_summary', {
             stallCount,
             totalStallTime,
           })
@@ -1737,14 +1694,14 @@ async function* queryModelInner({
         }
       } catch (streamingError) {
         if (streamIdleAborted) {
-          logEvent('tengu_stream_loop_exited_after_watchdog', {
+          logEvent('copilot_stream_loop_exited_after_watchdog', {
             exit_path: 'error' as VerifiedNonSensitiveAnalyticsMetadata,
           })
         }
         if (streamingError instanceof APIUserAbortError) {
           if (signal.aborted) {
             if (isAdvisorInProgress) {
-              logEvent('tengu_advisor_tool_interrupted', {})
+              logEvent('copilot_advisor_tool_interrupted', {})
             }
             throw streamingError
           }
@@ -1754,13 +1711,13 @@ async function* queryModelInner({
         }
 
         if (isNonStreamingFallbackDisabled()) {
-          logEvent('tengu_streaming_fallback_to_non_streaming', {
+          logEvent('copilot_streaming_fallback_to_non_streaming', {
             fallback_disabled: true,
           })
           throw streamingError
         }
 
-        logEvent('tengu_streaming_fallback_to_non_streaming', {
+        logEvent('copilot_streaming_fallback_to_non_streaming', {
           fallback_disabled: false,
         })
         releaseStreamResources()
@@ -1792,7 +1749,7 @@ async function* queryModelInner({
         errorFromRetry.originalError instanceof APIError &&
         errorFromRetry.originalError.status === 404
       ) {
-        logEvent('tengu_streaming_fallback_to_non_streaming', {
+        logEvent('copilot_streaming_fallback_to_non_streaming', {
           error: '404_stream_creation' as VerifiedNonSensitiveAnalyticsMetadata,
         })
         yield* runFallback(0)

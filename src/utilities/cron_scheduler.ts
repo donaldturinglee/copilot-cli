@@ -295,7 +295,7 @@ export class CronScheduler {
       this.nextFireAt.set(task.id, Infinity)
     }
 
-    logEvent('tengu_scheduled_task_missed', {
+    logEvent('copilot_scheduled_task_missed', {
       count: missed.length,
     })
 
@@ -373,7 +373,7 @@ export class CronScheduler {
       logForDebugging(
         `[ScheduledTasks] firing ${task.id}${task.recurring ? ' (recurring)' : ''}`,
       )
-      logEvent('tengu_scheduled_task_fire', {
+      logEvent('copilot_scheduled_task_fire', {
         recurring: Boolean(task.recurring),
         durable: !isSession,
       })
@@ -394,7 +394,7 @@ export class CronScheduler {
         logForDebugging(
           `[ScheduledTasks] recurring task ${task.id} aged out (${ageHours}h since creation), deleting after final fire`,
         )
-        logEvent('tengu_scheduled_task_expired', {
+        logEvent('copilot_scheduled_task_expired', {
           ageHours,
         })
       }

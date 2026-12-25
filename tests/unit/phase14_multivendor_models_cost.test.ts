@@ -57,7 +57,7 @@ import {
 } from '../../src/utilities/thinking.js'
 
 const ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'COPILOT_CLI_PROVIDER',
   'COPILOT_CLI_API_BASE_URL',
   'COPILOT_CLI_API_KEY',
@@ -106,7 +106,7 @@ beforeEach(() => {
     delete process.env[key]
   }
   tempDir = mkdtempSync(join(tmpdir(), 'copilot-phase14-multivendor-'))
-  process.env.CLAUDE_CONFIG_DIR = tempDir
+  process.env.COPILOT_CONFIG_DIR = tempDir
   process.env.NODE_ENV = 'test'
   resetProviderOverridesForTesting()
   resetStateForTests()
@@ -133,13 +133,14 @@ afterEach(() => {
 
 describe('Phase 14 — Multi-Vendor Model Routing, Context Sizing, Thinking & Pricing', () => {
   test('normalizes provider IDs and classifies Anthropic vs local providers', () => {
-    expect(normalizeProviderId('anthropic')).toBe('firstParty')
-    expect(normalizeProviderId('1P')).toBe('firstParty')
-    expect(normalizeProviderId('firstParty')).toBe('firstParty')
-    expect(normalizeProviderId('first-party')).toBe('firstParty')
-    expect(normalizeProviderId('bedrock')).toBe('bedrock')
-    expect(normalizeProviderId('vertex')).toBe('vertex')
-    expect(normalizeProviderId('foundry')).toBe('foundry')
+    expect(normalizeProviderId('anthropic')).toBe('anthropic')
+    expect(normalizeProviderId('claude')).toBe('anthropic')
+    expect(normalizeProviderId('1P')).toBe('anthropic')
+    expect(normalizeProviderId('firstParty')).toBe('anthropic')
+    expect(normalizeProviderId('first-party')).toBe('anthropic')
+    expect(normalizeProviderId('bedrock')).toBeNull()
+    expect(normalizeProviderId('vertex')).toBeNull()
+    expect(normalizeProviderId('foundry')).toBeNull()
     expect(normalizeProviderId('OPENAI')).toBe('openai')
     expect(normalizeProviderId('openrouter')).toBe('openrouter')
     expect(normalizeProviderId('gemini')).toBe('gemini')
@@ -155,10 +156,7 @@ describe('Phase 14 — Multi-Vendor Model Routing, Context Sizing, Thinking & Pr
     expect(normalizeProviderId('')).toBeNull()
     expect(normalizeProviderId(undefined)).toBeNull()
 
-    expect(isAnthropicProvider('firstParty')).toBe(true)
-    expect(isAnthropicProvider('bedrock')).toBe(true)
-    expect(isAnthropicProvider('vertex')).toBe(true)
-    expect(isAnthropicProvider('foundry')).toBe(true)
+    expect(isAnthropicProvider('anthropic')).toBe(true)
     expect(isAnthropicProvider('openai')).toBe(false)
     expect(isAnthropicProvider('ollama')).toBe(false)
 
@@ -167,19 +165,17 @@ describe('Phase 14 — Multi-Vendor Model Routing, Context Sizing, Thinking & Pr
     expect(isLocalProvider('vllm')).toBe(true)
     expect(isLocalProvider('local')).toBe(true)
     expect(isLocalProvider('openai')).toBe(false)
-    expect(isLocalProvider('firstParty')).toBe(false)
+    expect(isLocalProvider('anthropic')).toBe(false)
   })
 
-  test('resolves getApiProvider() via runtime overrides, env, settings, and non-Anthropic auto-detection', () => {
-    expect(getApiProvider()).toBe('firstParty')
+  test('resolves getApiProvider() via runtime overrides, env, settings, and auto-detection', () => {
+    expect(getApiProvider()).toBe('anthropic')
 
-    // Auto-detects non-Anthropic providers only when no Anthropic env vars exist
     process.env.OPENAI_API_KEY = 'sk-openai-test'
     expect(getApiProvider()).toBe('openai')
 
-    // Anthropic env var suppresses auto-detection
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test'
-    expect(getApiProvider()).toBe('firstParty')
+    expect(getApiProvider()).toBe('anthropic')
     delete process.env.ANTHROPIC_API_KEY
     delete process.env.OPENAI_API_KEY
 
@@ -310,8 +306,8 @@ describe('Phase 14 — Multi-Vendor Model Routing, Context Sizing, Thinking & Pr
     expect(getProviderBaseUrl('lmstudio')).toBe('http://127.0.0.1:1234/v1')
     expect(getProviderBaseUrl('vllm')).toBe('http://127.0.0.1:8000/v1')
     expect(getProviderBaseUrl('local')).toBe('http://127.0.0.1:8080/v1')
-    expect(getProviderBaseUrl('firstParty')).toBe('https://api.anthropic.com')
-    expect(isFirstPartyAnthropicBaseUrl()).toBe(true)
+    expect(getProviderBaseUrl('anthropic')).toBe('https://api.anthropic.com')
+    expect(isFirstPartyAnthropicBaseUrl()).toBe(false)
 
     // Normalizes OLLAMA_HOST without scheme or /v1
     process.env.OLLAMA_HOST = 'localhost:11434'
@@ -396,9 +392,18 @@ describe('Phase 14 — Multi-Vendor Model Routing, Context Sizing, Thinking & Pr
       modelId: 'gemini-2.5-flash',
       protocolFamily: 'openai-chat',
     })
-    // Unambiguous claude-* still routes to active Anthropic provider
+    // OpenRouter keeps claude-* on OpenRouter without hijacking back to Anthropic
     expect(resolveProviderForModel('claude-sonnet-4-6')).toMatchObject({
-      provider: 'firstParty',
+      provider: 'openrouter',
+      modelId: 'claude-sonnet-4-6',
+      isAnthropicFamily: false,
+      protocolFamily: 'openai-chat',
+    })
+
+    // On OpenAI provider, explicit claude-* routes to anthropic peer provider
+    setProviderOverride('openai')
+    expect(resolveProviderForModel('claude-sonnet-4-6')).toMatchObject({
+      provider: 'anthropic',
       modelId: 'claude-sonnet-4-6',
       isAnthropicFamily: true,
       protocolFamily: 'anthropic-messages',

@@ -25,7 +25,7 @@ export function buildQueryConfig(): QueryConfig {
     sessionId: getSessionId(),
     gates: {
       streamingToolExecution: checkStatsigFeatureGateCachedMayBeStale(
-        'tengu_streaming_tool_execution2',
+        'copilot_streaming_tool_execution2',
       ),
       emitToolUseSummaries: isEnvTruthy(
         process.env.COPILOT_CLI_EMIT_TOOL_USE_SUMMARIES,

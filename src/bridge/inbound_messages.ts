@@ -1,4 +1,4 @@
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../types/llm_ir.js'
 import {
   convertInboundAttachmentsToBlocks,
   type InboundBridgeAttachment,

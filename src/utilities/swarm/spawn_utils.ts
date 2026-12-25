@@ -18,10 +18,10 @@ import {
 import { resolveTeammateModel } from './teammate_model.js'
 
 const FORWARDED_ENV_VARS = [
-  'CLAUDE_CONFIG_DIR',
-  'CLAUDE_CODE_USE_BEDROCK',
-  'CLAUDE_CODE_USE_VERTEX',
-  'CLAUDE_CODE_USE_FOUNDRY',
+  'COPILOT_CONFIG_DIR',
+  'COPILOT_CLI_PROVIDER',
+  'COPILOT_CLI_PROVIDER',
+  'COPILOT_CLI_PROVIDER',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
   'ANTHROPIC_BASE_URL',
@@ -89,7 +89,7 @@ export function buildInheritedEnvVars(
   options?: TeammateEnvOptions,
 ): Record<string, string> {
   const env: Record<string, string> = {
-    CLAUDE_CONFIG_DIR: getClaudeConfigHomeDir(),
+    COPILOT_CONFIG_DIR: getClaudeConfigHomeDir(),
     CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1',
   }
 

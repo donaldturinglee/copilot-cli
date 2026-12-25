@@ -61,7 +61,7 @@ import type {
 import { resetSettingsCache } from '../../src/utilities/settings/settings_cache.js'
 
 const SAVED_ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'ANTHROPIC_API_KEY',
   'COPILOT_CLI_OAUTH_TOKEN',
   'COPILOT_CLI_DISABLE_NONESSENTIAL_TRAFFIC',
@@ -80,7 +80,7 @@ beforeEach(() => {
     delete process.env[key]
   }
   tempDir = mkdtempSync(join(tmpdir(), 'copilot-phase2-auth-'))
-  process.env.CLAUDE_CONFIG_DIR = tempDir
+  process.env.COPILOT_CONFIG_DIR = tempDir
   originalAxiosAdapter = axios.defaults.adapter
   resetStateForTests()
   resetSettingsCache()
@@ -240,7 +240,7 @@ describe('Step 2.1 — Auth, OAuth 2.0 PKCE, and Secure Credential Storage', () 
     expect(SECURITY_STDIN_LINE_LIMIT).toBe(4032)
 
     const svcName = getMacOsKeychainStorageServiceName('-credentials')
-    expect(svcName).toMatch(/^Claude Code.*-credentials-[0-9a-f]{8}$/)
+    expect(svcName).toMatch(/^Copilot CLI.*-credentials-[0-9a-f]{8}$/)
 
     primeKeychainCacheFromPrefetch(
       JSON.stringify({ mcpOAuth: {} } satisfies SecureStorageData),

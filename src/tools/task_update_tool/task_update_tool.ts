@@ -5,7 +5,7 @@
  * `deleted` removal), firing `TaskCompleted` hooks and mailbox assignment notifications.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { DEFAULT_MAX_RESULT_SIZE_CHARS } from '../../constants/tool_limits.js'
 import { buildTool, type ToolUseContext } from '../../tool.js'

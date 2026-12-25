@@ -215,7 +215,7 @@ describe('Phase 4.4 — 27-Event Lifecycle Hooks Engine, Executors, & SSRF Guard
                 {
                   type: 'command',
                   async: true,
-                  command: 'echo \'{"systemMessage":"bg-done"}\'',
+                  command: 'sleep 0.05 && echo \'{"systemMessage":"bg-done"}\'',
                 },
               ],
             },

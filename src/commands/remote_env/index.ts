@@ -18,7 +18,7 @@ async function callRemoteEnvCommand(args: string): Promise<LocalCommandResult> {
       const selected = await selectRemoteEnvironment({
         preferredEnvironmentId: preferred,
       })
-      process.env.CLAUDE_CODE_ENVIRONMENT_ID = selected.environment_id
+      process.env.COPILOT_CLI_ENVIRONMENT_ID = selected.environment_id
       return {
         type: 'text',
         value: `Selected remote environment: ${selected.name} (${selected.environment_id})`,

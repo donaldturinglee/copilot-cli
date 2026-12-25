@@ -6,7 +6,7 @@
  * and concurrent local/remote connection batching.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import memoize from 'lodash-es/memoize.js'
 import zipObject from 'lodash-es/zipObject.js'
@@ -804,7 +804,7 @@ async function fetchToolsForClientImpl(
 
   const stripSdkPrefix =
     server.config.type === 'sdk' &&
-    isEnvTruthy(process.env.CLAUDE_AGENT_SDK_MCP_NO_PREFIX)
+    isEnvTruthy(process.env.COPILOT_AGENT_SDK_MCP_NO_PREFIX)
 
   return rawTools.map(sdkTool =>
     createMcpToolInstance({

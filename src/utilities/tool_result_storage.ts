@@ -12,7 +12,7 @@
  *    on POSIX, `O_EXCL` on Windows) with `0o700` dir / `0o600` file modes.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../types/llm_ir.js'
 import {
   closeSync,
   constants as fsConstants,

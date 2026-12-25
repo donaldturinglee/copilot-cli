@@ -7,7 +7,7 @@
  * `elicitation`), and 18 Host->CLI control requests.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../types/llm_ir.js'
 import { randomUUID, type UUID } from 'crypto'
 import { readFile, stat } from 'fs/promises'
 import {
@@ -665,7 +665,7 @@ export async function runHeadless(
     outputFormat === 'stream-json' &&
     (options.streamlinedOutput ||
       isEnvTruthy(process.env.COPILOT_CLI_STREAMLINED_OUTPUT) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_STREAMLINED_OUTPUT))
+      isEnvTruthy(process.env.COPILOT_CLI_STREAMLINED_OUTPUT))
       ? createStreamlinedTransformer()
       : null
 
@@ -1768,7 +1768,7 @@ async function runBidirectionalControlLoop(params: {
     outputFormat === 'stream-json' &&
     (options.streamlinedOutput ||
       isEnvTruthy(process.env.COPILOT_CLI_STREAMLINED_OUTPUT) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_STREAMLINED_OUTPUT))
+      isEnvTruthy(process.env.COPILOT_CLI_STREAMLINED_OUTPUT))
       ? createStreamlinedTransformer()
       : null
 

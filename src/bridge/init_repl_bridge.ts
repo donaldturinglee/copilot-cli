@@ -48,7 +48,7 @@ export type InitBridgeOptions = {
 
 function getDefaultBridgeAccessToken(): string | undefined {
   return (
-    process.env.CLAUDE_BRIDGE_OAUTH_TOKEN ??
+    process.env.COPILOT_BRIDGE_OAUTH_TOKEN ??
     process.env.COPILOT_CLI_BRIDGE_OAUTH_TOKEN ??
     getClaudeAiOauthTokens()?.accessToken
   )

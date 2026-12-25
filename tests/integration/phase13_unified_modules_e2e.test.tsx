@@ -38,13 +38,13 @@ function createStreams(columns = 100, rows = 30) {
 describe('Phase 13 Unified Integration: CLI Subcommands, Tool Pool, Slash Commands & Permission Dispatch', () => {
   let workDir: string
   const origReplMode = process.env.COPILOT_CLI_REPL_MODE
-  const origConfigDir = process.env.CLAUDE_CONFIG_DIR
+  const origConfigDir = process.env.COPILOT_CONFIG_DIR
 
   beforeEach(() => {
     resetStateForTests()
     resetSettingsCache()
     workDir = mkdtempSync(join(tmpdir(), 'copilot-p13-e2e-'))
-    process.env.CLAUDE_CONFIG_DIR = join(workDir, '.copilot-home')
+    process.env.COPILOT_CONFIG_DIR = join(workDir, '.copilot-home')
     setOriginalCwd(workDir)
     setCwdState(workDir)
   })
@@ -56,9 +56,9 @@ describe('Phase 13 Unified Integration: CLI Subcommands, Tool Pool, Slash Comman
       process.env.COPILOT_CLI_REPL_MODE = origReplMode
     }
     if (origConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = origConfigDir
+      process.env.COPILOT_CONFIG_DIR = origConfigDir
     }
     resetSettingsCache()
     resetStateForTests()

@@ -2,7 +2,7 @@
  * Pure permission type definitions extracted to break import cycles.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from './llm_ir.js'
 import { isFeatureEnabled } from '../utilities/feature_flags.js'
 
 // ============================================================================

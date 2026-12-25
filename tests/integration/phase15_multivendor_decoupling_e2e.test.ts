@@ -38,7 +38,7 @@ import { classifyBashCommand } from '../../src/utilities/permissions/bash_classi
 import { resetSettingsCache } from '../../src/utilities/settings/settings_cache.js'
 
 const SAVED_ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
   'ANTHROPIC_BASE_URL',
@@ -80,7 +80,7 @@ describe('Phase 15 Integration — Zero-Anthropic-Egress Multi-Vendor Auxiliary 
     clearClaudeAiMcpConfigsCache()
 
     workDir = mkdtempSync(join(tmpdir(), 'copilot-p15-e2e-'))
-    process.env.CLAUDE_CONFIG_DIR = join(workDir, '.copilot-cfg')
+    process.env.COPILOT_CONFIG_DIR = join(workDir, '.copilot-cfg')
     setOriginalCwd(workDir)
     setCwdState(workDir)
   })

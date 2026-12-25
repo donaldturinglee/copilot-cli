@@ -4,7 +4,7 @@
  * automatic `didOpen` synchronization, and `git check-ignore` filtering.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { existsSync } from 'fs'
 import { readFile, stat } from 'fs/promises'
 import { dirname, join, resolve } from 'path'

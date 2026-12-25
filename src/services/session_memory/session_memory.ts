@@ -270,7 +270,7 @@ async function runSessionMemoryExtraction(
       }
     }
 
-    logEvent('tengu_session_memory_extracted', {
+    logEvent('copilot_session_memory_extracted', {
       tokenCount: currentTokens,
       messageCount: context.messages.length,
     })

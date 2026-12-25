@@ -48,7 +48,7 @@ describe('Phase 12 M6 Milestone Integration: Deep IDE Bridge Sync & Zero Disable
 
     const cmds = getAllCommands()
     expect(cmds.some(c => c.name === 'ide')).toBe(true)
-    expect(cmds.some(c => c.name === 'chrome')).toBe(true)
+    expect(cmds.some(c => c.name === 'chrome')).toBe(false)
     // /voice command is registered lazily and hidden/disabled when VOICE_MODE=false
     const voiceCmd = cmds.find(c => c.name === 'voice')
     expect(voiceCmd?.isEnabled?.()).toBe(false)

@@ -51,7 +51,7 @@ export class RemoteIO extends StructuredIO {
 
     const erVersion =
       process.env.COPILOT_CLI_ENVIRONMENT_RUNNER_VERSION ??
-      process.env.CLAUDE_CODE_ENVIRONMENT_RUNNER_VERSION
+      process.env.COPILOT_CLI_ENVIRONMENT_RUNNER_VERSION
     if (erVersion) {
       headers['x-environment-runner-version'] = erVersion
     }
@@ -64,7 +64,7 @@ export class RemoteIO extends StructuredIO {
       }
       const freshErVersion =
         process.env.COPILOT_CLI_ENVIRONMENT_RUNNER_VERSION ??
-        process.env.CLAUDE_CODE_ENVIRONMENT_RUNNER_VERSION
+        process.env.COPILOT_CLI_ENVIRONMENT_RUNNER_VERSION
       if (freshErVersion) {
         h['x-environment-runner-version'] = freshErVersion
       }
@@ -80,7 +80,7 @@ export class RemoteIO extends StructuredIO {
 
     this.isBridge =
       process.env.COPILOT_CLI_ENVIRONMENT_KIND === 'bridge' ||
-      process.env.CLAUDE_CODE_ENVIRONMENT_KIND === 'bridge'
+      process.env.COPILOT_CLI_ENVIRONMENT_KIND === 'bridge'
     this.isDebug = isDebugMode()
 
     this.transport.setOnData((data: string) => {
@@ -96,7 +96,7 @@ export class RemoteIO extends StructuredIO {
 
     if (
       isEnvTruthy(process.env.COPILOT_CLI_USE_CCR_V2) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_USE_CCR_V2)
+      isEnvTruthy(process.env.COPILOT_CLI_USE_CCR_V2)
     ) {
       if (!(this.transport instanceof SSETransport)) {
         throw new Error(

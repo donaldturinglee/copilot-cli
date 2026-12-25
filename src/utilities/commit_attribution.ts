@@ -93,7 +93,8 @@ export function sanitizeModelName(shortName: string): string {
   if (lower.includes('haiku-3-5') || lower.includes('3-5-haiku')) {
     return 'claude-haiku-3-5'
   }
-  return 'claude'
+  const cleaned = shortName.trim().replace(/^[^:]+:/, '')
+  return cleaned || 'copilot'
 }
 
 /**

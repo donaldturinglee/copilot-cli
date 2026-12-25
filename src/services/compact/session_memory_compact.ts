@@ -88,7 +88,7 @@ export function initSessionMemoryCompactConfig(): void {
   configInitialized = true
   const remote = getFeatureValueCachedMayBeStale<
     Partial<SessionMemoryCompactConfig>
-  >('tengu_sm_compact_config', {})
+  >('copilot_sm_compact_config', {})
   activeConfig = {
     minTokens:
       typeof remote.minTokens === 'number' && remote.minTokens > 0
@@ -119,8 +119,8 @@ export function shouldUseSessionMemoryCompaction(): boolean {
     return false
   }
   return (
-    getFeatureValueCachedMayBeStale('tengu_session_memory', false) &&
-    getFeatureValueCachedMayBeStale('tengu_sm_compact', false)
+    getFeatureValueCachedMayBeStale('copilot_session_memory', false) &&
+    getFeatureValueCachedMayBeStale('copilot_sm_compact', false)
   )
 }
 
@@ -294,11 +294,11 @@ export async function trySessionMemoryCompaction(
 
     const sessionMemory = await getSessionMemoryContent()
     if (!sessionMemory) {
-      logEvent('tengu_sm_compact_no_session_memory', {})
+      logEvent('copilot_sm_compact_no_session_memory', {})
       return null
     }
     if (await isSessionMemoryEmpty(sessionMemory)) {
-      logEvent('tengu_sm_compact_empty_template', {})
+      logEvent('copilot_sm_compact_empty_template', {})
       return null
     }
 
@@ -307,11 +307,11 @@ export async function trySessionMemoryCompaction(
     if (lastSummarizedId) {
       lastSummarizedIndex = messages.findIndex(m => m.uuid === lastSummarizedId)
       if (lastSummarizedIndex === -1) {
-        logEvent('tengu_sm_compact_summarized_id_not_found', {})
+        logEvent('copilot_sm_compact_summarized_id_not_found', {})
         return null
       }
     } else {
-      logEvent('tengu_sm_compact_resumed_session', {})
+      logEvent('copilot_sm_compact_resumed_session', {})
       lastSummarizedIndex = messages.length - 1
     }
 
@@ -415,14 +415,14 @@ export async function trySessionMemoryCompaction(
       autoCompactThreshold !== undefined &&
       postCompactTokenCount >= autoCompactThreshold
     ) {
-      logEvent('tengu_sm_compact_threshold_exceeded', {
+      logEvent('copilot_sm_compact_threshold_exceeded', {
         postCompactTokenCount,
         autoCompactThreshold,
       })
       return null
     }
 
-    logEvent('tengu_sm_compact_succeeded', {
+    logEvent('copilot_sm_compact_succeeded', {
       preCompactTokenCount: preTokens,
       postCompactTokenCount,
       keptMessages: messagesToKeep.length,
@@ -430,7 +430,7 @@ export async function trySessionMemoryCompaction(
 
     return result
   } catch (error) {
-    logEvent('tengu_sm_compact_error', {
+    logEvent('copilot_sm_compact_error', {
       error: (error instanceof Error ? error.name : 'unknown') as VerifiedNonSensitiveAnalyticsMetadata,
     })
     return null

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaMessage } from '../../src/types/llm_ir.js'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -126,7 +126,7 @@ describe('Phase 7.4 — Memory Ecosystem (memdir, INSTRUCTIONS.md, SessionMemory
   let savedMemOverride: string | undefined
 
   beforeEach(() => {
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedDisableAutoMem = process.env.COPILOT_CLI_DISABLE_AUTO_MEMORY
     savedTeamMemEnv = process.env.COPILOT_CLI_ENABLE_TEAM_MEMORY
     savedMemOverride = process.env.COPILOT_CLI_MEMORY_PATH_OVERRIDE
@@ -135,7 +135,7 @@ describe('Phase 7.4 — Memory Ecosystem (memdir, INSTRUCTIONS.md, SessionMemory
     repoDir = join(tempRoot, 'repo')
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     delete process.env.COPILOT_CLI_DISABLE_AUTO_MEMORY
     delete process.env.COPILOT_CLI_MEMORY_PATH_OVERRIDE
     process.env.COPILOT_CLI_ENABLE_TEAM_MEMORY = '1'
@@ -165,8 +165,8 @@ describe('Phase 7.4 — Memory Ecosystem (memdir, INSTRUCTIONS.md, SessionMemory
     resetAutoDreamStateForTesting()
     resetWatcherStateForTesting()
     resetStateForTests()
-    if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-    else process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    if (savedConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+    else process.env.COPILOT_CONFIG_DIR = savedConfigDir
     if (savedDisableAutoMem === undefined) {
       delete process.env.COPILOT_CLI_DISABLE_AUTO_MEMORY
     } else {

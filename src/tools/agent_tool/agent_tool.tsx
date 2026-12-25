@@ -165,15 +165,15 @@ const PROGRESS_THRESHOLD_MS = 2_000
 function isBackgroundTasksDisabled(): boolean {
   return (
     isEnvTruthy(process.env.COPILOT_CLI_DISABLE_BACKGROUND_TASKS) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_DISABLE_BACKGROUND_TASKS)
+    isEnvTruthy(process.env.COPILOT_CLI_DISABLE_BACKGROUND_TASKS)
   )
 }
 
 function getAutoBackgroundMs(): number {
   if (
     isEnvTruthy(process.env.COPILOT_CLI_AUTO_BACKGROUND_TASKS) ||
-    isEnvTruthy(process.env.CLAUDE_AUTO_BACKGROUND_TASKS) ||
-    getFeatureValueCachedMayBeStale('tengu_auto_background_agents', false)
+    isEnvTruthy(process.env.COPILOT_AUTO_BACKGROUND_TASKS) ||
+    getFeatureValueCachedMayBeStale('copilot_auto_background_agents', false)
   ) {
     return 120_000
   }
@@ -183,7 +183,7 @@ function getAutoBackgroundMs(): number {
 function isCoordinatorMode(): boolean {
   return (
     isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_MODE) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_COORDINATOR_MODE)
+    isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_MODE)
   )
 }
 
@@ -622,7 +622,7 @@ export const AgentTool = buildTool({
         Boolean(appState?.kairosEnabled)) &&
       !isBackgroundTasksDisabled()
 
-    logEvent('tengu_agent_tool_selected', {
+    logEvent('copilot_agent_tool_selected', {
       agent_type:
         selectedAgent.agentType as VerifiedNonSensitiveAnalyticsMetadata,
       model: resolvedAgentModel as VerifiedNonSensitiveAnalyticsMetadata,

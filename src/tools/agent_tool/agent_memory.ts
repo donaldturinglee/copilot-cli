@@ -23,7 +23,7 @@ function sanitizeAgentTypeForPath(agentType: string): string {
 function getRemoteMemoryDir(): string | undefined {
   return (
     process.env.COPILOT_CLI_REMOTE_MEMORY_DIR ||
-    process.env.CLAUDE_CODE_REMOTE_MEMORY_DIR
+    process.env.COPILOT_CLI_REMOTE_MEMORY_DIR
   )
 }
 
@@ -173,7 +173,7 @@ export function loadAgentMemoryPrompt(
 
   const extraEnv =
     process.env.COPILOT_CLI_MEMORY_EXTRA_GUIDELINES ??
-    process.env.CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES
+    process.env.COPILOT_COWORK_MEMORY_EXTRA_GUIDELINES
   const extraGuidelines =
     extraEnv && extraEnv.trim().length > 0
       ? `${scopeNote}\n${extraEnv.trim()}`

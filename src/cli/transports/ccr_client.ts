@@ -353,7 +353,7 @@ export class CCRClient {
     if (epoch === undefined) {
       const rawEpoch =
         process.env.COPILOT_CLI_WORKER_EPOCH ??
-        process.env.CLAUDE_CODE_WORKER_EPOCH
+        process.env.COPILOT_CLI_WORKER_EPOCH
       epoch = rawEpoch ? parseInt(rawEpoch, 10) : NaN
     }
     if (Number.isNaN(epoch)) {

@@ -4,7 +4,7 @@
  * `prePlanMode ?? 'default'`, and records plan-exit state.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import {
   handlePlanModeTransition,

@@ -208,6 +208,7 @@ export async function loadRemoteManagedSettings(options?: {
   skipEligibilityCheck?: boolean
 }): Promise<{ applied: boolean; rejected: boolean }> {
   try {
+    registerRemoteManagedSettingsProvider(getRemoteManagedSettingsSyncFromCache)
     if (!options?.skipEligibilityCheck && !isRemoteManagedSettingsEligible()) {
       return { applied: false, rejected: false }
     }

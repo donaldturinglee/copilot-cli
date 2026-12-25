@@ -13,7 +13,7 @@ export function getTransportForUrl(
 ): Transport {
   if (
     isEnvTruthy(process.env.COPILOT_CLI_USE_CCR_V2) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_USE_CCR_V2)
+    isEnvTruthy(process.env.COPILOT_CLI_USE_CCR_V2)
   ) {
     const sseUrl = new URL(url.href)
     if (sseUrl.protocol === 'wss:') {
@@ -29,7 +29,7 @@ export function getTransportForUrl(
   if (url.protocol === 'ws:' || url.protocol === 'wss:') {
     if (
       isEnvTruthy(process.env.COPILOT_CLI_POST_FOR_SESSION_INGRESS_V2) ||
-      isEnvTruthy(process.env.CLAUDE_CODE_POST_FOR_SESSION_INGRESS_V2)
+      isEnvTruthy(process.env.COPILOT_CLI_POST_FOR_SESSION_INGRESS_V2)
     ) {
       return new HybridTransport(url, headers, sessionId, refreshHeaders)
     }

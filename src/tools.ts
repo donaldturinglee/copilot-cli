@@ -194,7 +194,6 @@ const DEFAULT_BUILT_IN_TOOLS: AnyTool[] = [
   asAnyTool(CronCreateTool),
   asAnyTool(CronDeleteTool),
   asAnyTool(CronListTool),
-  asAnyTool(RemoteTriggerTool),
   asAnyTool(ToolSearchTool),
   asAnyTool(WebFetchTool),
   asAnyTool(WebSearchTool),

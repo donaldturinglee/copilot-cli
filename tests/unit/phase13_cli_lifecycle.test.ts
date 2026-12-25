@@ -62,7 +62,7 @@ import {
 describe('Phase 13 Unit: CLI Subcommands, Completion, Self-Updater, Logs & Terminal Setup', () => {
   const tempDirs: string[] = []
   const cleanups: Array<() => Promise<void>> = []
-  const originalClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR
+  const originalClaudeConfigDir = process.env.COPILOT_CONFIG_DIR
   const originalDisableErrorReporting = process.env.DISABLE_ERROR_REPORTING
 
   async function createTempDir(prefix: string): Promise<string> {
@@ -78,9 +78,9 @@ describe('Phase 13 Unit: CLI Subcommands, Completion, Self-Updater, Logs & Termi
   afterEach(async () => {
     process.exitCode = 0
     if (originalClaudeConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = originalClaudeConfigDir
+      process.env.COPILOT_CONFIG_DIR = originalClaudeConfigDir
     }
     if (originalDisableErrorReporting === undefined) {
       delete process.env.DISABLE_ERROR_REPORTING
@@ -110,7 +110,7 @@ describe('Phase 13 Unit: CLI Subcommands, Completion, Self-Updater, Logs & Termi
   describe('1. Non-interactive CLI Task CRUD Handlers', () => {
     test('creates, lists, filters, inspects, updates dependencies, and deletes tasks', async () => {
       const configDir = await createTempDir('copilot-p13-tasks-')
-      process.env.CLAUDE_CONFIG_DIR = configDir
+      process.env.COPILOT_CONFIG_DIR = configDir
       const listId = 'phase13-board'
 
       const dirPath = await taskDirHandler({ listId, silent: true })

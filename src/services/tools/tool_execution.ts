@@ -10,7 +10,7 @@
  * 8. `PostToolUse` / `PostToolUseFailure` hooks and telemetry
  */
 
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../../types/llm_ir.js'
 import { addToToolDuration } from '../../bootstrap/state.js'
 import { TOOL_SEARCH_TOOL_NAME } from '../../constants/tools.js'
 import type { ToolRunUpdate } from '../../query/deps.js'

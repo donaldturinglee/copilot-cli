@@ -8,7 +8,7 @@
  *   `<fork-boilerplate>` message history inspection
  */
 
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../../types/llm_ir.js'
 import {
   FORK_BOILERPLATE_TAG,
   FORK_DIRECTIVE_PREFIX,
@@ -45,7 +45,7 @@ export const RECURSIVE_FORK_ERROR_MESSAGE =
 function isCoordinatorModeActive(): boolean {
   return (
     isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_MODE) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_COORDINATOR_MODE)
+    isEnvTruthy(process.env.COPILOT_CLI_COORDINATOR_MODE)
   )
 }
 
@@ -58,7 +58,7 @@ export function isForkSubagentEnabled(): boolean {
   }
   const explicitEnv =
     process.env.COPILOT_CLI_FORK_SUBAGENT ??
-    process.env.CLAUDE_CODE_FORK_SUBAGENT
+    process.env.COPILOT_CLI_FORK_SUBAGENT
   if (isEnvDefinedFalsy(explicitEnv)) {
     return false
   }

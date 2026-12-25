@@ -14,7 +14,7 @@ import { isEnvTruthy } from '../../utilities/env_utils.js'
 export function registerMcpXaaIdpCommand(mcpCommand: Command): void {
   if (
     !isEnvTruthy(process.env.COPILOT_CLI_ENABLE_XAA) &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_ENABLE_XAA)
+    !isEnvTruthy(process.env.COPILOT_CLI_ENABLE_XAA)
   ) {
     return
   }

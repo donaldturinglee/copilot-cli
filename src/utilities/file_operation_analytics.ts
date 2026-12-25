@@ -23,7 +23,7 @@ export interface LogFileOperationParams {
 
 export function logFileOperation(params: LogFileOperationParams): void {
   const ext = extname(params.filePath).toLowerCase() || 'none'
-  logEvent('tengu_file_operation', {
+  logEvent('copilot_file_operation', {
     operation: params.operation as VerifiedNonSensitiveAnalyticsMetadata,
     tool: params.tool as VerifiedNonSensitiveAnalyticsMetadata,
     extension: ext as VerifiedNonSensitiveAnalyticsMetadata,

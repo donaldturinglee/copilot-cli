@@ -589,7 +589,7 @@ class ProjectSessionStore {
               isCompaction: isCompactBoundaryMessage(entry) ? true : undefined,
             })
           } catch (err) {
-            logEvent('tengu_session_persistence_failed', {})
+            logEvent('copilot_session_persistence_failed', {})
             logForDebugging(`Remote transcript write failed: ${String(err)}`)
           }
         }
@@ -1522,7 +1522,7 @@ function applyPreservedSegmentRelinks(
     }
 
     if (!reachedHead) {
-      logEvent('tengu_relink_walk_broken', {})
+      logEvent('copilot_relink_walk_broken', {})
       return
     }
 
@@ -1604,7 +1604,7 @@ function applySnipRemovals(messages: Map<UUID, TranscriptMessage>): void {
     }
   }
 
-  logEvent('tengu_snip_resume_filtered', { removedCount: toDelete.size })
+  logEvent('copilot_snip_resume_filtered', { removedCount: toDelete.size })
 }
 
 /**
@@ -1802,7 +1802,7 @@ export async function loadTranscriptFile(
     const walkSeen = new Set<UUID>()
     while (curr) {
       if (walkSeen.has(curr.uuid)) {
-        logEvent('tengu_transcript_parent_cycle', {})
+        logEvent('copilot_transcript_parent_cycle', {})
         break
       }
       walkSeen.add(curr.uuid)
@@ -1928,7 +1928,7 @@ export function recoverOrphanedParallelToolResults(
     return chain
   }
 
-  logEvent('tengu_chain_parallel_tr_recovered', { recoveredCount })
+  logEvent('copilot_chain_parallel_tr_recovered', { recoveredCount })
 
   const repaired: TranscriptMessage[] = []
   for (const msg of chain) {
@@ -1959,7 +1959,7 @@ export function buildConversationChain(
       logError(
         new Error(`Parent UUID cycle detected in transcript at ${current.uuid}`),
       )
-      logEvent('tengu_chain_parent_cycle', {})
+      logEvent('copilot_chain_parent_cycle', {})
       break
     }
     seen.add(current.uuid)
@@ -2020,7 +2020,7 @@ export function checkResumeConsistency(
       msg.messageCount !== undefined
     ) {
       const delta = i - msg.messageCount
-      logEvent('tengu_resume_consistency_delta', {
+      logEvent('copilot_resume_consistency_delta', {
         delta,
         actual: i,
         expected: msg.messageCount,

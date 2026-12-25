@@ -7,7 +7,7 @@ export function isClaudeInChromeEnabled(): boolean {
   if (typeof flagOverride === 'boolean') {
     return flagOverride
   }
-  return isEnvTruthy(process.env.CLAUDE_IN_CHROME)
+  return isEnvTruthy(process.env.COPILOT_CLI_BROWSER_BRIDGE)
 }
 
 export function buildClaudeInChromeMcpConfig(execPath: string = process.execPath): {

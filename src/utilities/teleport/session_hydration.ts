@@ -1,5 +1,5 @@
-import type { BetaContentBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { BetaContentBlock } from '../../types/llm_ir.js'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import type { CodeSession } from '../../services/api/session_ingress.js'
 import type { Message } from '../../types/message.js'

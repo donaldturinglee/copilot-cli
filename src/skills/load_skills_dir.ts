@@ -5,7 +5,7 @@
  * variable substitution, and trusted-only inline shell expansion.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../types/llm_ir.js'
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { realpath } from 'fs/promises'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'path'

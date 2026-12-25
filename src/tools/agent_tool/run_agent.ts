@@ -638,7 +638,7 @@ async function* runAgentCore(
   const shouldOmitClaudeMd =
     Boolean(agentDefinition.omitClaudeMd) &&
     !override?.userContext &&
-    getFeatureValueCachedMayBeStale('tengu_slim_subagent_claudemd', true)
+    getFeatureValueCachedMayBeStale('copilot_slim_subagent_claudemd', true)
   const { claudeMd: _omittedClaudeMd, ...userContextNoClaudeMd } =
     baseUserContext
   const resolvedUserContext = shouldOmitClaudeMd

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaMessage } from '../../src/types/llm_ir.js'
 import type { UUID } from 'crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -179,8 +179,8 @@ describe('Phase 8 M4 Milestone Integration — Unified MCP + Skills + Plugins + 
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
 
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
+    process.env.COPILOT_CONFIG_DIR = configDir
 
     resetStateForTests()
     setCwdState(repoDir)
@@ -202,9 +202,9 @@ describe('Phase 8 M4 Milestone Integration — Unified MCP + Skills + Plugins + 
     clearCommandsCache()
     clearAllPluginCaches()
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     rmSync(tempRoot, { recursive: true, force: true })
   })

@@ -1,7 +1,7 @@
 import type {
   BetaMessageParam,
   BetaToolUnion,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from '../../src/types/llm_ir.js'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import {
   executeExternalWebSearch,
@@ -222,7 +222,7 @@ describe('Phase 15 Unit: Multi-Backend WebSearch, Multi-Vendor Token Counting & 
     ])
 
     // Custom test search backend overrides even when provider is firstParty
-    process.env.COPILOT_CLI_PROVIDER = 'firstParty'
+    process.env.COPILOT_CLI_PROVIDER = 'anthropic'
     setWebSearchBackendForTesting(async params => ({
       backend: 'custom',
       hits: [{ title: `Custom: ${params.query}`, url: 'https://example.org/q' }],

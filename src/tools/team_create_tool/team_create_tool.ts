@@ -5,7 +5,7 @@
  * current session as `team-lead`, and stores `teamContext` in `AppState`.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { mkdir } from 'fs/promises'
 import { z } from 'zod/v4'
 import { getSessionId } from '../../bootstrap/state.js'

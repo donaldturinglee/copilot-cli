@@ -82,14 +82,14 @@ function writeJson(filePath: string, data: unknown): void {
 }
 
 beforeEach(() => {
-  savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+  savedConfigDir = process.env.COPILOT_CONFIG_DIR
   tempRoot = mkdtempSync(join(tmpdir(), 'copilot-settings-test-'))
   configDir = join(tempRoot, 'config')
   projectDir = join(tempRoot, 'project')
   mkdirSync(configDir, { recursive: true })
   mkdirSync(join(projectDir, '.copilot'), { recursive: true })
 
-  process.env.CLAUDE_CONFIG_DIR = configDir
+  process.env.COPILOT_CONFIG_DIR = configDir
   getClaudeConfigHomeDir.cache.clear?.()
   resetStateForTests()
   setOriginalCwd(projectDir)
@@ -109,9 +109,9 @@ afterEach(() => {
   delete process.env.ANTHROPIC_BASE_URL
   delete process.env.DISABLE_AUTOUPDATER
   if (savedConfigDir === undefined) {
-    delete process.env.CLAUDE_CONFIG_DIR
+    delete process.env.COPILOT_CONFIG_DIR
   } else {
-    process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    process.env.COPILOT_CONFIG_DIR = savedConfigDir
   }
   getClaudeConfigHomeDir.cache.clear?.()
   clearPluginSettingsBase()

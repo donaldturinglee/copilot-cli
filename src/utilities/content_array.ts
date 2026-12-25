@@ -3,7 +3,7 @@
  * `tool_result` ordering requirements.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../types/llm_ir.js'
 
 /**
  * Inserts `block` into `content` in place:

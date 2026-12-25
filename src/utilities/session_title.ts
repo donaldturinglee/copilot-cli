@@ -97,7 +97,7 @@ export async function generateSessionTitle(
     if (!title) {
       return null
     }
-    logEvent('tengu_session_title_generated', {
+    logEvent('copilot_session_title_generated', {
       titleLength: title.length,
     })
     return title

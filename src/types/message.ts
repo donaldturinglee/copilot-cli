@@ -1,17 +1,17 @@
-import type { APIError } from '@anthropic-ai/sdk'
+import type { APIError } from './llm_ir.js'
 import type {
   BetaContentBlock,
   BetaMessage,
   BetaRawMessageStreamEvent,
   BetaToolUseBlock,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from './llm_ir.js'
 import type {
   ImageBlockParam,
   MessageParam,
   TextBlockParam,
   ToolResultBlockParam,
   ToolUseBlockParam,
-} from '@anthropic-ai/sdk/resources/index.mjs'
+} from './llm_ir.js'
 import type { UUID } from 'crypto'
 import type {
   Attachment,

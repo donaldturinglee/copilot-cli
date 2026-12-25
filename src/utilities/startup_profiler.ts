@@ -69,7 +69,7 @@ export function logStartupPerf(): void {
       }
     }
 
-    logEvent('tengu_startup_perf', metadata)
+    logEvent('copilot_startup_perf', metadata)
   } catch {
     // Ignore profiler reporting errors
   }

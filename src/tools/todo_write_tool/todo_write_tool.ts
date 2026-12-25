@@ -4,7 +4,7 @@
  * and clears the list when all todos are marked `completed`.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { getSessionId } from '../../bootstrap/state.js'
 import { DEFAULT_MAX_RESULT_SIZE_CHARS } from '../../constants/tool_limits.js'

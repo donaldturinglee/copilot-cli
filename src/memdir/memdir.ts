@@ -118,7 +118,7 @@ export async function ensureMemoryDirExists(memoryDir: string): Promise<void> {
  * Optional past-context search section gated on `tengu_coral_fern`.
  */
 export function buildSearchingPastContextSection(autoMemDir: string): string[] {
-  if (!getFeatureValueCachedMayBeStale('tengu_coral_fern', false)) {
+  if (!getFeatureValueCachedMayBeStale('copilot_coral_fern', false)) {
     return []
   }
   return [
@@ -218,17 +218,17 @@ export function buildMemoryPrompt(params: {
 export async function loadMemoryPrompt(): Promise<string | null> {
   const autoEnabled = isAutoMemoryEnabled()
   if (!autoEnabled) {
-    logEvent('tengu_memdir_disabled', {})
-    if (getFeatureValueCachedMayBeStale('tengu_herring_clock', false)) {
-      logEvent('tengu_team_memdir_disabled', {})
+    logEvent('copilot_memdir_disabled', {})
+    if (getFeatureValueCachedMayBeStale('copilot_herring_clock', false)) {
+      logEvent('copilot_team_memdir_disabled', {})
     }
     return null
   }
 
-  const skipIndex = getFeatureValueCachedMayBeStale('tengu_moth_copse', false)
+  const skipIndex = getFeatureValueCachedMayBeStale('copilot_moth_copse', false)
   const extraGuidelines =
     process.env.COPILOT_CLI_MEMORY_EXTRA_GUIDELINES ??
-    process.env.CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES
+    process.env.COPILOT_COWORK_MEMORY_EXTRA_GUIDELINES
 
   if (isFeatureEnabled('TEAMMEM') && isTeamMemoryEnabled()) {
     await ensureMemoryDirExists(getTeamMemPath())

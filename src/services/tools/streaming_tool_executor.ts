@@ -13,7 +13,7 @@
  * - Clean `discard()` support on streaming fallback / model fallback.
  */
 
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../../types/llm_ir.js'
 import { BASH_TOOL_NAME, POWERSHELL_TOOL_NAME } from '../../constants/tools.js'
 import type { ToolRunUpdate } from '../../query/deps.js'
 import {

@@ -32,7 +32,7 @@ export function isVerificationAgentEnabled(): boolean {
 export function getBuiltInAgents(): AgentDefinition[] {
   const disableBuiltIns =
     isEnvTruthy(process.env.COPILOT_AGENT_SDK_DISABLE_BUILTIN_AGENTS) ||
-    isEnvTruthy(process.env.CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS)
+    isEnvTruthy(process.env.COPILOT_AGENT_SDK_DISABLE_BUILTIN_AGENTS)
   if (disableBuiltIns && getIsNonInteractiveSession()) {
     return []
   }
@@ -47,7 +47,7 @@ export function getBuiltInAgents(): AgentDefinition[] {
   }
 
   const entrypoint =
-    process.env.COPILOT_CLI_ENTRYPOINT ?? process.env.CLAUDE_CODE_ENTRYPOINT
+    process.env.COPILOT_CLI_ENTRYPOINT ?? process.env.COPILOT_CLI_ENTRYPOINT
   const isSdkEntrypoint =
     entrypoint === 'sdk-ts' ||
     entrypoint === 'sdk-py' ||

@@ -35,7 +35,7 @@ export function resetAutoModeOptInForDefaultOffer(): void {
       updateSettingsForSource('userSettings', {
         skipAutoPermissionPrompt: undefined,
       })
-      logEvent('tengu_migrate_reset_auto_opt_in_for_default_offer', {})
+      logEvent('copilot_migrate_reset_auto_opt_in_for_default_offer', {})
     }
 
     saveGlobalConfig(current => {

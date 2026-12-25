@@ -149,7 +149,7 @@ export function createTokenRefreshScheduler({
     }
 
     failureCounts.delete(sessionId)
-    logEvent('tengu_bridge_token_refreshed', {})
+    logEvent('copilot_bridge_token_refreshed', {})
     onRefresh(sessionId, oauthToken)
 
     const timer = setTimeout(

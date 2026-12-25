@@ -6,7 +6,7 @@
  * and `maxResultSizeChars: 20_000`.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { isAbsolute, relative, resolve } from 'path'
 import { z } from 'zod/v4'
 import { GREP_TOOL_NAME } from '../../constants/tools.js'

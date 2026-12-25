@@ -1,7 +1,7 @@
 import type {
   ContentBlockParam,
   ImageBlockParam,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../types/llm_ir.js'
 
 const ALLOWED_IMAGE_MEDIA_TYPES = new Set([
   'image/jpeg',

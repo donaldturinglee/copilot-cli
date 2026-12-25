@@ -10,11 +10,11 @@
  *   `message_delta` -> `message_stop`).
  */
 
-import { APIError } from '@anthropic-ai/sdk'
+import { APIError } from '../../types/llm_ir.js'
 import type {
   BetaMessage,
   BetaRawMessageStreamEvent,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+} from '../../types/llm_ir.js'
 import { randomUUID } from '../../utilities/crypto.js'
 import {
   buildNormalizedBetaUsage,

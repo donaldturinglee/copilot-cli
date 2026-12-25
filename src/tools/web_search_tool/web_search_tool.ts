@@ -5,7 +5,7 @@
  * `Gemini Grounding`, or keyless `DuckDuckGo HTML`) with active-model synthesis.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { DEFAULT_MAX_RESULT_SIZE_CHARS } from '../../constants/tool_limits.js'
 import { WEB_SEARCH_TOOL_NAME } from '../../constants/tools.js'
@@ -222,125 +222,44 @@ export const WebSearchTool = buildTool<
     })
 
     const model = context.options?.mainLoopModel ?? getMainLoopModel()
-    const { provider } = resolveProviderForModel(model)
     const results: WebSearchOutput['results'] = []
 
-    if (provider === 'firstParty' && !hasCustomWebSearchBackend()) {
-      const serverToolSchema: Record<string, unknown> = {
-        type: 'web_search_20250305',
-        name: 'web_search',
-        max_uses: 8,
-        ...(input.allowed_domains?.length
-          ? { allowed_domains: input.allowed_domains }
-          : {}),
-        ...(input.blocked_domains?.length
-          ? { blocked_domains: input.blocked_domains }
-          : {}),
-      }
+    const searchRes = await executeExternalWebSearch({
+      query: input.query,
+      allowedDomains: input.allowed_domains,
+      blockedDomains: input.blocked_domains,
+      model,
+      signal: context.abortController.signal,
+    })
 
-      const textChunks: string[] = []
-
-      for await (const event of queryModelWithStreaming({
-        messages: [
-          createUserMessage({
-            content: `Perform a web search for the query: ${input.query}`,
-          }),
-        ],
-        systemPrompt: asSystemPrompt([
-          'You are a web search assistant. Perform the requested web search and summarize findings accurately with source links.',
-        ]),
-        thinkingConfig: { type: 'disabled' },
-        tools: [],
-        signal: context.abortController.signal,
-        options: {
-          model,
-          querySource: 'web_search_tool',
-          enablePromptCaching: false,
-          extraToolSchemas: [serverToolSchema],
-        },
-      })) {
-        if (event.type !== 'assistant') continue
-        for (const block of event.message.content) {
-          const rec = block as unknown as Record<string, unknown>
-          if (
-            rec.type === 'web_search_tool_result' &&
-            Array.isArray(rec.content)
-          ) {
-            const links: WebSearchResultLink[] = []
-            for (const item of rec.content) {
-              if (
-                item &&
-                typeof item === 'object' &&
-                typeof (item as { url?: unknown }).url === 'string'
-              ) {
-                const typed = item as { title?: string; url: string }
-                links.push({
-                  title: typed.title ?? typed.url,
-                  url: typed.url,
-                })
-              }
-            }
-            results.push({
-              tool_use_id: String(rec.tool_use_id ?? 'web_search'),
-              content: links,
-            })
-            onProgress?.({
-              toolUseId: String(rec.tool_use_id ?? 'web_search'),
-              data: {
-                type: 'search_results_received',
-                resultCount: links.length,
-                query: input.query,
-              },
-            })
-          }
-        }
-        const txt = getAssistantMessageText(event).trim()
-        if (txt) {
-          textChunks.push(txt)
-        }
-      }
-
-      if (textChunks.length > 0) {
-        results.push(textChunks.join('\n\n'))
-      }
-    } else {
-      const searchRes = await executeExternalWebSearch({
+    onProgress?.({
+      toolUseId: 'web_search',
+      data: {
+        type: 'search_results_received',
+        resultCount: searchRes.hits.length,
         query: input.query,
-        allowedDomains: input.allowed_domains,
-        blockedDomains: input.blocked_domains,
+      },
+    })
+
+    results.push({
+      tool_use_id: 'web_search_ext',
+      content: searchRes.hits.map(hit => ({
+        title: hit.title,
+        url: hit.url,
+      })),
+    })
+
+    const preSynthesized = searchRes.synthesizedAnswer?.trim()
+    if (preSynthesized) {
+      results.push(preSynthesized)
+    } else if (searchRes.hits.length > 0) {
+      const summary = await synthesizeExternalSearchHits(
+        input.query,
+        searchRes.hits,
         model,
-        signal: context.abortController.signal,
-      })
-
-      onProgress?.({
-        toolUseId: 'web_search',
-        data: {
-          type: 'search_results_received',
-          resultCount: searchRes.hits.length,
-          query: input.query,
-        },
-      })
-
-      results.push({
-        tool_use_id: 'web_search_ext',
-        content: searchRes.hits.map(hit => ({
-          title: hit.title,
-          url: hit.url,
-        })),
-      })
-
-      const preSynthesized = searchRes.synthesizedAnswer?.trim()
-      if (preSynthesized) {
-        results.push(preSynthesized)
-      } else if (searchRes.hits.length > 0) {
-        const summary = await synthesizeExternalSearchHits(
-          input.query,
-          searchRes.hits,
-          model,
-          context.abortController.signal,
-        )
-        results.push(summary)
-      }
+        context.abortController.signal,
+      )
+      results.push(summary)
     }
 
     return {

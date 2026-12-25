@@ -120,46 +120,7 @@ export function triggerFastModeCooldown(
  * Returns an unavailability reason string if fast mode cannot be used, or `null`.
  */
 export function getFastModeUnavailableReason(): string | null {
-  if (!isFastModeEnabled()) {
-    return 'Fast mode is disabled via COPILOT_CLI_DISABLE_FAST_MODE.'
-  }
-  if (getFeatureValueCachedMayBeStale('tengu_penguins_off', false)) {
-    return 'Fast mode is temporarily unavailable.'
-  }
-  if (getFeatureValueCachedMayBeStale('tengu_marble_sandcastle', false)) {
-    return 'Fast mode is unavailable for this build.'
-  }
-  if (
-    process.env.CLAUDE_AGENT_SDK_VERSION &&
-    !getKairosActive() &&
-    !getSettingsForSource('flagSettings')?.fastMode
-  ) {
-    return 'Fast mode requires explicit flagSettings.fastMode under Agent SDK.'
-  }
-  if (getApiProvider() !== 'firstParty') {
-    return 'Fast mode is only supported with Anthropic first-party API.'
-  }
-  const cachedOrgEnabled = getGlobalConfig().penguinModeOrgEnabled
-  const effectiveOrgStatus: FastModeOrgStatus =
-    orgStatus !== 'unknown'
-      ? orgStatus
-      : cachedOrgEnabled === false
-        ? 'disabled'
-        : cachedOrgEnabled === true
-          ? 'enabled'
-          : 'unknown'
-
-  if (effectiveOrgStatus === 'disabled') {
-    return 'Fast mode is not enabled for your organization.'
-  }
-  if (
-    (effectiveOrgStatus === 'network_error' ||
-      effectiveOrgStatus === 'unknown') &&
-    isEnvTruthy(process.env.COPILOT_CLI_SKIP_FAST_MODE_NETWORK_ERRORS)
-  ) {
-    return null
-  }
-  return null
+  return 'Fast mode is disabled in vendor-neutral Copilot CLI.'
 }
 
 /**
@@ -210,59 +171,7 @@ export function handleFastModeOverageRejection(reason: string): void {
  * deduplicated across concurrent callers, retries 401/revoked-403 via OAuth).
  */
 export async function prefetchFastModeOrgStatus(): Promise<FastModeOrgStatus> {
-  if (
-    !isFastModeEnabled() ||
-    isEssentialTrafficOnly() ||
-    getApiProvider() !== 'firstParty'
-  ) {
-    return orgStatus
-  }
-  const now = Date.now()
-  if (now - lastOrgPrefetchAt < ORG_PREFETCH_THROTTLE_MS && orgStatus !== 'unknown') {
-    return orgStatus
-  }
-  if (inflightOrgPrefetch) {
-    return inflightOrgPrefetch
-  }
-
-  const promise = (async (): Promise<FastModeOrgStatus> => {
-    lastOrgPrefetchAt = Date.now()
-    const authHeaders = getAuthHeaders()
-    if (authHeaders.error) {
-      return orgStatus
-    }
-    try {
-      const response = await withOauth401Retry(
-        () =>
-          axios.get<{ enabled?: boolean }>(
-            `${getOauthConfig().BASE_API_URL}/api/claude_code_penguin_mode`,
-            {
-              headers: getAuthHeaders().headers,
-              timeout: ORG_PREFETCH_TIMEOUT_MS,
-            },
-          ),
-        { also403Revoked: true },
-      )
-      const enabled = Boolean(response.data?.enabled)
-      orgStatus = enabled ? 'enabled' : 'disabled'
-      saveGlobalConfig(current => ({
-        ...current,
-        penguinModeOrgEnabled: enabled,
-      }))
-      if (!enabled) {
-        updateSettingsForSource('userSettings', { fastMode: undefined })
-      }
-      return orgStatus
-    } catch {
-      orgStatus = 'network_error'
-      return orgStatus
-    } finally {
-      inflightOrgPrefetch = null
-    }
-  })()
-
-  inflightOrgPrefetch = promise
-  return promise
+  return 'disabled'
 }
 
 /**

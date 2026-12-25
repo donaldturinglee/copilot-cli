@@ -293,7 +293,7 @@ async function restoreBackup(
     backupStats = await stat(backupPath)
   } catch (error) {
     logError(error)
-    logEvent('tengu_file_history_rewind_restore_file_failed', {
+    logEvent('copilot_file_history_rewind_restore_file_failed', {
       dryRun: false,
     })
     return false
@@ -344,7 +344,7 @@ export async function fileHistoryTrackEdit(
   const mostRecent = captured.snapshots.at(-1)
   if (!mostRecent) {
     logError(new Error('FileHistory: Missing most recent snapshot'))
-    logEvent('tengu_file_history_track_edit_failed', {})
+    logEvent('copilot_file_history_track_edit_failed', {})
     return
   }
 
@@ -359,7 +359,7 @@ export async function fileHistoryTrackEdit(
     backup = await createBackup(filePath, 1)
   } catch (error) {
     logError(error)
-    logEvent('tengu_file_history_track_edit_failed', {})
+    logEvent('copilot_file_history_track_edit_failed', {})
     return
   }
   const isAddingFile = backup.backupFileName === null
@@ -395,7 +395,7 @@ export async function fileHistoryTrackEdit(
       },
     )
 
-    logEvent('tengu_file_history_track_edit_success', {
+    logEvent('copilot_file_history_track_edit_success', {
       isNewFile: isAddingFile,
       version: backup.version,
     })
@@ -455,7 +455,7 @@ export async function fileHistoryMakeSnapshot(
               version: nextVersion,
               backupTime: new Date(),
             }
-            logEvent('tengu_file_history_backup_deleted_file', {
+            logEvent('copilot_file_history_backup_deleted_file', {
               version: nextVersion,
             })
             return
@@ -573,7 +573,7 @@ export async function fileHistoryRewind(
 
   if (!captured || !targetSnapshot) {
     logError(new Error(`FileHistory: Snapshot not found for ${messageId}`))
-    logEvent('tengu_file_history_rewind_failed', { snapshotFound: false })
+    logEvent('copilot_file_history_rewind_failed', { snapshotFound: false })
     throw new Error('The selected snapshot was not found')
   }
 
@@ -592,7 +592,7 @@ export async function fileHistoryRewind(
           `FileHistory: Missing v1 backup for ${trackingPath} during rewind`,
         ),
       )
-      logEvent('tengu_file_history_rewind_restore_file_failed', {
+      logEvent('copilot_file_history_rewind_restore_file_failed', {
         dryRun: false,
       })
       continue
@@ -618,7 +618,7 @@ export async function fileHistoryRewind(
     }
   }
 
-  logEvent('tengu_file_history_rewind_success', {
+  logEvent('copilot_file_history_rewind_success', {
     trackedFilesCount: captured.trackedFiles.size,
     filesChangedCount: filesChanged.length,
   })

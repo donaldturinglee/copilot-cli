@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { APIError, APIUserAbortError } from '@anthropic-ai/sdk'
-import type { BetaRawMessageStreamEvent } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import { APIError, APIUserAbortError } from '../../src/types/llm_ir.js'
+import type { BetaRawMessageStreamEvent } from '../../src/types/llm_ir.js'
 import {
   GeminiProviderAdapter,
   getNonAnthropicProviderAdapter,
@@ -1053,14 +1053,10 @@ describe('Phase 14 — Universal Multi-Vendor LLM Provider Adapters & Protocol T
       expect(typeof dead.error).toBe('string')
     })
 
-    test('exposes complete provider descriptors and singleton adapters in registry', () => {
+    test('exposes complete provider descriptors and singleton adapters in registry (including native AnthropicProviderAdapter)', async () => {
       const allProviders = Object.keys(PROVIDER_DESCRIPTORS)
       expect(allProviders).toEqual([
-        'firstParty',
         'anthropic',
-        'bedrock',
-        'vertex',
-        'foundry',
         'openai',
         'openrouter',
         'gemini',
@@ -1071,12 +1067,12 @@ describe('Phase 14 — Universal Multi-Vendor LLM Provider Adapters & Protocol T
       ])
 
       expect(isVendorProviderId('gemini')).toBe(true)
-      expect(isVendorProviderId('firstParty')).toBe(true)
+      expect(isVendorProviderId('anthropic')).toBe(true)
+      expect(isVendorProviderId('firstParty')).toBe(false)
+      expect(isVendorProviderId('bedrock')).toBe(false)
       expect(isVendorProviderId('unknown_vendor')).toBe(false)
 
-      expect(isNonAnthropicProvider('firstParty')).toBe(false)
       expect(isNonAnthropicProvider('anthropic')).toBe(false)
-      expect(isNonAnthropicProvider('bedrock')).toBe(false)
       expect(isNonAnthropicProvider('openai')).toBe(true)
       expect(isNonAnthropicProvider('openrouter')).toBe(true)
       expect(isNonAnthropicProvider('gemini')).toBe(true)
@@ -1088,6 +1084,7 @@ describe('Phase 14 — Universal Multi-Vendor LLM Provider Adapters & Protocol T
       expect(getProviderDescriptor('ollama').requiresApiKey).toBe(false)
       expect(getProviderDescriptor('ollama').isLocal).toBe(true)
       expect(getProviderDescriptor('openai').requiresApiKey).toBe(true)
+      expect(getProviderDescriptor('anthropic').family).toBe('anthropic-messages')
       expect(getProviderDescriptor('gemini').family).toBe(
         'gemini-generate-content',
       )
@@ -1104,6 +1101,167 @@ describe('Phase 14 — Universal Multi-Vendor LLM Provider Adapters & Protocol T
         const adapter = getNonAnthropicProviderAdapter(id)
         expect(adapter.id).toBe(id)
       }
+    })
+
+    test('native AnthropicProviderAdapter streams SSE, completes non-streaming Messages API, counts tokens, and omits proprietary Claude Code headers', async () => {
+      const { AnthropicProviderAdapter } = await import(
+        '../../src/services/providers/anthropic_adapter.js'
+      )
+      const adapter = new AnthropicProviderAdapter()
+      const seenRequests: Array<{ path: string; headers: Record<string, string>; body: unknown }> = []
+
+      const mockSrv = Bun.serve({
+        port: 0,
+        async fetch(req) {
+          const url = new URL(req.url)
+          const hdrs: Record<string, string> = {}
+          req.headers.forEach((v, k) => {
+            hdrs[k.toLowerCase()] = v
+          })
+          const body = req.method === 'POST' ? await req.json() : null
+          seenRequests.push({ path: url.pathname, headers: hdrs, body })
+
+          if (url.pathname === '/v1/messages/count_tokens') {
+            return Response.json({ input_tokens: 123 })
+          }
+          if (url.pathname === '/v1/models') {
+            return Response.json({
+              data: [{ id: 'claude-sonnet-4-6', display_name: 'Claude Sonnet 4.6' }],
+            })
+          }
+          if (url.pathname === '/v1/messages') {
+            const payload = body as { stream?: boolean; model: string }
+            if (payload.stream) {
+              const sse = [
+                `event: message_start\ndata: ${JSON.stringify({
+                  type: 'message_start',
+                  message: {
+                    id: 'msg_native_1',
+                    type: 'message',
+                    role: 'assistant',
+                    model: payload.model,
+                    content: [],
+                    stop_reason: null,
+                    stop_sequence: null,
+                    usage: { input_tokens: 20, output_tokens: 0 },
+                  },
+                })}\n\n`,
+                `event: ping\ndata: {"type":"ping"}\n\n`,
+                `event: content_block_start\ndata: ${JSON.stringify({
+                  type: 'content_block_start',
+                  index: 0,
+                  content_block: { type: 'text', text: '' },
+                })}\n\n`,
+                `event: content_block_delta\ndata: ${JSON.stringify({
+                  type: 'content_block_delta',
+                  index: 0,
+                  delta: { type: 'text_delta', text: 'Native Anthropic SSE!' },
+                })}\n\n`,
+                `event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n`,
+                `event: message_delta\ndata: ${JSON.stringify({
+                  type: 'message_delta',
+                  delta: { stop_reason: 'end_turn', stop_sequence: null },
+                  usage: { output_tokens: 5 },
+                })}\n\n`,
+                `event: message_stop\ndata: {"type":"message_stop"}\n\n`,
+              ].join('')
+              return new Response(sse, {
+                status: 200,
+                headers: {
+                  'Content-Type': 'text/event-stream',
+                  'request-id': 'req_ant_native_sse',
+                },
+              })
+            }
+
+            return Response.json(
+              {
+                id: 'msg_native_sync',
+                type: 'message',
+                role: 'assistant',
+                model: payload.model,
+                content: [{ type: 'text', text: 'Native Anthropic JSON!' }],
+                stop_reason: 'end_turn',
+                stop_sequence: null,
+                usage: { input_tokens: 15, output_tokens: 4 },
+              },
+              { headers: { 'request-id': 'req_ant_native_sync' } },
+            )
+          }
+          return new Response('Not found', { status: 404 })
+        },
+      })
+      activeServers.push(mockSrv)
+
+      const endpoint = {
+        provider: 'anthropic' as const,
+        family: 'anthropic-messages' as const,
+        modelId: 'claude-sonnet-4-6',
+        baseUrl: `http://127.0.0.1:${mockSrv.port}/v1`,
+        apiKey: 'sk-ant-native-key',
+        requiresApiKey: true,
+      }
+
+      const streamRes = await adapter.streamChat(
+        {
+          model: 'claude-sonnet-4-6',
+          systemPrompt: 'You are Copilot CLI.',
+          messages: [{ role: 'user', content: 'hi' }],
+          tools: [],
+          maxOutputTokens: 256,
+        },
+        { endpoint },
+      )
+      expect(streamRes.requestId).toBe('req_ant_native_sse')
+      const events: BetaRawMessageStreamEvent[] = []
+      for await (const ev of streamRes.stream) {
+        events.push(ev)
+      }
+      expect(events.map(e => e.type)).toEqual([
+        'message_start',
+        'content_block_start',
+        'content_block_delta',
+        'content_block_stop',
+        'message_delta',
+        'message_stop',
+      ])
+
+      const syncRes = await adapter.completeChat(
+        {
+          model: 'claude-sonnet-4-6',
+          systemPrompt: 'You are Copilot CLI.',
+          messages: [{ role: 'user', content: 'sync' }],
+          tools: [],
+          maxOutputTokens: 128,
+        },
+        { endpoint },
+      )
+      expect(syncRes.requestId).toBe('req_ant_native_sync')
+      expect(syncRes.data.content[0]).toEqual({
+        type: 'text',
+        text: 'Native Anthropic JSON!',
+      })
+
+      const tokenRes = await adapter.countTokensRaw(
+        {
+          model: 'claude-sonnet-4-6',
+          messages: [{ role: 'user', content: 'count me' }],
+        },
+        { endpoint },
+      )
+      expect(tokenRes.input_tokens).toBe(123)
+
+      const models = await adapter.listModels({ endpoint })
+      expect(models[0]?.id).toBe('claude-sonnet-4-6')
+      expect(await adapter.verifyCredentials({ endpoint })).toBe(true)
+
+      // Verify clean headers: x-api-key + anthropic-version + vendor-neutral copilot-cli UA, NO Claude Code headers
+      const firstHeaders = seenRequests[0]!.headers
+      expect(firstHeaders['x-api-key']).toBe('sk-ant-native-key')
+      expect(firstHeaders['anthropic-version']).toBe('2023-06-01')
+      expect(firstHeaders['user-agent']).toContain('copilot-cli/')
+      expect(firstHeaders['user-agent']).not.toContain('claude-cli/')
+      expect(firstHeaders['x-claude-code-session-id']).toBeUndefined()
     })
   })
 })

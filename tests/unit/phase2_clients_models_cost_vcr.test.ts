@@ -78,7 +78,7 @@ import {
 } from '../../src/utilities/thinking.js'
 
 const ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_BASE_URL',
   'ANTHROPIC_CUSTOM_HEADERS',
@@ -106,7 +106,7 @@ beforeEach(() => {
     delete process.env[key]
   }
   tempDir = mkdtempSync(join(tmpdir(), 'copilot-phase2-clients-'))
-  process.env.CLAUDE_CONFIG_DIR = tempDir
+  process.env.COPILOT_CONFIG_DIR = tempDir
   process.env.NODE_ENV = 'test'
   resetStateForTests()
   resetCostState()
@@ -142,64 +142,13 @@ describe('Step 2.2 — Multi-Provider Clients, Models, Pricing, and VCR', () => 
       'X-Custom-B': 'beta:gamma',
     })
 
-    // 1P client
+    // Native HTTP/SSE Anthropic client
     process.env.ANTHROPIC_API_KEY = 'sk-ant-test-key'
     process.env.ANTHROPIC_CUSTOM_HEADERS = 'X-Tenant: acme'
-    expect(getApiProvider()).toBe('firstParty')
-    const client1p = await getAnthropicClient({ model: 'claude-sonnet-4-6' })
-    expect(client1p).toBeDefined()
+    expect(getApiProvider()).toBe('anthropic')
+    const clientAnthropic = await getAnthropicClient({ model: 'claude-sonnet-4-6' })
+    expect(clientAnthropic).toBeDefined()
     expect(CLIENT_REQUEST_ID_HEADER).toBe('x-client-request-id')
-
-    // Bedrock client via optional module override
-    let capturedBedrockOpts: Record<string, unknown> | undefined
-    registerOptionalModuleForTesting('@anthropic-ai/bedrock-sdk', {
-      AnthropicBedrock: class MockBedrock {
-        constructor(opts: Record<string, unknown>) {
-          capturedBedrockOpts = opts
-        }
-      },
-    })
-    process.env.COPILOT_CLI_USE_BEDROCK = '1'
-    process.env.AWS_REGION = 'us-west-2'
-    expect(getApiProvider()).toBe('bedrock')
-    await getAnthropicClient({ model: 'us.anthropic.claude-sonnet-4-5-20250929-v1:0' })
-    expect(capturedBedrockOpts?.awsRegion).toBe('us-west-2')
-    delete process.env.COPILOT_CLI_USE_BEDROCK
-
-    // Vertex client via optional module override
-    let capturedVertexOpts: Record<string, unknown> | undefined
-    registerOptionalModuleForTesting('@anthropic-ai/vertex-sdk', {
-      AnthropicVertex: class MockVertex {
-        constructor(opts: Record<string, unknown>) {
-          capturedVertexOpts = opts
-        }
-      },
-    })
-    process.env.COPILOT_CLI_USE_VERTEX = '1'
-    process.env.CLOUD_ML_REGION = 'us-east5'
-    process.env.ANTHROPIC_VERTEX_PROJECT_ID = 'my-gcp-project'
-    expect(getApiProvider()).toBe('vertex')
-    await getAnthropicClient({ model: 'claude-sonnet-4-5@20250929' })
-    expect(capturedVertexOpts?.region).toBe('us-east5')
-    expect(capturedVertexOpts?.projectId).toBe('my-gcp-project')
-    delete process.env.COPILOT_CLI_USE_VERTEX
-
-    // Foundry client via optional module override
-    let capturedFoundryOpts: Record<string, unknown> | undefined
-    registerOptionalModuleForTesting('@anthropic-ai/foundry-sdk', {
-      AnthropicFoundry: class MockFoundry {
-        constructor(opts: Record<string, unknown>) {
-          capturedFoundryOpts = opts
-        }
-      },
-    })
-    process.env.COPILOT_CLI_USE_FOUNDRY = '1'
-    process.env.ANTHROPIC_FOUNDRY_RESOURCE = 'my-foundry-res'
-    process.env.ANTHROPIC_FOUNDRY_API_KEY = 'azure-key-123'
-    expect(getApiProvider()).toBe('foundry')
-    await getAnthropicClient({ model: 'claude-sonnet-4-5' })
-    expect(capturedFoundryOpts?.resource).toBe('my-foundry-res')
-    expect(capturedFoundryOpts?.apiKey).toBe('azure-key-123')
   })
 
   test('resolves model aliases, [1m] context suffix, opusplan switching, allowlist, and Bedrock prefixes', () => {

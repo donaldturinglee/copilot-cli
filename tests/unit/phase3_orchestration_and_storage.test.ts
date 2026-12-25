@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaToolUseBlock } from '../../src/types/llm_ir.js'
 import { readFileSync } from 'fs'
 import { z } from 'zod/v4'
 import { StreamingToolExecutor } from '../../src/services/tools/streaming_tool_executor.js'

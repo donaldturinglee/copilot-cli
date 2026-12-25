@@ -97,7 +97,7 @@ function getActiveTeamName(appState?: AppState): string | undefined {
     return 'teammate'
   }
   const envTeam =
-    process.env.COPILOT_CLI_TEAM_NAME ?? process.env.CLAUDE_CODE_TEAM_NAME
+    process.env.COPILOT_CLI_TEAM_NAME ?? process.env.COPILOT_CLI_TEAM_NAME
   if (envTeam && envTeam.trim().length > 0) {
     return envTeam.trim()
   }

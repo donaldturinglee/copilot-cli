@@ -5,7 +5,7 @@
  * external `SdkMessage` stream.
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from './types/llm_ir.js'
 import type { UUID } from 'crypto'
 import {
   getAdditionalDirectoriesForClaudeMd,

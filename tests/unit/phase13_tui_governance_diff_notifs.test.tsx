@@ -110,7 +110,7 @@ describe('Phase 13 — TUI Permission Rules Manager, Subsystem Health Notificati
   let prevConfigDir: string | undefined
 
   beforeEach(() => {
-    prevConfigDir = process.env.CLAUDE_CONFIG_DIR
+    prevConfigDir = process.env.COPILOT_CONFIG_DIR
     resetStateForTests()
     resetSettingsCache()
     clearAutoModeDenials()
@@ -118,7 +118,7 @@ describe('Phase 13 — TUI Permission Rules Manager, Subsystem Health Notificati
     clearPendingNotificationTimer()
 
     tempRoot = mkdtempSync(join(tmpdir(), 'copilot-p13-ws6-'))
-    process.env.CLAUDE_CONFIG_DIR = join(tempRoot, 'user-config')
+    process.env.COPILOT_CONFIG_DIR = join(tempRoot, 'user-config')
     setOriginalCwd(tempRoot)
     setCwdState(tempRoot)
   })
@@ -130,9 +130,9 @@ describe('Phase 13 — TUI Permission Rules Manager, Subsystem Health Notificati
     resetSettingsCache()
     resetStateForTests()
     if (prevConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = prevConfigDir
+      process.env.COPILOT_CONFIG_DIR = prevConfigDir
     }
     rmSync(tempRoot, {
       recursive: true,
@@ -813,7 +813,7 @@ describe('Phase 13 — TUI Permission Rules Manager, Subsystem Health Notificati
     expect(store.getState().settings.language).toBe('ja')
 
     const userSettingsFile = join(
-      process.env.CLAUDE_CONFIG_DIR!,
+      process.env.COPILOT_CONFIG_DIR!,
       'settings.json',
     )
     const persistedUserSettings = JSON.parse(

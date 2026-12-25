@@ -6,7 +6,7 @@
  *   and mailbox IPC for external pane teammates (`TmuxBackend` / `ITermBackend`)
  */
 
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import type { AppState } from '../../state/app_state_store.js'
 import type { AnyTool, ToolUseContext } from '../../tool.js'
 import type {

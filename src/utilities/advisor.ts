@@ -79,7 +79,7 @@ export function isAdvisorBlock(block: unknown): block is AdvisorBlock {
 
 function getAdvisorConfig(): AdvisorExperimentConfig {
   return getFeatureValueCachedMayBeStale<AdvisorExperimentConfig>(
-    'tengu_sage_compass',
+    'copilot_sage_compass',
     {},
   )
 }
@@ -121,12 +121,8 @@ export function getExperimentAdvisorModels(): {
 /**
  * Returns true if `model` supports the advisor tool (Opus 4.6, Sonnet 4.6, or ant model).
  */
-export function modelSupportsAdvisor(model: string): boolean {
-  if (resolveAntModel(model)) {
-    return true
-  }
-  const canonical = getCanonicalName(model)
-  return canonical.includes('opus-4-6') || canonical.includes('sonnet-4-6')
+export function modelSupportsAdvisor(_model: string): boolean {
+  return true
 }
 
 /**

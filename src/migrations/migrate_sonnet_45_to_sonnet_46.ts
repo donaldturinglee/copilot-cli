@@ -52,7 +52,7 @@ export function migrateSonnet45ToSonnet46(): void {
     }))
   }
 
-  logEvent('tengu_sonnet45_to_46_migration', {
+  logEvent('copilot_sonnet45_to_46_migration', {
     from_model: model as VerifiedNonSensitiveAnalyticsMetadata,
     has_1m: has1m,
   })

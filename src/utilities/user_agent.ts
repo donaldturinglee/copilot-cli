@@ -5,6 +5,8 @@ function getMacroVersion(): string {
   return macroGlobal?.VERSION ?? '0.0.1'
 }
 
-export function getClaudeCodeUserAgent(): string {
-  return `claude-code/${getMacroVersion()}`
+export function getCopilotCliUserAgent(): string {
+  return `copilot-cli/${getMacroVersion()}`
 }
+
+export const getClaudeCodeUserAgent = getCopilotCliUserAgent

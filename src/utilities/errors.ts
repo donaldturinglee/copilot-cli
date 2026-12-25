@@ -1,4 +1,4 @@
-import { APIUserAbortError } from '@anthropic-ai/sdk'
+import { APIUserAbortError } from '../types/llm_ir.js'
 
 export class ClaudeError extends Error {
   constructor(message: string) {

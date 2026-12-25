@@ -46,7 +46,7 @@ const TRUSTED_MEMORY_DIR_SOURCES: readonly SettingSource[] = [
 export function isAutoMemoryEnabled(): boolean {
   const disableEnv =
     process.env.COPILOT_CLI_DISABLE_AUTO_MEMORY ??
-    process.env.CLAUDE_CODE_DISABLE_AUTO_MEMORY
+    process.env.COPILOT_CLI_DISABLE_AUTO_MEMORY
   if (isEnvTruthy(disableEnv)) {
     return false
   }
@@ -59,7 +59,7 @@ export function isAutoMemoryEnabled(): boolean {
   if (
     getIsRemoteMode() &&
     !process.env.COPILOT_CLI_REMOTE_MEMORY_DIR &&
-    !process.env.CLAUDE_CODE_REMOTE_MEMORY_DIR
+    !process.env.COPILOT_CLI_REMOTE_MEMORY_DIR
   ) {
     return false
   }
@@ -81,12 +81,12 @@ export function isExtractModeActive(): boolean {
   if (isEnvTruthy(process.env.COPILOT_CLI_ENABLE_EXTRACT_MEMORIES)) {
     return true
   }
-  const enabled = getFeatureValueCachedMayBeStale('tengu_passport_quail', false)
+  const enabled = getFeatureValueCachedMayBeStale('copilot_passport_quail', false)
   if (!enabled) {
     return false
   }
   if (getIsNonInteractiveSession()) {
-    return getFeatureValueCachedMayBeStale('tengu_slate_thimble', false)
+    return getFeatureValueCachedMayBeStale('copilot_slate_thimble', false)
   }
   return true
 }
@@ -133,7 +133,7 @@ export function validateMemoryPath(
 export function getMemoryBaseDir(): string {
   return (
     process.env.COPILOT_CLI_REMOTE_MEMORY_DIR ||
-    process.env.CLAUDE_CODE_REMOTE_MEMORY_DIR ||
+    process.env.COPILOT_CLI_REMOTE_MEMORY_DIR ||
     getClaudeConfigHomeDir()
   ).normalize('NFC')
 }
@@ -146,7 +146,7 @@ export function getAutoMemBase(): string {
 export function getAutoMemPathOverride(): string | undefined {
   const envOverride =
     process.env.COPILOT_CLI_MEMORY_PATH_OVERRIDE ??
-    process.env.CLAUDE_COWORK_MEMORY_PATH_OVERRIDE
+    process.env.COPILOT_COWORK_MEMORY_PATH_OVERRIDE
   if (envOverride) {
     const valid = validateMemoryPath(envOverride, false)
     if (valid) return valid

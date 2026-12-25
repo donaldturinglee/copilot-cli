@@ -69,7 +69,7 @@ export async function sendNotification(
     methodUsed = 'error'
   }
 
-  logEvent('tengu_notification_sent', {
+  logEvent('copilot_notification_sent', {
     disabled: methodUsed === 'disabled',
   })
   return methodUsed

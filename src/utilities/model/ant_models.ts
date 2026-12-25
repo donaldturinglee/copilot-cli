@@ -27,7 +27,7 @@ export function getAntModelOverrideConfig(): AntModelOverrideConfig | null {
     return null
   }
   const config = getFeatureValueCachedMayBeStale<AntModelOverrideConfig | null>(
-    'tengu_ant_model_override',
+    'copilot_ant_model_override',
     null,
   )
   return config && typeof config === 'object' ? config : null

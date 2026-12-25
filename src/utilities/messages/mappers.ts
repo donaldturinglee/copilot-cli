@@ -6,8 +6,8 @@
 import type {
   BetaMessage,
   BetaRawMessageStreamEvent,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
+import type { MessageParam } from '../../types/llm_ir.js'
 import type { UUID } from 'crypto'
 import { getSessionId } from '../../bootstrap/state.js'
 import type { NonNullableUsage } from '../../services/api/empty_usage.js'

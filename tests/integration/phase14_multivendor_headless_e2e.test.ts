@@ -15,7 +15,7 @@ import { resetSettingsCache } from '../../src/utilities/settings/settings_cache.
 import { sideQuery } from '../../src/utilities/side_query.js'
 
 const SAVED_ENV_KEYS = [
-  'CLAUDE_CONFIG_DIR',
+  'COPILOT_CONFIG_DIR',
   'ANTHROPIC_API_KEY',
   'ANTHROPIC_AUTH_TOKEN',
   'ANTHROPIC_BASE_URL',
@@ -48,7 +48,7 @@ describe('Phase 14 Integration — End-to-End Multi-Vendor Headless Agent Loop (
     resetProviderOverridesForTesting()
 
     workDir = mkdtempSync(join(tmpdir(), 'copilot-p14-mv-e2e-'))
-    process.env.CLAUDE_CONFIG_DIR = join(workDir, '.copilot-cfg')
+    process.env.COPILOT_CONFIG_DIR = join(workDir, '.copilot-cfg')
     setOriginalCwd(workDir)
     setCwdState(workDir)
     writeFileSync(

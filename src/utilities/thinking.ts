@@ -43,7 +43,7 @@ const RAINBOW_SHIMMER_COLORS = [
 export function isUltrathinkEnabled(): boolean {
   return (
     isFeatureEnabled('ULTRATHINK') &&
-    getFeatureValueCachedMayBeStale('tengu_turtle_carbon', true)
+    getFeatureValueCachedMayBeStale('copilot_turtle_carbon', true)
   )
 }
 
@@ -114,17 +114,10 @@ export function modelSupportsThinking(model: string): boolean {
   }
 
   const canonical = getCanonicalName(model)
-  if (!resolved.isAnthropicFamily && !canonical.startsWith('claude-')) {
+  if (!resolved.isAnthropicFamily) {
     return false
   }
-
-  const provider = resolved.isAnthropicFamily
-    ? resolved.provider
-    : getApiProvider()
-  if (provider === 'firstParty' || provider === 'foundry') {
-    return !canonical.includes('claude-3-')
-  }
-  return canonical.includes('sonnet-4') || canonical.includes('opus-4')
+  return !canonical.includes('claude-3-')
 }
 
 /**
@@ -135,22 +128,11 @@ export function modelSupportsAdaptiveThinking(model: string): boolean {
   if (override !== undefined) {
     return override
   }
-  const canonical = getCanonicalName(model)
-  if (canonical.includes('opus-4-6') || canonical.includes('sonnet-4-6')) {
-    return true
-  }
-  if (
-    canonical.includes('opus') ||
-    canonical.includes('sonnet') ||
-    canonical.includes('haiku')
-  ) {
-    return false
-  }
   if (!resolveProviderForModel(model).isAnthropicFamily) {
     return false
   }
-  const provider = getApiProvider()
-  return provider === 'firstParty' || provider === 'foundry'
+  const canonical = getCanonicalName(model)
+  return canonical.includes('opus-4-6') || canonical.includes('sonnet-4-6')
 }
 
 /**

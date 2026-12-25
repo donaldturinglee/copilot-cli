@@ -8,7 +8,7 @@ import {
   APIConnectionTimeoutError,
   APIError,
   APIUserAbortError,
-} from '@anthropic-ai/sdk'
+} from '../../types/llm_ir.js'
 import type { ProviderTransportOptions } from './types.js'
 
 export interface SseEvent {
@@ -216,7 +216,7 @@ function extractErrorMessageFromJson(parsed: unknown): string | undefined {
 
 /**
  * Reads an HTTP error response body (JSON or plain text), extracts a concise
- * human-readable message, and throws an `@anthropic-ai/sdk` `APIError` subclass
+ * human-readable message, and throws a vendor-neutral `APIError` subclass
  * via `APIError.generate(...)` preserving HTTP status and response headers
  * (including `Retry-After` and `request-id`).
  */

@@ -11,7 +11,7 @@ import { runDoctorDiagnostics } from '../../utilities/doctor_diagnostic.js'
 export async function setupTokenHandler(options?: {
   skipExit?: boolean
 }): Promise<void> {
-  logEvent('tengu_setup_token_command', {})
+  logEvent('copilot_setup_token_command', {})
   const showAuthWarning = !isAnthropicAuthEnabled()
   if (showAuthWarning) {
     process.stderr.write(
@@ -41,7 +41,7 @@ export async function setupTokenHandler(options?: {
 export async function doctorHandler(options?: {
   skipExit?: boolean
 }): Promise<void> {
-  logEvent('tengu_doctor_command', {})
+  logEvent('copilot_doctor_command', {})
   const report = runDoctorDiagnostics({ cwd: getCwd() })
   if (!process.stdout.isTTY) {
     for (const check of report.checks) {

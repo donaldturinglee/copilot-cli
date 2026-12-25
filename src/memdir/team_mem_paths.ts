@@ -31,7 +31,7 @@ export function isTeamMemoryEnabled(): boolean {
   if (isEnvTruthy(process.env.COPILOT_CLI_ENABLE_TEAM_MEMORY)) {
     return true
   }
-  return getFeatureValueCachedMayBeStale('tengu_herring_clock', false)
+  return getFeatureValueCachedMayBeStale('copilot_herring_clock', false)
 }
 
 /**

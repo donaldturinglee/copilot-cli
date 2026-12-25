@@ -67,7 +67,7 @@ const pollIntervalConfigSchema = lazySchema(() =>
 
 export function getPollIntervalConfig(): PollIntervalConfig {
   const raw = getFeatureValueCachedWithRefresh<unknown>(
-    'tengu_bridge_poll_interval_config',
+    'copilot_bridge_poll_interval_config',
     DEFAULT_POLL_CONFIG,
     5 * 60 * 1000,
   )

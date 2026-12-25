@@ -3,7 +3,7 @@
  * token estimator (`estimateMessageTokens`), and gated Tier 2b cached-MC hooks.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import type { QuerySource } from '../../constants/query_source.js'
 import {
   BASH_TOOL_NAME,
@@ -280,7 +280,7 @@ export function maybeTimeBasedMicrocompact(
     return null
   }
 
-  logEvent('tengu_time_based_microcompact', {
+  logEvent('copilot_time_based_microcompact', {
     gapMinutes: Math.round(triggered.gapMinutes),
     clearedCount,
     tokensSaved,

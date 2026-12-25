@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk'
+import type { LlmMockClient as Anthropic } from '../../src/types/llm_ir.js'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -135,7 +135,7 @@ function makeMockAdvisorClientFactory(replyText: string) {
 }
 
 describe('Phase 13 — Runtime Tools (REPL, Sleep, TestingPermission), /advisor, Swarm Permission Handlers, Command Specs & Sed Dialog', () => {
-  const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+  const savedConfigDir = process.env.COPILOT_CONFIG_DIR
   const savedReplMode = process.env.COPILOT_CLI_REPL_MODE
   const savedTestingTools = process.env.COPILOT_CLI_TESTING_TOOLS
   const savedNodeEnv = process.env.NODE_ENV
@@ -153,7 +153,7 @@ describe('Phase 13 — Runtime Tools (REPL, Sleep, TestingPermission), /advisor,
     mkdirSync(workDir, { recursive: true })
     mkdirSync(configDir, { recursive: true })
 
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
     setOriginalCwd(workDir)
     setCwdState(workDir)
@@ -161,9 +161,9 @@ describe('Phase 13 — Runtime Tools (REPL, Sleep, TestingPermission), /advisor,
 
   afterEach(() => {
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedReplMode === undefined) {
       delete process.env.COPILOT_CLI_REPL_MODE

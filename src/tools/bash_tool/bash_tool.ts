@@ -10,7 +10,7 @@
  * - Clean Phase 4 extension hooks for AST security & OS sandboxing
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { buildTool, type ToolCallProgress, type ToolUseContext } from '../../tool.js'
 import type { BashProgress } from '../../types/tools.js'

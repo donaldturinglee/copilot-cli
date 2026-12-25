@@ -417,19 +417,16 @@ async function execCommandHook(
   const extraHookEnv: Record<string, string> = {
     ...(hookMeta?.pluginRoot
       ? {
-          CLAUDE_PLUGIN_ROOT: hookMeta.pluginRoot,
           COPILOT_PLUGIN_ROOT: hookMeta.pluginRoot,
         }
       : {}),
     ...(pluginDataDir
       ? {
-          CLAUDE_PLUGIN_DATA: pluginDataDir,
           COPILOT_PLUGIN_DATA: pluginDataDir,
         }
       : {}),
     ...(hookMeta?.skillRoot
       ? {
-          CLAUDE_SKILL_DIR: hookMeta.skillRoot,
           COPILOT_SKILL_DIR: hookMeta.skillRoot,
         }
       : {}),
@@ -559,6 +556,9 @@ async function execCommandHook(
     // Pipe hook input JSON on stdin. Keep stdin open if interactive responder
     // is registered so the hook can emit a PromptRequest JSON line and receive
     // a PromptResponse line back!
+    child.stdin.on('error', () => {
+      // Ignore asynchronous EPIPE if command exits immediately without reading stdin
+    })
     try {
       child.stdin.write(jsonInput + '\n')
       if (!interactivePromptResponder) {

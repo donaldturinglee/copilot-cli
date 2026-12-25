@@ -1,4 +1,4 @@
-import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
+import type { ContentBlockParam } from '../../types/llm_ir.js'
 import { readdir, readFile, stat } from 'fs/promises'
 import { join, resolve } from 'path'
 import type { Command } from '../../types/command.js'

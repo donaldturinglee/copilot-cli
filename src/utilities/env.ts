@@ -23,10 +23,10 @@ export const getGlobalClaudeFile = memoize(
       return legacyConfig
     }
     const filename = `.copilot${fileSuffixForOauthConfig()}.json`
-    return join(process.env.CLAUDE_CONFIG_DIR || homedir(), filename)
+    return join(process.env.COPILOT_CONFIG_DIR || homedir(), filename)
   },
   () =>
-    `${process.env.CLAUDE_CONFIG_DIR ?? ''}:${process.env.COPILOT_CLI_CUSTOM_OAUTH_URL ?? ''}`,
+    `${process.env.COPILOT_CONFIG_DIR ?? ''}:${process.env.COPILOT_CLI_CUSTOM_OAUTH_URL ?? ''}`,
 )
 
 const hasInternetAccess = memoize(async (): Promise<boolean> => {

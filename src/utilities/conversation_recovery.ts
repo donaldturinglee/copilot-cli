@@ -165,7 +165,7 @@ export function filterOrphanedThinkingOnlyMessages(
   })
 
   if (dropped > 0) {
-    logEvent('tengu_filtered_orphaned_thinking_message', { count: dropped })
+    logEvent('copilot_filtered_orphaned_thinking_message', { count: dropped })
   }
   return filtered
 }
@@ -208,7 +208,7 @@ export function filterWhitespaceOnlyAssistantMessages(
   }
 
   if (dropped > 0) {
-    logEvent('tengu_filtered_whitespace_only_assistant', { count: dropped })
+    logEvent('copilot_filtered_whitespace_only_assistant', { count: dropped })
   }
   return result
 }

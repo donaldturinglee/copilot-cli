@@ -4,7 +4,7 @@
  * `.highwatermark` ID allocation and `TaskCreated` hook execution.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import { z } from 'zod/v4'
 import { DEFAULT_MAX_RESULT_SIZE_CHARS } from '../../constants/tool_limits.js'
 import { buildTool, type ToolUseContext } from '../../tool.js'
@@ -57,8 +57,8 @@ export type TaskCreateInput = z.infer<ReturnType<typeof inputSchema>>
 export type TaskCreateOutput = z.infer<ReturnType<typeof outputSchema>>
 
 export function resolveEffectiveTaskListId(context: ToolUseContext): string {
-  if (process.env.CLAUDE_CODE_TASK_LIST_ID) {
-    return process.env.CLAUDE_CODE_TASK_LIST_ID
+  if (process.env.COPILOT_CLI_TASK_LIST_ID) {
+    return process.env.COPILOT_CLI_TASK_LIST_ID
   }
   const tmCtx = getTeammateContext()
   if (tmCtx?.teamName) {

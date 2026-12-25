@@ -19,11 +19,11 @@ function getTokenFromFileDescriptor(): string | null {
 
   const fdEnv =
     process.env.COPILOT_CLI_WEBSOCKET_AUTH_FILE_DESCRIPTOR ??
-    process.env.CLAUDE_CODE_WEBSOCKET_AUTH_FILE_DESCRIPTOR
+    process.env.COPILOT_CLI_WEBSOCKET_AUTH_FILE_DESCRIPTOR
   if (!fdEnv) {
     const path =
       process.env.COPILOT_CLI_SESSION_INGRESS_TOKEN_FILE ??
-      process.env.CLAUDE_SESSION_INGRESS_TOKEN_FILE ??
+      process.env.COPILOT_SESSION_INGRESS_TOKEN_FILE ??
       CCR_SESSION_INGRESS_TOKEN_PATH
     const fromFile = readTokenFromWellKnownFile(path, 'session ingress token')
     setSessionIngressToken(fromFile)
@@ -70,7 +70,7 @@ function getTokenFromFileDescriptor(): string | null {
     )
     const path =
       process.env.COPILOT_CLI_SESSION_INGRESS_TOKEN_FILE ??
-      process.env.CLAUDE_SESSION_INGRESS_TOKEN_FILE ??
+      process.env.COPILOT_SESSION_INGRESS_TOKEN_FILE ??
       CCR_SESSION_INGRESS_TOKEN_PATH
     const fromFile = readTokenFromWellKnownFile(path, 'session ingress token')
     setSessionIngressToken(fromFile)
@@ -81,7 +81,7 @@ function getTokenFromFileDescriptor(): string | null {
 export function getSessionIngressAuthToken(): string | null {
   const envToken =
     process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN ??
-    process.env.CLAUDE_CODE_SESSION_ACCESS_TOKEN
+    process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN
   if (envToken) {
     return envToken
   }
@@ -97,7 +97,7 @@ export function getSessionIngressAuthHeaders(): Record<string, string> {
     }
     const orgUuid =
       process.env.COPILOT_CLI_ORGANIZATION_UUID ??
-      process.env.CLAUDE_CODE_ORGANIZATION_UUID
+      process.env.COPILOT_CLI_ORGANIZATION_UUID
     if (orgUuid) {
       headers['X-Organization-Uuid'] = orgUuid
     }
@@ -107,6 +107,6 @@ export function getSessionIngressAuthHeaders(): Record<string, string> {
 }
 
 export function updateSessionIngressAuthToken(token: string): void {
-  process.env.CLAUDE_CODE_SESSION_ACCESS_TOKEN = token
+  process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN = token
   process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN = token
 }

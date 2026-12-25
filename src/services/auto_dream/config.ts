@@ -26,7 +26,7 @@ export function isAutoDreamEnabled(): boolean {
     return setting
   }
   const remote = getFeatureValueCachedMayBeStale<AutoDreamRemoteConfig>(
-    'tengu_onyx_plover',
+    'copilot_onyx_plover',
     {},
   )
   return remote.enabled === true
@@ -40,7 +40,7 @@ export function getAutoDreamThresholds(): {
   minSessions: number
 } {
   const remote = getFeatureValueCachedMayBeStale<AutoDreamRemoteConfig>(
-    'tengu_onyx_plover',
+    'copilot_onyx_plover',
     {},
   )
   return {

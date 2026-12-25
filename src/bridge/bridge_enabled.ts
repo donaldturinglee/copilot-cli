@@ -12,7 +12,7 @@ export const BRIDGE_MIN_VERSION = '0.1.0'
 export function isBridgeEnabled(): boolean {
   if (
     isEnvTruthy(process.env.COPILOT_CLI_REMOTE) ||
-    isEnvTruthy(process.env.CLAUDE_CODE_REMOTE)
+    isEnvTruthy(process.env.COPILOT_CLI_REMOTE)
   ) {
     return false
   }

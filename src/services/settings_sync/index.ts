@@ -289,7 +289,7 @@ export async function syncLocalSettingsIncremental(options?: {
 export async function uploadUserSettingsInBackground(): Promise<void> {
   try {
     if (
-      !getFeatureValueCachedMayBeStale('tengu_enable_settings_sync_push', false) ||
+      !getFeatureValueCachedMayBeStale('copilot_enable_settings_sync_push', false) ||
       !getIsInteractive() ||
       !isUsingOauthForSync()
     ) {
@@ -297,7 +297,7 @@ export async function uploadUserSettingsInBackground(): Promise<void> {
     }
     const { uploadedKeys } = await syncLocalSettingsIncremental()
     if (uploadedKeys.length > 0) {
-      logEvent('tengu_settings_sync_upload_success', {
+      logEvent('copilot_settings_sync_upload_success', {
         entryCount: uploadedKeys.length,
       })
     }
@@ -316,7 +316,7 @@ async function doDownloadUserSettings(options?: {
   try {
     if (
       !options?.forceGate &&
-      (!getFeatureValueCachedMayBeStale('tengu_strap_foyer', false) ||
+      (!getFeatureValueCachedMayBeStale('copilot_strap_foyer', false) ||
         !isUsingOauthForSync())
     ) {
       return false

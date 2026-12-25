@@ -74,7 +74,7 @@ export function modelSupportsEffort(model: string): boolean {
   ) {
     return false
   }
-  return getApiProvider() === 'firstParty'
+  return getApiProvider() === 'anthropic'
 }
 
 /**
@@ -114,7 +114,7 @@ export function getEffortEnvOverride(): EffortValue | null | undefined {
  */
 export function getOpusDefaultEffortConfig(): { enabled: boolean } {
   return getFeatureValueCachedMayBeStale<{ enabled: boolean }>(
-    'tengu_grey_step2',
+    'copilot_grey_step2',
     { enabled: true },
   )
 }

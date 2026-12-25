@@ -281,9 +281,9 @@ export const SESSION_COMMANDS: Command[] = [
 
   makePromptCommand({
     name: 'init',
-    description: 'Initialize a CLAUDE.md / COPILOT.md project guide for this repo',
+    description: 'Initialize a INSTRUCTIONS.md project guide for this repo',
     template:
-      'Analyze this repository structure, build/test commands, and conventions, then propose a concise project guide (CLAUDE.md) covering architecture, key workflows, and gotchas.',
+      'Analyze this repository structure, build/test commands, and conventions, then propose a concise project guide (INSTRUCTIONS.md) covering architecture, key workflows, and gotchas.',
   }),
 
   makeLocalCommand({

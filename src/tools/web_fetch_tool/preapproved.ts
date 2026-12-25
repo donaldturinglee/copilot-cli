@@ -4,9 +4,6 @@
  */
 
 export const PREAPPROVED_HOSTS: ReadonlySet<string> = new Set([
-  'docs.anthropic.com',
-  'docs.claude.com',
-  'code.claude.com',
   'developer.mozilla.org',
   'nodejs.org',
   'bun.sh',

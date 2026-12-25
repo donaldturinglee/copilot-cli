@@ -38,9 +38,6 @@ export const get3pModelCapabilityOverride = memoize(
     model: string,
     capability: OverridableModelCapability,
   ): boolean | undefined => {
-    if (getApiProvider() === 'firstParty') {
-      return undefined
-    }
     const normalizedModel = model.replace(/\[(1|2)m\]/gi, '').trim()
     for (const [modelEnvKey, capsEnvKey] of OVERRIDE_ENV_PAIRS) {
       const configuredModel = process.env[modelEnvKey]?.trim()

@@ -401,7 +401,7 @@ export type BridgeCliOptions = BuildBridgeConfigOptions & {
 
 export async function bridgeMain(options: BridgeCliOptions = {}): Promise<void> {
   const getToken = (): string | undefined =>
-    process.env.CLAUDE_BRIDGE_OAUTH_TOKEN ??
+    process.env.COPILOT_BRIDGE_OAUTH_TOKEN ??
     process.env.COPILOT_CLI_BRIDGE_OAUTH_TOKEN ??
     getClaudeAiOauthTokens()?.accessToken
 

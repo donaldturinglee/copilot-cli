@@ -19,7 +19,7 @@ function interpolateModelVars(text: string): string {
 export const claudeApiBundledSkill: BundledSkillDefinition = {
   name: 'claude-api',
   description: 'Build LLM applications with the Anthropic / Claude SDK and Messages API',
-  whenToUse: 'When writing code using @anthropic-ai/sdk, anthropic Python SDK, or Messages API',
+  whenToUse: 'When writing code using multi-vendor LLM HTTP/SSE APIs',
   allowedTools: ['Read', 'Grep', 'Glob', 'WebFetch'],
   files: Object.fromEntries(
     Object.entries(CLAUDE_API_SKILL_FILES).map(([k, v]) => [

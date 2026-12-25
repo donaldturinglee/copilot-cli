@@ -86,7 +86,7 @@ describe('Phase 1 CLI bootstrap integration', () => {
       env: {
         ...process.env,
         NODE_ENV: 'production',
-        CLAUDE_CONFIG_DIR: isolatedConfigDir,
+        COPILOT_CONFIG_DIR: isolatedConfigDir,
       },
       stdout: 'pipe',
       stderr: 'pipe',
@@ -110,7 +110,7 @@ describe('Phase 1 CLI bootstrap integration', () => {
 
 describe('Phase 1 chokidar settings watcher integration', () => {
   test('detects external settings.json edits and suppresses self-initiated writes', async () => {
-    const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    const savedConfigDir = process.env.COPILOT_CONFIG_DIR
     const tempRoot = makeTempDir('copilot-watcher-test-')
     const configDir = join(tempRoot, 'config')
     const projectDir = join(tempRoot, 'project')
@@ -120,7 +120,7 @@ describe('Phase 1 chokidar settings watcher integration', () => {
     const userSettingsPath = join(configDir, 'settings.json')
     writeFileSync(userSettingsPath, JSON.stringify({ model: 'initial' }), 'utf8')
 
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()
     setOriginalCwd(projectDir)
@@ -166,9 +166,9 @@ describe('Phase 1 chokidar settings watcher integration', () => {
     } finally {
       await settingsChangeDetector.dispose()
       if (savedConfigDir === undefined) {
-        delete process.env.CLAUDE_CONFIG_DIR
+        delete process.env.COPILOT_CONFIG_DIR
       } else {
-        process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+        process.env.COPILOT_CONFIG_DIR = savedConfigDir
       }
       getClaudeConfigHomeDir.cache.clear?.()
     }

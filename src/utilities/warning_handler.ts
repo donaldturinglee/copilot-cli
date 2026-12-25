@@ -67,13 +67,13 @@ export function initializeWarningHandler(): void {
         pattern.test(fullText),
       )
 
-      logEvent('tengu_node_warning', {
+      logEvent('copilot_node_warning', {
         is_internal: isInternal ? 1 : 0,
         occurrence_count: prevCount + 1,
         classname: warning.name as VerifiedNonSensitiveAnalyticsMetadata,
       })
 
-      if (isEnvTruthy(process.env.CLAUDE_DEBUG)) {
+      if (isEnvTruthy(process.env.COPILOT_DEBUG)) {
         logForDebugging(
           `${isInternal ? '[Internal Warning]' : '[Warning]'} ${warning.toString()}`,
           { level: 'warn' },

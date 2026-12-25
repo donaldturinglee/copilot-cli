@@ -111,11 +111,11 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
   test('4-tier policySettings enforces first-non-empty-source-wins (remote -> MDM -> disk -> HKCU) and exits on dangerous rejection', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'p11-policy-'))
     tempDirs.push(dir)
-    const prevConfigDir = process.env.CLAUDE_CONFIG_DIR
-    process.env.CLAUDE_CONFIG_DIR = dir
+    const prevConfigDir = process.env.COPILOT_CONFIG_DIR
+    process.env.COPILOT_CONFIG_DIR = dir
     cleanups.push(async () => {
-      if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-      else process.env.CLAUDE_CONFIG_DIR = prevConfigDir
+      if (prevConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+      else process.env.COPILOT_CONFIG_DIR = prevConfigDir
     })
 
     const managedDir = join(dir, 'managed')
@@ -325,11 +325,11 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
   test('Analytics sink fanout strips _PROTO_* from Datadog, caches GrowthBook to disk, sweeps 30m orphan spans, and exports Perfetto traces', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'p11-analytics-'))
     tempDirs.push(dir)
-    const prevConfigDir = process.env.CLAUDE_CONFIG_DIR
-    process.env.CLAUDE_CONFIG_DIR = dir
+    const prevConfigDir = process.env.COPILOT_CONFIG_DIR
+    process.env.COPILOT_CONFIG_DIR = dir
     cleanups.push(async () => {
-      if (prevConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-      else process.env.CLAUDE_CONFIG_DIR = prevConfigDir
+      if (prevConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+      else process.env.COPILOT_CONFIG_DIR = prevConfigDir
     })
 
     const receivedDd: unknown[] = []
@@ -338,7 +338,7 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
     })
 
     // Queue event BEFORE sink attaches -> drained on attachAnalyticsSink (with no Anthropic 1P telemetry upload)
-    logEvent('tengu_early_queued', {
+    logEvent('copilot_early_queued', {
       ok: true,
       _PROTO_secret_num: 42,
     })
@@ -361,7 +361,7 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
       res.end(
         JSON.stringify({
           features: {
-            tengu_remote_flag: { defaultValue: true },
+            copilot_remote_flag: { defaultValue: true },
           },
         }),
       )
@@ -382,7 +382,7 @@ describe('Phase 11 Unit: Enterprise Policy Precedence, Sync, Analytics, Updater 
     ).toBe(true)
     resetGrowthBook()
     // Reads back from disk cache even after in-memory reset!
-    expect(getFeatureValueCachedMayBeStale('tengu_remote_flag', false)).toBe(
+    expect(getFeatureValueCachedMayBeStale('copilot_remote_flag', false)).toBe(
       true,
     )
 

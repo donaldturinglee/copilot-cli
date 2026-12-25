@@ -276,7 +276,7 @@ const WINDOWS_GIT_BASH_PATHS = [
 ]
 
 function resolveSuitableBash(): string | null {
-  const envShell = process.env.CLAUDE_CODE_SHELL
+  const envShell = process.env.COPILOT_CLI_SHELL
   if (envShell && existsSync(envShell)) {
     return envShell
   }

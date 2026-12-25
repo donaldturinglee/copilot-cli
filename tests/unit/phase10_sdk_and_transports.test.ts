@@ -67,8 +67,8 @@ import { createStreamlinedTransformer } from '../../src/utilities/streamlined_tr
 import { clearTaskOutputsForTesting } from '../../src/utilities/task/disk_output.js'
 
 describe('Phase 10.1 & 10.2 — StructuredIO Control Plane, Agent SDK, & Remote Transports', () => {
-  const savedConfigDir = process.env.CLAUDE_CONFIG_DIR
-  const savedAccessToken = process.env.CLAUDE_CODE_SESSION_ACCESS_TOKEN
+  const savedConfigDir = process.env.COPILOT_CONFIG_DIR
+  const savedAccessToken = process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN
   const savedCopilotToken = process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN
   let tempRoot = ''
   let configDir = ''
@@ -81,7 +81,7 @@ describe('Phase 10.1 & 10.2 — StructuredIO Control Plane, Agent SDK, & Remote 
     mkdirSync(configDir, { recursive: true })
     mkdirSync(projectDir, { recursive: true })
 
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
     resetStateForTests()
     setOriginalCwd(projectDir)
@@ -99,14 +99,14 @@ describe('Phase 10.1 & 10.2 — StructuredIO Control Plane, Agent SDK, & Remote 
     drainSdkEvents()
     clearCommandQueue()
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedAccessToken === undefined) {
-      delete process.env.CLAUDE_CODE_SESSION_ACCESS_TOKEN
+      delete process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN
     } else {
-      process.env.CLAUDE_CODE_SESSION_ACCESS_TOKEN = savedAccessToken
+      process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN = savedAccessToken
     }
     if (savedCopilotToken === undefined) {
       delete process.env.COPILOT_CLI_SESSION_ACCESS_TOKEN

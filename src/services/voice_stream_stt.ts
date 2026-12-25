@@ -139,20 +139,12 @@ export async function connectVoiceStream(
     safetyTimeoutMs?: number
   },
 ): Promise<VoiceStreamConnection | null> {
-  const activeProvider = getApiProvider()
-  const preferWebSocket =
-    Boolean(options?.wsUrlOverride) || activeProvider === 'firstParty'
+  const explicitWsBase =
+    options?.wsUrlOverride ?? process.env.COPILOT_CLI_VOICE_WS_URL
+  const token =
+    options?.accessTokenOverride ?? process.env.COPILOT_CLI_STT_API_KEY
 
-  let token: string | undefined
-  if (preferWebSocket) {
-    if (!options?.accessTokenOverride) {
-      await checkAndRefreshOauthTokenIfNeeded()
-    }
-    token =
-      options?.accessTokenOverride ?? getClaudeAiOauthTokens()?.accessToken
-  }
-
-  if (!preferWebSocket || !token) {
+  if (!explicitWsBase) {
     const httpConfig = resolveHttpSttConfig()
     if (httpConfig) {
       return createHttpBufferedVoiceConnection(callbacks, httpConfig, {
@@ -163,15 +155,14 @@ export async function connectVoiceStream(
     return null
   }
 
-  const baseWs =
-    options?.wsUrlOverride ??
-    process.env.VOICE_STREAM_BASE_URL ??
-    getOauthConfig()
-      .BASE_API_URL.replace(/^https:/, 'wss:')
-      .replace(/^http:/, 'ws:')
+  const baseWs = explicitWsBase
+    .replace(/^https:/, 'wss:')
+    .replace(/^http:/, 'ws:')
 
   const targetUrl = new URL(
-    options?.wsUrlOverride ? baseWs : `${baseWs.replace(/\/+$/, '')}${VOICE_STREAM_PATH}`,
+    options?.wsUrlOverride
+      ? baseWs
+      : `${baseWs.replace(/\/+$/, '')}${VOICE_STREAM_PATH}`,
   )
   targetUrl.searchParams.set('sample_rate', String(VOICE_SAMPLE_RATE_HZ))
   targetUrl.searchParams.set('encoding', VOICE_ENCODING)
@@ -185,7 +176,7 @@ export async function connectVoiceStream(
 
   const ws = new WebSocket(targetUrl.toString(), {
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       'User-Agent': getClaudeCodeUserAgent(),
     },
   })

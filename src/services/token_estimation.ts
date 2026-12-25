@@ -6,8 +6,8 @@
 import type {
   BetaMessageParam,
   BetaToolUnion,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../types/llm_ir.js'
+import type { MessageParam } from '../types/llm_ir.js'
 import { VERTEX_COUNT_TOKENS_ALLOWED_BETAS } from '../constants/betas.js'
 import type { Message } from '../types/message.js'
 import { getModelBetas } from '../utilities/betas.js'
@@ -429,9 +429,6 @@ export async function countMessagesTokensWithApi(
 ): Promise<number | null> {
   return withTokenCountVcr(messages, tools, async () => {
     const { provider } = resolveProviderForModel(model)
-    if (provider === 'bedrock') {
-      return countTokensWithBedrock(messages, tools, model)
-    }
     if (provider === 'gemini') {
       const geminiTokens = await countTokensWithGeminiApi(
         messages,
@@ -457,14 +454,9 @@ export async function countMessagesTokensWithApi(
           ? [...messages]
           : [{ role: 'user', content: 'foo' }]
 
-      const rawBetas = getModelBetas(model)
-      const betas =
-        provider === 'vertex'
-          ? rawBetas.filter(b => VERTEX_COUNT_TOKENS_ALLOWED_BETAS.has(b))
-          : rawBetas
-
+      const betas = getModelBetas(model)
       const containsThinking = hasThinkingBlocks(effectiveMessages)
-      const result = await client.beta.messages.countTokens({
+      const result = await client.beta.messages.countTokens!({
         model: normalizeModelStringForApi(model),
         messages: effectiveMessages,
         ...(tools.length > 0 ? { tools: [...tools] } : {}),
@@ -544,17 +536,12 @@ export async function countTokensViaHaikuFallback(
   tools: readonly BetaToolUnion[] = [],
 ): Promise<number | null> {
   const provider = getApiProvider()
+  if (!isAnthropicProvider(provider)) {
+    return estimateMultiVendorMessagesTokens(messages, tools)
+  }
   const cleaned = stripUnsupportedFallbackFields(messages)
   const containsThinking = hasThinkingBlocks(cleaned)
-  const isVertexGlobal =
-    provider === 'vertex' &&
-    (process.env.CLOUD_ML_REGION ?? '').toLowerCase() === 'global'
-
-  const model =
-    isVertexGlobal ||
-    ((provider === 'bedrock' || provider === 'vertex') && containsThinking)
-      ? getDefaultSonnetModel()
-      : getSmallFastModel()
+  const model = getSmallFastModel()
 
   try {
     const client = await getAnthropicClient({

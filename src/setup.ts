@@ -125,7 +125,7 @@ export async function setup(
   }
 
   setupHooks.initSinks?.()
-  logEvent('tengu_started', {})
+  logEvent('copilot_started', {})
 
   checkRootBypassPermissionsSafety(
     permissionMode,
@@ -141,7 +141,7 @@ export async function setup(
     projectConfig.lastCost !== undefined &&
     projectConfig.lastDuration !== undefined
   ) {
-    logEvent('tengu_exit', {
+    logEvent('copilot_exit', {
       last_session_cost: projectConfig.lastCost,
       last_session_duration: projectConfig.lastDuration,
       ...(projectConfig.lastAPIDuration !== undefined

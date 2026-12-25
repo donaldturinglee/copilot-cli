@@ -711,7 +711,7 @@ export function finalizeAgentTool(
   const totalTokens = computeTotalTokensFromUsage(rawUsage)
   const totalToolUseCount = countToolUses(agentMessages)
 
-  logEvent('tengu_agent_tool_completed', {
+  logEvent('copilot_agent_tool_completed', {
     agent_type: agentType as VerifiedNonSensitiveAnalyticsMetadata,
     model: resolvedAgentModel as VerifiedNonSensitiveAnalyticsMetadata,
     prompt_char_count: prompt.length,
@@ -725,7 +725,7 @@ export function finalizeAgentTool(
   })
 
   if (lastAssistantMessage.requestId) {
-    logEvent('tengu_cache_eviction_hint', {
+    logEvent('copilot_cache_eviction_hint', {
       scope: 'subagent_end' as VerifiedNonSensitiveAnalyticsMetadata,
       last_request_id:
         lastAssistantMessage.requestId as VerifiedNonSensitiveAnalyticsMetadata,
@@ -822,7 +822,7 @@ export async function classifyHandoffIfNeeded({
     signal: abortSignal,
   })
 
-  logEvent('tengu_auto_mode_decision', {
+  logEvent('copilot_auto_mode_decision', {
     decision: (classifierResult.unavailable
       ? 'unavailable'
       : classifierResult.shouldBlock
@@ -975,7 +975,7 @@ export async function runAsyncAgentLifecycle({
   } catch (error) {
     if (error instanceof AbortError || abortController.signal.aborted) {
       killAsyncAgent(taskId, rootSetAppState)
-      logEvent('tengu_agent_tool_terminated', {
+      logEvent('copilot_agent_tool_terminated', {
         agent_type: metadata.agentType as VerifiedNonSensitiveAnalyticsMetadata,
         model:
           metadata.resolvedAgentModel as VerifiedNonSensitiveAnalyticsMetadata,

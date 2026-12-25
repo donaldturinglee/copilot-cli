@@ -68,9 +68,9 @@ describe('Phase 8.2: Skills discovery, bundled extraction, SkillTool, and hot re
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
 
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedCharBudget = process.env.COPILOT_CLI_SKILL_CHAR_BUDGET
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
 
     resetStateForTests()
     setCwdState(repoDir)
@@ -85,9 +85,9 @@ describe('Phase 8.2: Skills discovery, bundled extraction, SkillTool, and hot re
   afterEach(() => {
     disposeSkillChangeDetector()
     if (savedConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+      process.env.COPILOT_CONFIG_DIR = savedConfigDir
     }
     if (savedCharBudget === undefined) {
       delete process.env.COPILOT_CLI_SKILL_CHAR_BUDGET
@@ -281,7 +281,7 @@ describe('Phase 8.2: Skills discovery, bundled extraction, SkillTool, and hot re
 
     initBundledSkills()
     const bundled = getBundledSkillCommands()
-    expect(bundled.length).toBeGreaterThanOrEqual(14)
+    expect(bundled.length).toBeGreaterThanOrEqual(11)
 
     const verifyCmd = bundled.find(c => c.name === 'verify')
     expect(verifyCmd?.type).toBe('prompt')

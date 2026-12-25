@@ -11,8 +11,8 @@ import type {
   BetaStopReason,
   BetaToolChoice,
   BetaUsage,
-} from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
-import type { MessageParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
+import type { MessageParam } from '../../types/llm_ir.js'
 import { randomUUID } from '../../utilities/crypto.js'
 import type { NormalizedLlmRequest, NormalizedToolSchema } from './types.js'
 

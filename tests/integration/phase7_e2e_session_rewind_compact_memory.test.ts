@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import type { BetaMessage } from '@anthropic-ai/sdk/resources/beta/messages/messages.mjs'
+import type { BetaMessage } from '../../src/types/llm_ir.js'
 import type { UUID } from 'crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -90,7 +90,7 @@ describe('Phase 7 End-to-End Integration — Session Persistence, Rewind Rollbac
   let savedAutoWindow: string | undefined
 
   beforeEach(() => {
-    savedConfigDir = process.env.CLAUDE_CONFIG_DIR
+    savedConfigDir = process.env.COPILOT_CONFIG_DIR
     savedTestPersist = process.env.TEST_ENABLE_SESSION_PERSISTENCE
     savedAutoWindow = process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW
     tempRoot = mkdtempSync(join(tmpdir(), 'copilot-p7-e2e-'))
@@ -98,7 +98,7 @@ describe('Phase 7 End-to-End Integration — Session Persistence, Rewind Rollbac
     repoDir = join(tempRoot, 'repo')
     mkdirSync(configDir, { recursive: true })
     mkdirSync(repoDir, { recursive: true })
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     process.env.TEST_ENABLE_SESSION_PERSISTENCE = '1'
     delete process.env.COPILOT_CLI_AUTO_COMPACT_WINDOW
     resetStateForTests()
@@ -125,8 +125,8 @@ describe('Phase 7 End-to-End Integration — Session Persistence, Rewind Rollbac
     clearCompactWarningSuppression()
     resetSettingsCache()
     resetStateForTests()
-    if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR
-    else process.env.CLAUDE_CONFIG_DIR = savedConfigDir
+    if (savedConfigDir === undefined) delete process.env.COPILOT_CONFIG_DIR
+    else process.env.COPILOT_CONFIG_DIR = savedConfigDir
     if (savedTestPersist === undefined) {
       delete process.env.TEST_ENABLE_SESSION_PERSISTENCE
     } else {

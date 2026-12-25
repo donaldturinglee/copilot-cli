@@ -5,7 +5,7 @@
  * modes via `getTaskOutput` and `formatTaskOutput`.
  */
 
-import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
+import type { ToolResultBlockParam } from '../../types/llm_ir.js'
 import React from 'react'
 import { z } from 'zod/v4'
 import { ThemedText } from '../../components/design_system/themed_text.js'

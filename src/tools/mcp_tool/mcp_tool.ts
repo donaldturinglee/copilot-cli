@@ -8,7 +8,7 @@
 import type {
   ContentBlockParam,
   ToolResultBlockParam,
-} from '@anthropic-ai/sdk/resources/messages.mjs'
+} from '../../types/llm_ir.js'
 import type { Tool as SdkMcpTool } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod/v4'
 import { MCP_TOOL_NAME } from '../../constants/tools.js'

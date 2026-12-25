@@ -14,7 +14,7 @@ export function logPermissionDecision(
   logForDebugging(
     `Permission [${decision.behavior}] for ${toolName} (reason=${reasonType})`,
   )
-  logEvent('tengu_tool_permission_decision', {
+  logEvent('copilot_tool_permission_decision', {
     allowed: decision.behavior === 'allow',
     denied: decision.behavior === 'deny',
     asked: decision.behavior === 'ask',

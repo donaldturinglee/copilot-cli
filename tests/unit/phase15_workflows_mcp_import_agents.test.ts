@@ -94,11 +94,11 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
   let prevClaudeConfigDir: string | undefined
 
   beforeEach(() => {
-    prevClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR
+    prevClaudeConfigDir = process.env.COPILOT_CONFIG_DIR
     workDir = mkdtempSync(join(tmpdir(), 'copilot-p15-work-'))
     configDir = mkdtempSync(join(tmpdir(), 'copilot-p15-cfg-'))
     homeDir = mkdtempSync(join(tmpdir(), 'copilot-p15-home-'))
-    process.env.CLAUDE_CONFIG_DIR = configDir
+    process.env.COPILOT_CONFIG_DIR = configDir
     getClaudeConfigHomeDir.cache.clear?.()
 
     resetStateForTests()
@@ -119,9 +119,9 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
     resetStateForTests()
 
     if (prevClaudeConfigDir === undefined) {
-      delete process.env.CLAUDE_CONFIG_DIR
+      delete process.env.COPILOT_CONFIG_DIR
     } else {
-      process.env.CLAUDE_CONFIG_DIR = prevClaudeConfigDir
+      process.env.COPILOT_CONFIG_DIR = prevClaudeConfigDir
     }
     getClaudeConfigHomeDir.cache.clear?.()
 
@@ -142,22 +142,16 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
     )
     expect(getDefaultSecretNameForProvider('vllm')).toBe('LOCAL_LLM_API_KEY')
     expect(getDefaultSecretNameForProvider('local')).toBe('LOCAL_LLM_API_KEY')
-    expect(getDefaultSecretNameForProvider('firstParty')).toBe(
+    expect(getDefaultSecretNameForProvider('anthropic')).toBe(
       'ANTHROPIC_API_KEY',
     )
-    expect(getDefaultSecretNameForProvider('bedrock')).toBe(
-      'ANTHROPIC_API_KEY',
-    )
-    expect(getDefaultSecretNameForProvider('vertex')).toBe('ANTHROPIC_API_KEY')
-    expect(getDefaultSecretNameForProvider('foundry')).toBe(
-      'ANTHROPIC_API_KEY',
-    )
-    expect(DEFAULT_GITHUB_ACTION_WORKFLOW).toContain(
-      'uses: anthropics/claude-code-action@beta',
+    expect(DEFAULT_GITHUB_ACTION_WORKFLOW).toContain('name: Copilot CLI Assistant')
+    expect(DEFAULT_GITHUB_ACTION_WORKFLOW).not.toContain(
+      'anthropics/claude-code-action',
     )
   })
 
-  test('buildGithubActionWorkflowYaml & buildMultiVendorCopilotWorkflowYaml generate vendor-neutral @copilot YAML for non-Anthropic providers and preserve anthropics/claude-code-action@beta for firstParty', () => {
+  test('buildGithubActionWorkflowYaml & buildMultiVendorCopilotWorkflowYaml generate vendor-neutral @copilot YAML across all providers including anthropic', () => {
     const openaiYaml = buildGithubActionWorkflowYaml({
       provider: 'openai',
       workflowType: 'review',
@@ -213,15 +207,15 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
     expect(activeProviderYaml).not.toContain('anthropics/claude-code-action')
     resetProviderOverridesForTesting()
 
-    // Anthropic firstParty preserves anthropics/claude-code-action@beta
+    // Anthropic provider also generates vendor-neutral Copilot CLI workflow
     const anthropicYaml = buildGithubActionWorkflowYaml({
-      provider: 'firstParty',
+      provider: 'anthropic',
       workflowType: 'full',
     })
-    expect(anthropicYaml).toContain('uses: anthropics/claude-code-action@beta')
-    expect(anthropicYaml).toContain(
-      'anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}',
-    )
+    expect(anthropicYaml).toContain('COPILOT_CLI_PROVIDER: anthropic')
+    expect(anthropicYaml).toContain('ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}')
+    expect(anthropicYaml).toContain('copilot --provider anthropic -p')
+    expect(anthropicYaml).not.toContain('anthropics/claude-code-action')
   })
 
   test('parseInstallGithubAppArgs and installGithubAppCommand parse --provider and --model and write vendor-neutral workflows', async () => {
@@ -256,7 +250,7 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
         expect(res.value).toContain('provider: openai')
         expect(res.value).toContain('secret: OPENAI_API_KEY')
       }
-      const workflowFile = join(workDir, '.github', 'workflows', 'claude.yml')
+      const workflowFile = join(workDir, '.github', 'workflows', 'copilot.yml')
       expect(existsSync(workflowFile)).toBe(true)
       const content = readFileSync(workflowFile, 'utf8')
       expect(content).toContain('COPILOT_CLI_PROVIDER: openai')
@@ -479,9 +473,9 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
     ).rejects.toThrow('Invalid --scope')
   })
 
-  test('CLAUDE_CODE_GUIDE_AGENT, STATUSLINE_SETUP_AGENT, and createCliProgram expose multi-vendor guidance and mcp import-from-client CLI command', async () => {
-    expect(CLAUDE_CODE_GUIDE_AGENT_TYPE).toBe('claude-code-guide')
-    expect(CLAUDE_CODE_GUIDE_AGENT.agentType).toBe('claude-code-guide')
+  test('CLAUDE_CODE_GUIDE_AGENT, STATUSLINE_SETUP_AGENT, and createCliProgram expose vendor-neutral multi-vendor guidance and mcp import-from-client CLI command', async () => {
+    expect(CLAUDE_CODE_GUIDE_AGENT_TYPE).toBe('copilot-cli-guide')
+    expect(CLAUDE_CODE_GUIDE_AGENT.agentType).toBe('copilot-cli-guide')
     expect(CLAUDE_CODE_GUIDE_AGENT.whenToUse).toContain('OpenAI')
     expect(CLAUDE_CODE_GUIDE_AGENT.whenToUse).toContain('Gemini')
     expect(CLAUDE_CODE_GUIDE_AGENT.whenToUse).toContain('Ollama')
@@ -493,7 +487,7 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
     const guidePrompt = CLAUDE_CODE_GUIDE_AGENT.getSystemPrompt()
     expect(guidePrompt).toContain('Multi-Vendor Provider Architecture')
     expect(guidePrompt).toContain(
-      '--provider <openai|openrouter|gemini|ollama|lmstudio|vllm|local|firstParty|bedrock|vertex|foundry>',
+      '--provider <anthropic|openai|openrouter|gemini|ollama|lmstudio|vllm|local>',
     )
     expect(guidePrompt).toContain('--api-base-url <url>')
     expect(guidePrompt).toContain('/provider')
@@ -506,7 +500,6 @@ describe('Phase 15 — Multi-Vendor GitHub Workflows, Cross-Client MCP Importer,
     expect(guidePrompt).toContain('OLLAMA_HOST')
     expect(guidePrompt).toContain('COPILOT_CLI_MODEL')
     expect(guidePrompt).toContain('INSTRUCTIONS.md')
-    expect(guidePrompt).toContain('CLAUDE.md')
 
     expect(STATUSLINE_SETUP_AGENT.agentType).toBe('statusline-setup')
     expect(STATUSLINE_SETUP_AGENT.model).toBe('sonnet')

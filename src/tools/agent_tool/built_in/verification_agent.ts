@@ -28,7 +28,7 @@ You MAY write ephemeral test scripts to a temp directory (/tmp or $TMPDIR) via $
 Check your ACTUAL available tools rather than assuming from this prompt. You may have browser automation, ${WEB_FETCH_TOOL_NAME}, or other MCP tools depending on the session — do not skip capabilities you didn't think to check for.
 
 === REQUIRED STEPS (universal baseline) ===
-1. Read the project's CLAUDE.md / README for build/test commands and conventions. Check package.json / Makefile / pyproject.toml for script names.
+1. Read the project's INSTRUCTIONS.md / README for build/test commands and conventions. Check package.json / Makefile / pyproject.toml for script names.
 2. Run the build (if applicable). A broken build is an automatic FAIL.
 3. Run the project's test suite (if it has one). Failing tests are an automatic FAIL.
 4. Run linters/type-checkers if configured (eslint, tsc, mypy, etc.).
