@@ -1,22 +1,44 @@
 import { execFile } from 'child_process'
 import React, { useEffect, useRef, useState } from 'react'
-import { Box } from '../ink/components/box.js'
+import { getSessionId } from '../bootstrap/state.js'
+import { getMacroVersion } from '../constants/version.js'
 import { getTotalCost } from '../cost_tracker.js'
+import { Ansi } from '../ink/components/ansi.js'
+import { Box } from '../ink/components/box.js'
+import { Text } from '../ink/components/text.js'
+import { useOptionalAppState } from '../state/app_state.js'
+import type { EffortValue } from '../types/forward.js'
 import type { PermissionMode } from '../types/permissions.js'
+import { isFullscreenEnvEnabled } from '../utilities/fullscreen.js'
+import { shouldSkipHookDueToTrust } from '../utilities/hooks.js'
 import { Byline } from './design_system/byline.js'
 import { ThemedText } from './design_system/themed_text.js'
 import { EffortIndicator } from './effort_indicator.js'
 import { FastIcon } from './fast_icon.js'
-import type { EffortValue } from '../types/forward.js'
 
 export const STATUSLINE_DEBOUNCE_MS = 300
 
 export type StatusLinePayload = {
   cwd: string
-  model: string
+  model: { id: string; display_name: string }
+  model_id?: string
+  modelInfo?: { id: string; display_name: string }
+  version?: string
+  session_id?: string
+  transcript_path?: string
   permissionMode: PermissionMode
+  permission_mode?: PermissionMode
   costUsd: number
   contextPercent?: number
+  exceeds_200k_tokens?: boolean
+  output_style?: { name: string }
+  vim?: { mode: 'INSERT' | 'NORMAL' }
+  workspace?: { current_dir: string; project_dir: string; added_dirs?: string[] }
+  cost?: { total_cost_usd: number }
+  context_window?: {
+    used_percentage: number
+    remaining_percentage: number
+  }
 }
 
 export type StatusLineProps = {
@@ -68,8 +90,8 @@ function defaultRunStatusCommand(
 }
 
 /**
- * Bottom status bar supporting 300ms debounced external statusline commands
- * and built-in model/mode/Vim/cost/queue indicators.
+ * User-configurable custom status line (`settings.statusLine.command`) with
+ * 300ms debounced subprocess execution, matching `v1` `StatusLine`.
  */
 export function StatusLine({
   cwd,
@@ -87,21 +109,45 @@ export function StatusLine({
   const [externalText, setExternalText] = useState<string>('')
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const costUsd = getTotalCost()
+  const hooksDisabled =
+    useOptionalAppState(s => s.settings.disableAllHooks === true) ?? false
+  const statusLinePadding =
+    useOptionalAppState(
+      s =>
+        (s.settings as { statusLine?: { padding?: number } }).statusLine
+          ?.padding,
+    ) ?? 0
 
   useEffect(() => {
-    if (!statusLineCommand) {
+    if (!statusLineCommand || hooksDisabled || shouldSkipHookDueToTrust()) {
       setExternalText('')
       return
     }
     if (timerRef.current) clearTimeout(timerRef.current)
     let cancelled = false
+    const usedPct = contextPercent ?? 0
     timerRef.current = setTimeout(() => {
       void commandRunner(statusLineCommand, {
         cwd,
-        model,
+        model: { id: model, display_name: model },
+        model_id: model,
+        modelInfo: { id: model, display_name: model },
+        version: getMacroVersion(),
+        session_id: getSessionId(),
+        transcript_path: '',
         permissionMode,
+        permission_mode: permissionMode,
         costUsd,
         contextPercent,
+        exceeds_200k_tokens: false,
+        output_style: { name: 'default' },
+        ...(vimMode ? { vim: { mode: vimMode } } : {}),
+        workspace: { current_dir: cwd, project_dir: cwd, added_dirs: [] },
+        cost: { total_cost_usd: costUsd },
+        context_window: {
+          used_percentage: usedPct,
+          remaining_percentage: Math.max(0, 100 - usedPct),
+        },
       }).then(text => {
         if (!cancelled) setExternalText(text)
       })
@@ -118,6 +164,7 @@ export function StatusLine({
     }
   }, [
     statusLineCommand,
+    hooksDisabled,
     cwd,
     model,
     permissionMode,
@@ -127,34 +174,33 @@ export function StatusLine({
   ])
 
   const customLine = overrideText || externalText
-  const modeColor =
-    permissionMode === 'bypassPermissions'
-      ? 'error'
-      : permissionMode === 'plan'
-        ? 'planMode'
-        : permissionMode === 'acceptEdits'
-          ? 'autoAccept'
-          : 'inactive'
+  if (customLine) {
+    return (
+      <Box
+        flexDirection="row"
+        height={1}
+        overflow="hidden"
+        paddingX={statusLinePadding}
+      >
+        <Ansi dimColor>{customLine}</Ansi>
+      </Box>
+    )
+  }
+
+  if (statusLineCommand) {
+    return isFullscreenEnvEnabled() ? <Text> </Text> : null
+  }
 
   return (
-    <Box flexDirection="row" justifyContent="space-between" paddingX={1}>
+    <Box flexDirection="row" justifyContent="space-between">
       <Byline>
-        {vimMode ? (
-          <ThemedText
-            bold
-            color={vimMode === 'NORMAL' ? 'warning' : 'success'}
-          >
-            -- {vimMode} --
-          </ThemedText>
-        ) : null}
-        <ThemedText color={modeColor}>{permissionMode}</ThemedText>
+        {vimMode ? <ThemedText dimColor>-- {vimMode} --</ThemedText> : null}
         <ThemedText dimColor>{model}</ThemedText>
         {effort ? <EffortIndicator effort={effort} /> : null}
         {fastMode ? <FastIcon active /> : null}
         {queuedCount > 0 ? (
           <ThemedText color="warning">{queuedCount} queued</ThemedText>
         ) : null}
-        {customLine ? <ThemedText dimColor>{customLine}</ThemedText> : null}
       </Byline>
       <Byline>
         {contextPercent !== undefined ? (

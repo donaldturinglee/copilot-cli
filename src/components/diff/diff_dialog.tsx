@@ -1,5 +1,8 @@
 import { execFileSync } from 'child_process'
+import { readFileSync, statSync } from 'fs'
+import { join } from 'path'
 import React, { useCallback, useMemo, useState } from 'react'
+import { useTerminalSize } from '../../hooks/use_terminal_size.js'
 import { Box } from '../../ink/components/box.js'
 import { useInput } from '../../ink/hooks/use_input.js'
 import { useKeybindings } from '../../keybindings/use_keybinding.js'
@@ -128,7 +131,59 @@ export function loadGitDiffFiles(
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     })
-    return parseGitDiffOutput(raw)
+    const entries = parseGitDiffOutput(raw)
+
+    if (mode === 'unstaged') {
+      const seen = new Set(entries.map(e => e.filePath))
+      try {
+        const untrackedRaw = execFileSync(
+          gitExe(),
+          ['--no-optional-locks', 'ls-files', '--others', '--exclude-standard'],
+          {
+            cwd,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+          },
+        )
+        const untrackedPaths = untrackedRaw
+          .split('\n')
+          .map(l => l.trim())
+          .filter(Boolean)
+          .slice(0, 40)
+        for (const relPath of untrackedPaths) {
+          if (seen.has(relPath)) continue
+          try {
+            const full = join(cwd, relPath)
+            const st = statSync(full)
+            if (!st.isFile() || st.size > 128 * 1024) continue
+            const buf = readFileSync(full)
+            if (buf.includes(0)) continue // skip binary files
+            const text = buf.toString('utf8').replace(/\r\n/g, '\n')
+            const rawLines = text.split('\n')
+            const bodyLines =
+              rawLines.length > 1 && rawLines[rawLines.length - 1] === ''
+                ? rawLines.slice(0, -1)
+                : rawLines
+            entries.push({
+              filePath: relPath,
+              status: 'A',
+              added: bodyLines.length,
+              removed: 0,
+              diffLines: [
+                `@@ -0,0 +1,${bodyLines.length} @@`,
+                ...bodyLines.map(l => `+${l}`),
+              ],
+            })
+          } catch {
+            // skip unreadable untracked file
+          }
+        }
+      } catch {
+        // ignore untracked query errors
+      }
+    }
+
+    return entries
   } catch {
     return []
   }
@@ -162,10 +217,15 @@ export function DiffDialog({
   files,
   stagedFiles,
   initialMode = 'unstaged',
-  maxVisibleLines = 18,
+  maxVisibleLines: propMaxVisibleLines,
   cwd,
   onClose,
 }: DiffDialogProps): React.ReactNode {
+  const { columns, rows } = useTerminalSize()
+  const isStacked = columns < 72
+  const maxVisibleLines =
+    propMaxVisibleLines ??
+    Math.max(5, Math.min(18, rows - (isStacked ? 12 : 8)))
   const [mode, setMode] = useState<DiffMode>(initialMode)
   const [selectedIdx, setSelectedIdx] = useState(0)
   const [scrollOffset, setScrollOffset] = useState(0)
@@ -307,16 +367,27 @@ export function DiffDialog({
     }
   })
 
+  const innerWidth = Math.max(36, columns - 4)
+  const listWidth = isStacked
+    ? innerWidth
+    : Math.max(20, Math.min(36, Math.floor(innerWidth * 0.32)))
+  const detailWidth = isStacked
+    ? innerWidth
+    : Math.max(24, innerWidth - listWidth - 2)
   const modeLabel = mode === 'staged' ? 'Staged' : 'Unstaged'
 
   return (
     <Dialog
       title={`Git Diff Viewer (/diff) — [${modeLabel}]`}
-      subtitle="Up/Down files · j/k or PgUp/PgDn scroll · Left/Right hunks · s toggle staged · Esc close"
-      width={96}
+      subtitle="Up/Down files · j/k or PgUp/PgDn scroll · Left/Right hunks · s toggle staged"
       overlayId="diff-dialog"
       footer={
-        <Box flexDirection="row" justifyContent="space-between">
+        <Box
+          flexDirection="row"
+          flexWrap="wrap"
+          justifyContent="space-between"
+          gap={2}
+        >
           <Box flexDirection="row" gap={2}>
             <ThemedText bold color="suggestion">
               Mode: {modeLabel}
@@ -338,19 +409,22 @@ export function DiffDialog({
             : 'No unstaged working tree changes.'}
         </ThemedText>
       ) : (
-        <Box flexDirection="row" gap={2}>
+        <Box
+          flexDirection={isStacked ? 'column' : 'row'}
+          gap={isStacked ? 1 : 2}
+        >
           <DiffFileList
             files={entries}
             selectedIndex={clampedIdx}
-            width={32}
-            maxVisibleFiles={maxVisibleLines}
+            width={listWidth}
+            maxVisibleFiles={isStacked ? Math.min(5, maxVisibleLines) : maxVisibleLines}
           />
           <DiffDetailView
             filePath={current?.filePath ?? ''}
             diffLines={current?.diffLines ?? []}
             scrollOffset={scrollOffset}
             maxVisibleLines={maxVisibleLines}
-            width={58}
+            width={detailWidth}
           />
         </Box>
       )}

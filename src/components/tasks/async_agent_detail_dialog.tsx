@@ -52,7 +52,11 @@ export function AsyncAgentDetailDialog({
   )
 
   const dispatchAction = (input: string, key: Key): boolean => {
-    if (key.escape || key.return || input === ' ') {
+    if (key.escape) {
+      ;(onBack ?? onDone)()
+      return true
+    }
+    if (key.return || input === ' ') {
       onDone()
       return true
     }
@@ -67,15 +71,11 @@ export function AsyncAgentDetailDialog({
     return false
   }
 
-  useInput((input, key) => {
-    dispatchAction(input, key)
-  })
-
-  const handleKeyDown = (e: KeyboardEvent): void => {
-    if (dispatchAction(e.input, e.key)) {
-      e.preventDefault()
+  useInput((input, key, event) => {
+    if (dispatchAction(input, key)) {
+      event.stopImmediatePropagation()
     }
-  }
+  })
 
   const recentActivities =
     agent.progress?.recentActivities?.slice(-MAX_RECENT_ACTIVITIES) ?? []
@@ -97,12 +97,13 @@ export function AsyncAgentDetailDialog({
   }
 
   return (
-    <Box flexDirection="column" tabIndex={0} autoFocus onKeyDown={handleKeyDown}>
+    <Box flexDirection="column">
       <Dialog
         title={title}
         subtitle={statsParts.join(` ${FIGURES.bullet} `)}
         borderColor="background"
-        onCancel={onDone}
+        onCancel={onBack ?? onDone}
+        isCancelActive={false}
         width={Math.min(Math.max(48, columns - 4), 100)}
         footer={
           <Byline>

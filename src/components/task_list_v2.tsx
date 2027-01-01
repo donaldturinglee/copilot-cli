@@ -59,7 +59,24 @@ export function TaskListV2({
   )
 
   const completedCount = tasks.filter(t => t.status === 'completed').length
-  const visibleTasks = tasks.slice(0, MAX_DISPLAYED_TASKS)
+  const visibleTasks = useMemo(() => {
+    if (tasks.length <= MAX_DISPLAYED_TASKS) {
+      return [...tasks]
+    }
+    const inProgress = tasks.filter(t => t.status === 'in_progress')
+    const pending = tasks.filter(t => t.status === 'pending')
+    const completed = tasks.filter(t => t.status === 'completed')
+    const active = [...inProgress, ...pending]
+    if (active.length >= MAX_DISPLAYED_TASKS) {
+      return active.slice(0, MAX_DISPLAYED_TASKS)
+    }
+    const completedSlots = MAX_DISPLAYED_TASKS - active.length
+    const keptIds = new Set([
+      ...active.map(t => t.id),
+      ...completed.slice(-completedSlots).map(t => t.id),
+    ])
+    return tasks.filter(t => keptIds.has(t.id))
+  }, [tasks])
   const hiddenCount = Math.max(0, tasks.length - visibleTasks.length)
 
   return (
@@ -99,16 +116,24 @@ export function TaskListV2({
 
         return (
           <Box key={item.id} flexDirection="row" gap={1}>
-            <ThemedText color={iconColor} dimColor={item.status === 'pending'}>
-              {icon}
-            </ThemedText>
-            <Text
-              bold={isInProgress}
-              strikethrough={isCompleted}
-              dimColor={isCompleted || activeBlockers.length > 0}
-            >
-              {label}
-            </Text>
+            <Box flexShrink={0}>
+              <ThemedText
+                color={iconColor}
+                dimColor={item.status === 'pending'}
+              >
+                {icon}
+              </ThemedText>
+            </Box>
+            <Box flexShrink={1}>
+              <Text
+                bold={isInProgress}
+                strikethrough={isCompleted}
+                dimColor={isCompleted || activeBlockers.length > 0}
+                wrap="truncate-end"
+              >
+                {label}
+              </Text>
+            </Box>
             {ownerNormalized ? (
               <ThemedText color={ownerColor} dimColor={!ownerColor}>
                 (@{ownerNormalized})

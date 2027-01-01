@@ -27,7 +27,7 @@ export function useKeybinding(
   const handlerRef = useRef(handler)
   handlerRef.current = handler
 
-  useRegisterKeybindingContext(context, isActive)
+  useRegisterKeybindingContext(context, isActive && context !== 'Global')
 
   useEffect(() => {
     if (!ctx || !isActive) return
@@ -42,8 +42,11 @@ export function useKeybinding(
     useCallback(
       (input: string, key: Key, event: InputEvent) => {
         if (!ctx || !isActive || event.immediatePropagationStopped) return
-        const contexts: KeybindingContextName[] =
-          context === 'Global' ? ['Global'] : [context, 'Global']
+        const ordered: KeybindingContextName[] =
+          context === 'Global'
+            ? [...ctx.activeContexts, 'Global']
+            : [context, ...ctx.activeContexts, 'Global']
+        const contexts = Array.from(new Set(ordered))
         const result = ctx.resolve(input, key, contexts)
         if (result.type === 'match' && result.action === action) {
           handlerRef.current()
@@ -65,7 +68,7 @@ export function useKeybindings(
   const handlersRef = useRef(actionHandlers)
   handlersRef.current = actionHandlers
 
-  useRegisterKeybindingContext(context, isActive)
+  useRegisterKeybindingContext(context, isActive && context !== 'Global')
 
   useEffect(() => {
     if (!ctx || !isActive) return
@@ -88,8 +91,11 @@ export function useKeybindings(
     useCallback(
       (input: string, key: Key, event: InputEvent) => {
         if (!ctx || !isActive || event.immediatePropagationStopped) return
-        const contexts: KeybindingContextName[] =
-          context === 'Global' ? ['Global'] : [context, 'Global']
+        const ordered: KeybindingContextName[] =
+          context === 'Global'
+            ? [...ctx.activeContexts, 'Global']
+            : [context, ...ctx.activeContexts, 'Global']
+        const contexts = Array.from(new Set(ordered))
         const result = ctx.resolve(input, key, contexts)
         if (result.type === 'match') {
           const fn = handlersRef.current[result.action]

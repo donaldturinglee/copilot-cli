@@ -35,6 +35,7 @@ import { Select } from './custom_select/select.js'
 import { Dialog } from './design_system/dialog.js'
 import { ThemedText } from './design_system/themed_text.js'
 import { Spinner } from './spinner.js'
+import { TextInput } from './text_input.js'
 
 export const MAX_VISIBLE_MESSAGES = 7
 
@@ -150,16 +151,23 @@ export function computeDiffStatsBetweenMessages(
       filePath?: unknown
       structuredPatch?: unknown
       type?: unknown
+      content?: unknown
     }
     if (typeof res.filePath === 'string') {
       filesSet.add(res.filePath)
     }
-    if (Array.isArray(res.structuredPatch)) {
+    if (Array.isArray(res.structuredPatch) && res.structuredPatch.length > 0) {
       const counts = countLinesChanged(
         res.structuredPatch as StructuredPatchHunk[],
       )
       insertions += counts.added
       deletions += counts.removed
+    } else if (res.type === 'create' && typeof res.content === 'string') {
+      const lines = res.content.split(/\r?\n/)
+      insertions +=
+        lines.length > 1 && lines[lines.length - 1] === ''
+          ? lines.length - 1
+          : lines.length
     }
   }
 
@@ -256,6 +264,8 @@ export function MessageSelector({
   const [editingFeedbackMode, setEditingFeedbackMode] = useState<
     null | 'from' | 'up_to'
   >(null)
+  const [focusedConfirmOption, setFocusedConfirmOption] =
+    useState<RestoreOption | null>(null)
 
   // Compute dry-run cumulative disk diff stats whenever a target is picked
   useEffect(() => {
@@ -286,23 +296,11 @@ export function MessageSelector({
         onClose()
         return
       }
-      if (!isFileHistoryOn) {
-        setIsRestoring(true)
-        try {
-          onPreRestore()
-          await onRestoreMessage(msg)
-          onClose()
-        } catch (err) {
-          setErrorMessage(err instanceof Error ? err.message : String(err))
-        } finally {
-          setIsRestoring(false)
-        }
-        return
-      }
       setErrorMessage(null)
+      setFocusedConfirmOption(null)
       setMessageToRestore(msg)
     },
-    [currentUuid, messages, onClose, isFileHistoryOn, onPreRestore, onRestoreMessage],
+    [currentUuid, messages, onClose],
   )
 
   const executeRestoreOption = useCallback(
@@ -389,30 +387,21 @@ export function MessageSelector({
           if (key.escape) {
             setEditingFeedbackMode(null)
             event.stopImmediatePropagation()
-            return
-          }
-          if (key.return) {
-            const dir = editingFeedbackMode
-            setEditingFeedbackMode(null)
-            void executeRestoreOption(
-              dir === 'up_to' ? 'summarize_up_to' : 'summarize',
-            )
-            event.stopImmediatePropagation()
-            return
-          }
-          if (key.backspace || key.delete) {
-            setSummarizeFeedback(prev => prev.slice(0, -1))
-            event.stopImmediatePropagation()
-            return
-          }
-          if (ch && !key.ctrl && !key.meta) {
-            setSummarizeFeedback(prev => prev + ch)
-            event.stopImmediatePropagation()
           }
           return
         }
 
         if (messageToRestore !== null) {
+          if (
+            key.tab &&
+            (focusedConfirmOption === 'summarize' ||
+              focusedConfirmOption === 'summarize_up_to')
+          ) {
+            setEditingFeedbackMode(
+              focusedConfirmOption === 'summarize_up_to' ? 'up_to' : 'from',
+            )
+            event.stopImmediatePropagation()
+          }
           return
         }
 
@@ -453,6 +442,7 @@ export function MessageSelector({
         isRestoring,
         isSummarizing,
         editingFeedbackMode,
+        focusedConfirmOption,
         executeRestoreOption,
         messageToRestore,
         onClose,
@@ -489,7 +479,8 @@ export function MessageSelector({
       label: summarizeFeedback
         ? `Summarize from here: ${summarizeFeedback}`
         : 'Summarize from here',
-      description: 'Compact messages from this point onward (preserves prefix cache)',
+      description:
+        'Compact messages from this point onward · Tab to add focus instructions',
     })
     if (process.env.USER_TYPE === 'ant') {
       items.push({
@@ -517,16 +508,23 @@ export function MessageSelector({
     firstVisibleIndex + MAX_VISIBLE_MESSAGES,
   )
 
+  const hiddenAbove = firstVisibleIndex
+  const hiddenBelow = Math.max(
+    0,
+    optionItems.length - (firstVisibleIndex + visibleSlice.length),
+  )
+
   return (
     <Dialog
       title="Rewind Checkpoint (/rewind)"
       subtitle={
         messageToRestore
-          ? 'Choose how to restore · Esc to go back'
-          : 'Select a checkpoint · ↑/↓ navigate · Enter select · Esc cancel'
+          ? 'Choose how to restore'
+          : 'Select a checkpoint · ↑/↓ navigate'
       }
-      width={width}
       overlayId="message-selector"
+      dismissOnEnter={optionItems.length <= 1}
+      isCancelActive={editingFeedbackMode === null}
       onCancel={
         messageToRestore
           ? () => {
@@ -563,16 +561,28 @@ export function MessageSelector({
           </Box>
 
           {editingFeedbackMode ? (
-            <Box flexDirection="column">
+            <Box flexDirection="column" gap={1}>
               <ThemedText>
                 Optional summary context (Enter to confirm, Esc to cancel):
               </ThemedText>
-              <ThemedText color="claude">&gt; {summarizeFeedback}_</ThemedText>
+              <TextInput
+                value={summarizeFeedback}
+                onChange={setSummarizeFeedback}
+                placeholder="e.g. Focus on authentication decisions and open bugs…"
+                onSubmit={() => {
+                  const dir = editingFeedbackMode
+                  setEditingFeedbackMode(null)
+                  void executeRestoreOption(
+                    dir === 'up_to' ? 'summarize_up_to' : 'summarize',
+                  )
+                }}
+              />
             </Box>
           ) : (
             <Select<RestoreOption>
               options={confirmOptions}
               defaultValue={canRestoreCode ? 'both' : 'conversation'}
+              onFocus={setFocusedConfirmOption}
               onChange={opt => void executeRestoreOption(opt)}
               onCancel={() => {
                 if (preselectedMessage) onClose()
@@ -583,6 +593,9 @@ export function MessageSelector({
         </Box>
       ) : (
         <Box flexDirection="column">
+          {hiddenAbove > 0 ? (
+            <ThemedText dimColor>  ↑ {hiddenAbove} more above</ThemedText>
+          ) : null}
           {visibleSlice.map((msg, localIdx) => {
             const globalIdx = firstVisibleIndex + localIdx
             const isSelected = globalIdx === selectedIndex
@@ -630,6 +643,9 @@ export function MessageSelector({
               </Box>
             )
           })}
+          {hiddenBelow > 0 ? (
+            <ThemedText dimColor>  ↓ {hiddenBelow} more below</ThemedText>
+          ) : null}
         </Box>
       )}
     </Dialog>

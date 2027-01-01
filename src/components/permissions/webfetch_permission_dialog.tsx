@@ -1,9 +1,9 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Box } from '../../ink/components/box.js'
 import { permissionRuleValueToString } from '../../utilities/permissions/permission_rule_parser.js'
 import { Select } from '../custom_select/select.js'
-import { Dialog } from '../design_system/dialog.js'
 import { ThemedText } from '../design_system/themed_text.js'
+import { PermissionDialog } from './permission_dialog.js'
 import {
   buildAlwaysAllowRuleForTool,
   buildAlwaysAllowUpdate,
@@ -15,16 +15,17 @@ export function WebFetchPermissionDialog({
   width = 76,
   onResolve,
 }: PermissionDialogProps): React.ReactNode {
+  const [feedback, setFeedback] = useState('')
   const url = typeof request.input.url === 'string' ? request.input.url : ''
   const ruleLabel = permissionRuleValueToString(
     buildAlwaysAllowRuleForTool('WebFetch', request.input),
   )
 
   return (
-    <Dialog
-      title="WebFetch approval"
-      subtitle={request.askDecision.message}
-      borderColor="permission"
+    <PermissionDialog
+      title="Fetch URL"
+      subtitle={request.askDecision?.message}
+      color="permission"
       width={width}
       overlayId={`perm-${request.id}`}
       onCancel={() =>
@@ -33,6 +34,7 @@ export function WebFetchPermissionDialog({
     >
       <Box flexDirection="column" gap={1}>
         <ThemedText color="suggestion">{url}</ThemedText>
+        <ThemedText>Do you want to allow Copilot to fetch this content?</ThemedText>
         <Select
           options={[
             { label: 'Yes, fetch once', value: 'once' },
@@ -41,6 +43,23 @@ export function WebFetchPermissionDialog({
               value: 'always_local',
             },
             { label: 'No, reject fetch', value: 'deny' },
+            {
+              type: 'input',
+              label: 'Tell Copilot what to do differently…',
+              placeholder: 'Tell Copilot what to do differently…',
+              value: 'deny_feedback',
+              inputValue: feedback,
+              onInputChange: setFeedback,
+              onInputSubmit: text => {
+                const clean = text.trim()
+                onResolve({
+                  behavior: 'deny',
+                  message: clean
+                    ? `User rejected WebFetch: ${clean}`
+                    : 'User rejected WebFetch.',
+                })
+              },
+            },
           ]}
           onChange={choice => {
             if (choice === 'once') onResolve({ behavior: 'allow' })
@@ -51,7 +70,7 @@ export function WebFetchPermissionDialog({
                   'WebFetch',
                   request.input,
                   'localSettings',
-                  request.askDecision.suggestions,
+                  request.askDecision?.suggestions,
                 ),
                 persistToDisk: true,
               })
@@ -64,6 +83,6 @@ export function WebFetchPermissionDialog({
           }}
         />
       </Box>
-    </Dialog>
+    </PermissionDialog>
   )
 }

@@ -16,7 +16,7 @@ import type {
 
 export type { AgentMcpServerInfo }
 
-export type McpPanelTab = 'Copilot CLI' | 'Claude Code' | 'claude.ai' | 'Agents'
+export type McpPanelTab = 'Copilot CLI' | 'Remote' | 'Agents'
 
 export type ServerInfo =
   | {

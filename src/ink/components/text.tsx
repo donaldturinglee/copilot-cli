@@ -17,6 +17,10 @@ import {
 import type { ThemeName } from '../../utilities/theme.js'
 
 const InsideTextContext = createContext(false)
+const ParentTextEmphasisContext = createContext<{ bold: boolean; dim: boolean }>({
+  bold: false,
+  dim: false,
+})
 export const InkThemeNameContext = createContext<ThemeName>('dark')
 
 export type TextProps = {
@@ -45,11 +49,15 @@ export function Text({
   children,
 }: TextProps): React.ReactNode {
   const isInsideText = useContext(InsideTextContext)
+  const parentEmphasis = useContext(ParentTextEmphasisContext)
   const themeName = useContext(InkThemeNameContext)
 
   if (children === undefined || children === null) {
     return null
   }
+
+  const effectiveBold = parentEmphasis.bold || bold
+  const effectiveDim = parentEmphasis.dim || dimColor
 
   const transform = (text: string): string => {
     let out = text
@@ -57,8 +65,13 @@ export function Text({
     if (backgroundColor) {
       out = colorize(out, backgroundColor, 'background', themeName)
     }
-    if (dimColor) out = `${SGR_DIM}${out}${SGR_NO_BOLD_OR_DIM}`
-    if (bold) out = `${SGR_BOLD}${out}${SGR_NO_BOLD_OR_DIM}`
+    if (dimColor || bold) {
+      const restoreParent =
+        (parentEmphasis.bold ? SGR_BOLD : '') +
+        (parentEmphasis.dim ? SGR_DIM : '')
+      const openSeq = (dimColor ? SGR_DIM : '') + (bold ? SGR_BOLD : '')
+      out = `${openSeq}${out}${SGR_NO_BOLD_OR_DIM}${restoreParent}`
+    }
     if (italic) out = `${SGR_ITALIC}${out}${SGR_NO_ITALIC}`
     if (underline) out = `${SGR_UNDERLINE}${out}${SGR_NO_UNDERLINE}`
     if (strikethrough) {
@@ -72,14 +85,18 @@ export function Text({
 
   return (
     <InsideTextContext.Provider value={true}>
-      {React.createElement(
-        elementType,
-        {
-          style: { textWrap: wrap },
-          internal_transform: transform,
-        },
-        children,
-      )}
+      <ParentTextEmphasisContext.Provider
+        value={{ bold: effectiveBold, dim: effectiveDim }}
+      >
+        {React.createElement(
+          elementType,
+          {
+            style: { textWrap: wrap },
+            internal_transform: transform,
+          },
+          children,
+        )}
+      </ParentTextEmphasisContext.Provider>
     </InsideTextContext.Provider>
   )
 }

@@ -1,6 +1,6 @@
 import React from 'react'
+import { ThemedText } from '../components/design_system/themed_text.js'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 import { renderCompanionAsciiSprite } from './sprites.js'
 import type { Companion } from './types.js'
 
@@ -11,10 +11,12 @@ export function CompanionBadge({
 }): React.ReactNode {
   return (
     <Box flexDirection="row" gap={1}>
-      <Text color="cyan">{renderCompanionAsciiSprite(companion)}</Text>
-      <Text dimColor>
+      <ThemedText color="suggestion">
+        {renderCompanionAsciiSprite(companion)}
+      </ThemedText>
+      <ThemedText dimColor>
         {companion.name} ({companion.rarity} {companion.species})
-      </Text>
+      </ThemedText>
     </Box>
   )
 }

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { FIGURES } from '../../constants/figures.js'
 import { useSearchInput } from '../../hooks/use_search_input.js'
+import { useTerminalSize } from '../../hooks/use_terminal_size.js'
 import { Box } from '../../ink/components/box.js'
 import { useInput } from '../../ink/hooks/use_input.js'
 import { HighlightMatch } from '../../utilities/highlight_match.js'
@@ -72,47 +73,75 @@ export function FuzzyPicker<T>({
     filtered.length === 0 ? 0 : Math.min(focusedIdx, filtered.length - 1)
 
   useInput(
-    (_input, key) => {
+    (_input, key, event) => {
       if (key.upArrow || (key.ctrl && key.name === 'p')) {
         setFocusedIdx(i =>
           filtered.length === 0 ? 0 : (i - 1 + filtered.length) % filtered.length,
         )
+        event.stopImmediatePropagation()
         return
       }
       if (key.downArrow || (key.ctrl && key.name === 'n')) {
         setFocusedIdx(i =>
           filtered.length === 0 ? 0 : (i + 1) % filtered.length,
         )
+        event.stopImmediatePropagation()
         return
       }
       if (key.return) {
         const picked = filtered[clampedIdx]
-        if (picked) onSelect(picked)
+        if (picked) {
+          onSelect(picked)
+          event.stopImmediatePropagation()
+        }
       }
     },
     { isActive },
   )
 
+  const { rows } = useTerminalSize()
+  const effectiveMaxVisible = Math.max(
+    3,
+    Math.min(maxVisible, Math.max(3, rows - 10)),
+  )
   const windowStart = Math.max(
     0,
     Math.min(
-      clampedIdx - Math.floor(maxVisible / 2),
-      Math.max(0, filtered.length - maxVisible),
+      clampedIdx - Math.floor(effectiveMaxVisible / 2),
+      Math.max(0, filtered.length - effectiveMaxVisible),
     ),
   )
-  const visible = filtered.slice(windowStart, windowStart + maxVisible)
+  const windowEnd = Math.min(filtered.length, windowStart + effectiveMaxVisible)
+  const visible = filtered.slice(windowStart, windowEnd)
+  const hiddenAbove = windowStart
+  const hiddenBelow = Math.max(0, filtered.length - windowEnd)
 
   return (
     <ThemedBox flexDirection="column" gap={1}>
       <Box flexDirection="row" gap={1}>
         <ThemedText color="suggestion">{FIGURES.pointer}</ThemedText>
         {search.query.length > 0 ? (
-          <ThemedText>{search.query}</ThemedText>
+          <ThemedText>
+            {search.query}
+            {isActive ? <ThemedText inverse> </ThemedText> : null}
+          </ThemedText>
+        ) : isActive && placeholder.length > 0 ? (
+          <ThemedText dimColor>
+            <ThemedText inverse>{placeholder[0]}</ThemedText>
+            {placeholder.slice(1)}
+          </ThemedText>
         ) : (
           <ThemedText dimColor>{placeholder}</ThemedText>
         )}
       </Box>
       <Box flexDirection="column">
+        {hiddenAbove > 0 ? (
+          <Box paddingLeft={2}>
+            <ThemedText dimColor>
+              {FIGURES.arrowUp} {hiddenAbove} more above
+            </ThemedText>
+          </Box>
+        ) : null}
         {visible.length === 0 ? (
           <ThemedText dimColor>No matches</ThemedText>
         ) : (
@@ -130,12 +159,23 @@ export function FuzzyPicker<T>({
                   baseColor={isFocused ? 'suggestion' : 'text'}
                 />
                 {item.description ? (
-                  <ThemedText dimColor>— {item.description}</ThemedText>
+                  <Box flexShrink={1}>
+                    <ThemedText dimColor wrap="truncate-end">
+                      — {item.description}
+                    </ThemedText>
+                  </Box>
                 ) : null}
               </Box>
             )
           })
         )}
+        {hiddenBelow > 0 ? (
+          <Box paddingLeft={2}>
+            <ThemedText dimColor>
+              {FIGURES.arrowDown} {hiddenBelow} more below
+            </ThemedText>
+          </Box>
+        ) : null}
       </Box>
     </ThemedBox>
   )

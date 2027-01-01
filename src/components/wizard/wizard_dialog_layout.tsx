@@ -16,14 +16,16 @@ export function WizardDialogLayout({
   footer,
   children,
 }: WizardDialogLayoutProps): React.ReactNode {
-  const { currentStepIndex, totalSteps, cancel } = useWizard()
+  const { currentStepIndex, totalSteps, goBack, cancel } = useWizard()
   const stepLabel = `Step ${currentStepIndex + 1} of ${totalSteps}`
 
   return (
     <Dialog
       title={title}
       subtitle={subtitle ? `${stepLabel} · ${subtitle}` : stepLabel}
-      onCancel={cancel}
+      onCancel={currentStepIndex > 0 ? goBack : cancel}
+      isCancelActive={false}
+      hideInputGuide={true}
       footer={footer ?? <WizardNavigationFooter />}
     >
       {children}

@@ -5,7 +5,6 @@ import { Box } from '../ink/components/box.js'
 import { NoSelect } from '../ink/components/no_select.js'
 import { RawAnsi } from '../ink/components/raw_ansi.js'
 import { ColorDiff } from '../../native/color_diff/index.js'
-import { isFullscreenEnvEnabled } from '../utilities/fullscreen.js'
 import { sliceAnsi } from '../utilities/slice_ansi.js'
 import { useTheme } from './design_system/theme_provider.js'
 import { ThemedText } from './design_system/themed_text.js'
@@ -94,18 +93,46 @@ function StructuredDiffFallback({
   patch: StructuredPatchHunk
   dim: boolean
 }): React.ReactNode {
+  const maxLineNo = Math.max(
+    patch.oldStart + patch.oldLines - 1,
+    patch.newStart + patch.newLines - 1,
+    1,
+  )
+  const digits = String(maxLineNo).length
+  let oldNo = patch.oldStart
+  let newNo = patch.newStart
+
+  const rows = patch.lines.map(rawLine => {
+    const marker = rawLine[0] ?? ' '
+    const body = rawLine.slice(1)
+    let lineLabel = ''
+    if (marker === '-') {
+      lineLabel = `${String(oldNo++).padStart(digits, ' ')} - `
+    } else if (marker === '+') {
+      lineLabel = `${String(newNo++).padStart(digits, ' ')} + `
+    } else {
+      oldNo++
+      lineLabel = `${String(newNo++).padStart(digits, ' ')}   `
+    }
+    const color =
+      marker === '+' ? 'success' : marker === '-' ? 'error' : 'text'
+    return { lineLabel, body, color: color as 'success' | 'error' | 'text' }
+  })
+
   return (
     <Box flexDirection="column">
-      {patch.lines.map((line, idx) => {
-        const marker = line[0]
-        const color =
-          marker === '+' ? 'success' : marker === '-' ? 'error' : 'text'
-        return (
-          <ThemedText key={idx} color={color} dimColor={dim}>
-            {line}
+      {rows.map((r, idx) => (
+        <Box key={idx} flexDirection="row">
+          <NoSelect fromLeftEdge>
+            <ThemedText color={r.color} dimColor>
+              {r.lineLabel}
+            </ThemedText>
+          </NoSelect>
+          <ThemedText color={r.color} dimColor={dim}>
+            {r.body}
           </ThemedText>
-        )
-      })}
+        </Box>
+      ))}
     </Box>
   )
 }
@@ -126,7 +153,7 @@ export const StructuredDiff = memo(function StructuredDiff({
     (settings as { syntaxHighlightingDisabled?: boolean })
       .syntaxHighlightingDisabled ?? false
   const safeWidth = Math.max(1, Math.floor(width))
-  const shouldSplit = splitGutter ?? isFullscreenEnvEnabled()
+  const shouldSplit = splitGutter ?? true
 
   const cached = useMemo(() => {
     if (skipHighlighting || syntaxDisabled) return null

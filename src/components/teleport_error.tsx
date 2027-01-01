@@ -1,6 +1,7 @@
 import React from 'react'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
+import { Pane } from './design_system/pane.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type TeleportErrorProps = {
   message: string
@@ -14,13 +15,17 @@ export function TeleportError({
   hint,
 }: TeleportErrorProps): React.ReactNode {
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="red" paddingX={1}>
-      <Text bold color="red">
-        Teleport Failed
-      </Text>
-      {sessionId ? <Text dimColor>Session: {sessionId}</Text> : null}
-      <Text>{message}</Text>
-      {hint ? <Text dimColor>{hint}</Text> : null}
-    </Box>
+    <Pane color="error">
+      <Box flexDirection="column">
+        <ThemedText bold color="error">
+          Teleport Failed
+        </ThemedText>
+        {sessionId ? (
+          <ThemedText dimColor>Session: {sessionId}</ThemedText>
+        ) : null}
+        <ThemedText>{message}</ThemedText>
+        {hint ? <ThemedText dimColor>{hint}</ThemedText> : null}
+      </Box>
+    </Pane>
   )
 }

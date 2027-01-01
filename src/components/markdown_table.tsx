@@ -1,7 +1,6 @@
 import React from 'react'
 import { Box } from '../ink/components/box.js'
 import { stringWidth } from '../ink/string_width.js'
-import { truncateToWidth } from '../utilities/truncate.js'
 import { ThemedText } from './design_system/themed_text.js'
 
 export type TableAlign = 'left' | 'center' | 'right' | null
@@ -13,16 +12,88 @@ export type MarkdownTableProps = {
   maxWidth?: number
 }
 
-function padCell(text: string, width: number, align: TableAlign): string {
-  const clipped = truncateToWidth(text, width)
-  const w = stringWidth(clipped)
+const SAFETY_MARGIN = 4
+
+function wrapWordSegment(word: string, width: number): string[] {
+  if (stringWidth(word) <= width) return [word]
+  const chunks: string[] = []
+  let cur = ''
+  let curW = 0
+  for (const ch of word) {
+    const chW = Math.max(1, stringWidth(ch))
+    if (curW + chW > width && cur.length > 0) {
+      chunks.push(cur)
+      cur = ch
+      curW = chW
+    } else {
+      cur += ch
+      curW += chW
+    }
+  }
+  if (cur.length > 0) chunks.push(cur)
+  return chunks
+}
+
+function wrapCellLines(text: string, maxCols: number): string[] {
+  const clean = text.trim()
+  if (!clean) return ['']
+  const width = Math.max(1, maxCols)
+  if (stringWidth(clean) <= width) return [clean]
+
+  const words = clean.split(/\s+/)
+  const out: string[] = []
+  let current = ''
+  let currentWidth = 0
+
+  for (const word of words) {
+    const wordW = stringWidth(word)
+    if (current.length === 0) {
+      if (wordW <= width) {
+        current = word
+        currentWidth = wordW
+      } else {
+        const pieces = wrapWordSegment(word, width)
+        for (let i = 0; i < pieces.length - 1; i++) {
+          out.push(pieces[i]!)
+        }
+        current = pieces[pieces.length - 1] ?? ''
+        currentWidth = stringWidth(current)
+      }
+      continue
+    }
+
+    if (currentWidth + 1 + wordW <= width) {
+      current += ` ${word}`
+      currentWidth += 1 + wordW
+    } else {
+      out.push(current)
+      if (wordW <= width) {
+        current = word
+        currentWidth = wordW
+      } else {
+        const pieces = wrapWordSegment(word, width)
+        for (let i = 0; i < pieces.length - 1; i++) {
+          out.push(pieces[i]!)
+        }
+        current = pieces[pieces.length - 1] ?? ''
+        currentWidth = stringWidth(current)
+      }
+    }
+  }
+
+  if (current.length > 0) out.push(current)
+  return out
+}
+
+function padAlignedLine(text: string, width: number, align: TableAlign): string {
+  const w = stringWidth(text)
   const diff = Math.max(0, width - w)
-  if (align === 'right') return ' '.repeat(diff) + clipped
+  if (align === 'right') return ' '.repeat(diff) + text
   if (align === 'center') {
     const left = Math.floor(diff / 2)
-    return ' '.repeat(left) + clipped + ' '.repeat(diff - left)
+    return ' '.repeat(left) + text + ' '.repeat(diff - left)
   }
-  return clipped + ' '.repeat(diff)
+  return text + ' '.repeat(diff)
 }
 
 export function MarkdownTable({
@@ -31,10 +102,7 @@ export function MarkdownTable({
   align = [],
   maxWidth = 80,
 }: MarkdownTableProps): React.ReactNode {
-  const colCount = Math.max(
-    headers.length,
-    ...rows.map(r => r.length),
-  )
+  const colCount = Math.max(headers.length, ...rows.map(r => r.length))
   if (colCount === 0) return null
 
   const colWidths: number[] = new Array(colCount).fill(1)
@@ -45,9 +113,37 @@ export function MarkdownTable({
     }
   }
 
-  // Fit within maxWidth (accounting for borders & 2 spaces padding per column)
   const overhead = colCount * 3 + 1
-  const budget = Math.max(colCount * 3, maxWidth - overhead)
+  const rawBudget = maxWidth - SAFETY_MARGIN - overhead
+
+  // Narrow-terminal vertical card fallback (matching v1 MarkdownTable)
+  if (colCount >= 3 && rawBudget < colCount * 5) {
+    return (
+      <Box flexDirection="column" gap={1}>
+        {rows.map((row, rowIdx) => (
+          <Box key={rowIdx} flexDirection="column">
+            {rowIdx > 0 ? (
+              <ThemedText color="subtle">
+                {'─'.repeat(Math.max(12, Math.min(40, maxWidth - 4)))}
+              </ThemedText>
+            ) : null}
+            {Array.from({ length: colCount }, (_, c) => {
+              const headerLabel = (headers[c] ?? '').trim() || `Column ${c + 1}`
+              const val = (row[c] ?? '').trim()
+              return (
+                <Box key={c} flexDirection="row" flexWrap="wrap">
+                  <ThemedText bold>{headerLabel}: </ThemedText>
+                  <ThemedText>{val}</ThemedText>
+                </Box>
+              )
+            })}
+          </Box>
+        ))}
+      </Box>
+    )
+  }
+
+  const budget = Math.max(colCount * 3, rawBudget)
   const sum = colWidths.reduce((a, b) => a + b, 0)
   if (sum > budget) {
     const scale = budget / sum
@@ -59,23 +155,49 @@ export function MarkdownTable({
   const makeRule = (left: string, mid: string, right: string): string =>
     left + colWidths.map(w => '─'.repeat(w + 2)).join(mid) + right
 
-  const renderRow = (cells: string[]): string =>
-    '│' +
-    colWidths
-      .map(
-        (w, c) =>
-          ' ' + padCell(cells[c] ?? '', w, align[c] ?? 'left') + ' ',
-      )
-      .join('│') +
-    '│'
+  const renderMultiLineRow = (
+    cells: string[],
+    isHeader: boolean,
+  ): string[] => {
+    const wrappedPerCol = colWidths.map((w, c) =>
+      wrapCellLines(cells[c] ?? '', w),
+    )
+    const lineCount = Math.max(1, ...wrappedPerCol.map(lines => lines.length))
+    const renderedLines: string[] = []
+    for (let lineIdx = 0; lineIdx < lineCount; lineIdx++) {
+      const rowStr =
+        '│' +
+        colWidths
+          .map((w, c) => {
+            const cellLine = wrappedPerCol[c]?.[lineIdx] ?? ''
+            const cellAlign = isHeader ? 'center' : (align[c] ?? 'left')
+            return ' ' + padAlignedLine(cellLine, w, cellAlign) + ' '
+          })
+          .join('│') +
+        '│'
+      renderedLines.push(rowStr)
+    }
+    return renderedLines
+  }
 
   return (
     <Box flexDirection="column">
       <ThemedText color="subtle">{makeRule('┌', '┬', '┐')}</ThemedText>
-      <ThemedText bold>{renderRow(headers)}</ThemedText>
+      {renderMultiLineRow(headers, true).map((line, i) => (
+        <ThemedText key={`h-${i}`} bold>
+          {line}
+        </ThemedText>
+      ))}
       <ThemedText color="subtle">{makeRule('├', '┼', '┤')}</ThemedText>
-      {rows.map((row, idx) => (
-        <ThemedText key={idx}>{renderRow(row)}</ThemedText>
+      {rows.map((row, rowIdx) => (
+        <React.Fragment key={rowIdx}>
+          {rowIdx > 0 ? (
+            <ThemedText color="subtle">{makeRule('├', '┼', '┤')}</ThemedText>
+          ) : null}
+          {renderMultiLineRow(row, false).map((line, lineIdx) => (
+            <ThemedText key={`r-${rowIdx}-${lineIdx}`}>{line}</ThemedText>
+          ))}
+        </React.Fragment>
       ))}
       <ThemedText color="subtle">{makeRule('└', '┴', '┘')}</ThemedText>
     </Box>

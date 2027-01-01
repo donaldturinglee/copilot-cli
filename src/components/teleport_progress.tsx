@@ -1,6 +1,6 @@
 import React from 'react'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type TeleportProgressStep =
   | 'validating'
@@ -32,11 +32,15 @@ export function TeleportProgress({
 }: TeleportProgressProps): React.ReactNode {
   return (
     <Box flexDirection="column">
-      <Text color={step === 'completed' ? 'green' : 'cyan'}>
+      <ThemedText color={step === 'completed' ? 'success' : 'suggestion'}>
         {step === 'completed' ? '✓' : '◐'} {STEP_LABELS[step]}
-      </Text>
-      {sessionId ? <Text dimColor>  Session: {sessionId}</Text> : null}
-      {branchName ? <Text dimColor>  Branch: {branchName}</Text> : null}
+      </ThemedText>
+      {sessionId ? (
+        <ThemedText dimColor>  Session: {sessionId}</ThemedText>
+      ) : null}
+      {branchName ? (
+        <ThemedText dimColor>  Branch: {branchName}</ThemedText>
+      ) : null}
     </Box>
   )
 }

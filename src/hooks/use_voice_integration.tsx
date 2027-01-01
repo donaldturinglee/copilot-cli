@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { ThemedText } from '../components/design_system/themed_text.js'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 import { VoiceRecordingController } from '../services/voice.js'
 import { isVoiceModeEnabled } from '../voice/voice_mode_enabled.js'
 import { useVoiceEnabled } from './use_voice_enabled.js'
@@ -18,9 +18,9 @@ export function VoiceIntegrationStatus({
   if (!enabled && !isRecording) return null
   if (!isRecording) return null
   return (
-    <Text color="red">
+    <ThemedText color="error">
       ● Recording{transcript ? `: ${transcript}` : '…'}
-    </Text>
+    </ThemedText>
   )
 }
 
@@ -174,10 +174,10 @@ export function VoiceStatusIndicator({
   if (error) {
     return (
       <Box flexDirection="row" gap={1}>
-        <Text color="red" bold>
+        <ThemedText color="error" bold>
           ✗ Voice:
-        </Text>
-        <Text color="red">{error}</Text>
+        </ThemedText>
+        <ThemedText color="error">{error}</ThemedText>
       </Box>
     )
   }
@@ -188,14 +188,14 @@ export function VoiceStatusIndicator({
 
   return (
     <Box flexDirection="row" gap={1}>
-      <Text color="red" bold>
+      <ThemedText color="error" bold>
         ● REC
-      </Text>
-      <Text color="yellow">[{renderRmsMeter(rmsLevel)}]</Text>
+      </ThemedText>
+      <ThemedText color="warning">[{renderRmsMeter(rmsLevel)}]</ThemedText>
       {liveTranscript ? (
-        <Text>{liveTranscript}</Text>
+        <ThemedText>{liveTranscript}</ThemedText>
       ) : (
-        <Text dimColor>Listening…</Text>
+        <ThemedText dimColor>Listening…</ThemedText>
       )}
     </Box>
   )

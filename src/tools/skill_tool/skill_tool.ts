@@ -164,6 +164,12 @@ function ruleContentMatchesSkill(
   return lowerName === cleanRule || lowerFull === cleanRule
 }
 
+import {
+  renderSkillToolProgressMessage,
+  renderSkillToolResultMessage,
+  renderSkillToolUseMessage,
+} from './ui.js'
+
 export const SkillTool = buildTool<
   SkillToolInput,
   SkillToolOutput,
@@ -179,8 +185,20 @@ export const SkillTool = buildTool<
   isConcurrencySafe: () => false,
   isDestructive: () => false,
 
-  userFacingName(input) {
-    return input?.skill ? `Skill(${input.skill})` : SKILL_TOOL_NAME
+  userFacingName() {
+    return SKILL_TOOL_NAME
+  },
+
+  renderToolUseMessage(input) {
+    return renderSkillToolUseMessage(input)
+  },
+
+  renderToolUseProgressMessage(progressMessages) {
+    return renderSkillToolProgressMessage(progressMessages)
+  },
+
+  renderToolResultMessage(output) {
+    return renderSkillToolResultMessage(output)
   },
 
   toAutoClassifierInput(input) {

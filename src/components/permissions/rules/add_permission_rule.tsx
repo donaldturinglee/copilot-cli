@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react'
+import { useTerminalSize } from '../../../hooks/use_terminal_size.js'
 import { Box } from '../../../ink/components/box.js'
 import { useInput } from '../../../ink/hooks/use_input.js'
 import type {
@@ -115,6 +116,20 @@ export function AddPermissionRuleForm({
         return
       }
 
+      if (key.tab) {
+        setActiveField(curr => {
+          const idx = FORM_FIELDS.indexOf(curr)
+          const delta = key.shift ? -1 : 1
+          return (
+            FORM_FIELDS[
+              (idx + delta + FORM_FIELDS.length) % FORM_FIELDS.length
+            ] ?? 'expression'
+          )
+        })
+        event.stopImmediatePropagation()
+        return
+      }
+
       if (key.upArrow) {
         setActiveField(curr => {
           const idx = FORM_FIELDS.indexOf(curr)
@@ -179,6 +194,9 @@ export function AddPermissionRuleForm({
     { isActive },
   )
 
+  const { columns } = useTerminalSize()
+  const inputViewportWidth = Math.max(24, Math.min(54, columns - 18))
+
   return (
     <Box flexDirection="column" gap={1}>
       <ThemedText bold color="suggestion">
@@ -199,11 +217,11 @@ export function AddPermissionRuleForm({
             onSubmit={val => trySubmit(val)}
             placeholder="e.g. Bash(npm test:*) or FileEdit(src/**)"
             isActive={isActive && activeField === 'expression'}
-            viewportWidth={54}
+            viewportWidth={inputViewportWidth}
           />
         </Box>
 
-        <Box flexDirection="row" gap={1}>
+        <Box flexDirection="row" flexWrap="wrap" gap={1}>
           <ThemedText
             bold={activeField === 'behavior'}
             color={activeField === 'behavior' ? 'suggestion' : 'inactive'}
@@ -227,7 +245,7 @@ export function AddPermissionRuleForm({
           })}
         </Box>
 
-        <Box flexDirection="row" gap={1}>
+        <Box flexDirection="row" flexWrap="wrap" gap={1}>
           <ThemedText
             bold={activeField === 'destination'}
             color={activeField === 'destination' ? 'suggestion' : 'inactive'}
@@ -255,7 +273,7 @@ export function AddPermissionRuleForm({
       ) : null}
 
       <ThemedText dimColor>
-        Up/Down switch fields · Left/Right cycle options · Enter save · Esc cancel
+        Tab/Up/Down switch fields · Left/Right cycle options · Enter save · Esc cancel
       </ThemedText>
     </Box>
   )

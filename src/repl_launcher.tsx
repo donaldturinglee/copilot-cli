@@ -142,6 +142,7 @@ export async function launchInteractiveRepl(
         onExit={() => instance.unmount()}
       />
     </App>,
+    { exitOnCtrlC: false },
   )
 
   await instance.waitUntilExit()

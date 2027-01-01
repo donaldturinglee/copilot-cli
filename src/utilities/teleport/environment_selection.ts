@@ -5,7 +5,7 @@ import type { EnvironmentResource } from './types.js'
 export function getConfiguredRemoteEnvironmentId(): string | undefined {
   const envOverride =
     process.env.COPILOT_CLI_REMOTE_ENVIRONMENT_ID ||
-    process.env.COPILOT_CLI_REMOTE_ENVIRONMENT_ID
+    process.env.CLAUDE_CODE_REMOTE_ENVIRONMENT_ID
   if (envOverride) {
     return envOverride
   }
@@ -29,7 +29,7 @@ export async function selectRemoteEnvironment(options?: {
   const environments = await fetchEnvironments({ baseUrl: options?.baseUrl })
   if (environments.length === 0) {
     throw new Error(
-      'No cloud environments configured for this organization. Run /remote-env or visit claude.ai/code to configure one.',
+      'No cloud environments configured for this organization. Run /remote-env to configure one.',
     )
   }
 

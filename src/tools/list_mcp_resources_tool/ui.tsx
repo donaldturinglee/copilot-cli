@@ -4,6 +4,7 @@
 
 import React from 'react'
 import { ThemedText } from '../../components/design_system/themed_text.js'
+import { MessageResponse } from '../../components/message_response.js'
 import type { ServerResource } from '../../services/mcp/types.js'
 
 /**
@@ -13,8 +14,11 @@ export function renderListMcpResourcesResult(
   resources: ServerResource[],
 ): React.ReactNode {
   return (
-    <ThemedText dimColor>
-      Found {resources.length} MCP resource(s)
-    </ThemedText>
+    <MessageResponse>
+      <ThemedText dimColor>
+        Found <ThemedText bold>{resources.length}</ThemedText> MCP{' '}
+        {resources.length === 1 ? 'resource' : 'resources'}
+      </ThemedText>
+    </MessageResponse>
   )
 }

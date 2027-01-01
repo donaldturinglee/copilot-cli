@@ -1,21 +1,35 @@
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'fs'
+import { dirname, join } from 'path'
 import React from 'react'
+import { Select } from '../components/custom_select/select.js'
+import { Dialog } from '../components/design_system/dialog.js'
+import { useTheme } from '../components/design_system/theme_provider.js'
 import { DiffDialog } from '../components/diff/diff_dialog.js'
 import { Feedback } from '../components/feedback.js'
 import { HelpDialog } from '../components/help_v2/help_dialog.js'
+import { SettingsPane } from '../components/settings/settings_pane.js'
 import { ThemePicker } from '../components/theme_picker.js'
 import { getMacroVersion } from '../constants/version.js'
+import {
+  getUserKeybindingsPath,
+  reloadKeybindingsNow,
+} from '../keybindings/load_user_bindings.js'
+import { formatKeybindingsTemplateJson } from '../keybindings/template.js'
 import { Doctor } from '../screens/doctor.js'
 import type { Command } from '../types/command.js'
+import type { AgentColorName } from '../types/forward.js'
 import { saveGlobalConfig } from '../utilities/config.js'
-import { getCwd } from '../utilities/cwd.js'
 import {
   formatDoctorReportText,
   runDoctorDiagnostics,
 } from '../utilities/doctor_diagnostic.js'
+import { openFileInExternalEditor } from '../utilities/editor.js'
+import { getClaudeConfigHomeDir } from '../utilities/env_utils.js'
 import { getReleaseNotes } from '../utilities/release_notes.js'
 import { applySettingsChange } from '../utilities/settings/apply_settings_change.js'
 import { updateSettingsForSource } from '../utilities/settings/settings.js'
 import { runTerminalSetup } from '../utilities/terminal_setup/index.js'
+import { isValidThemeSetting, THEME_NAMES } from '../utilities/theme.js'
 import {
   makeLocalCommand,
   makeLocalJsxCommand,
@@ -23,19 +37,46 @@ import {
 } from './registry.js'
 import { getCommandRuntime } from './session_commands.js'
 
+function DirectThemeApplier({
+  targetTheme,
+  onApplied,
+}: {
+  targetTheme: string
+  onApplied: () => void
+}): React.ReactNode {
+  const [, setTheme] = useTheme()
+  React.useEffect(() => {
+    setTheme(targetTheme as never)
+    onApplied()
+  }, [onApplied, setTheme, targetTheme])
+  return null
+}
+
+const SESSION_COLORS: readonly AgentColorName[] = [
+  'red',
+  'blue',
+  'green',
+  'yellow',
+  'purple',
+  'orange',
+  'pink',
+  'cyan',
+]
+const COLOR_RESET_ALIASES = new Set([
+  'default',
+  'reset',
+  'none',
+  'gray',
+  'grey',
+])
+
 export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
   makeLocalJsxCommand({
     name: 'diff',
     description: 'Inspect unstaged git diff in an interactive file viewer',
-    call: async onDone => <DiffDialog onClose={() => onDone()} />,
-  }),
-
-  makePromptCommand({
-    name: 'review',
-    description: 'Review current git changes for bugs, security risks, and regressions',
-    argumentHint: '[focus]',
-    template:
-      'Review the current working tree diff and recent commits for correctness, edge cases, type safety, and security vulnerabilities. Provide actionable findings ordered by severity.',
+    call: async onDone => (
+      <DiffDialog onClose={() => onDone(undefined, { display: 'skip' })} />
+    ),
   }),
 
   makeLocalJsxCommand({
@@ -45,32 +86,26 @@ export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
     immediate: true,
     call: async (onDone, context) => {
       const commands = getCommandRuntime(context).getAllCommands?.() ?? []
-      return <HelpDialog commands={commands} onClose={() => onDone()} />
+      return (
+        <HelpDialog
+          commands={commands}
+          onClose={() => onDone(undefined, { display: 'skip' })}
+        />
+      )
     },
   }),
 
-  makeLocalCommand({
+  makeLocalJsxCommand({
     name: 'status',
-    description: 'Display current session model, mode, workspace, and version',
+    description: 'Display current session, provider, model, MCP, and workspace status',
     immediate: true,
-    call: async (_args, context) => {
-      const state = getCommandRuntime(context).getAppState?.()
-      const model =
-        state?.mainLoopModelForSession ??
-        state?.mainLoopModel ??
-        'claude-sonnet-4-6'
-      const mode = state?.toolPermissionContext.mode ?? 'default'
-      return {
-        type: 'text',
-        value: [
-          `Copilot CLI v${getMacroVersion()}`,
-          `Workspace: ${getCwd()}`,
-          `Model:     ${model}`,
-          `Mode:      ${mode}`,
-          `Messages:  ${context.messages.length}`,
-        ].join('\n'),
-      }
-    },
+    call: async (onDone, context) => (
+      <SettingsPane
+        defaultTab="Status"
+        context={context}
+        onClose={onDone}
+      />
+    ),
   }),
 
   makeLocalJsxCommand({
@@ -89,18 +124,28 @@ export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
 
   makeLocalJsxCommand({
     name: 'theme',
-    aliases: ['color'],
     description: 'Choose terminal color theme with live preview',
+    argumentHint: `[${THEME_NAMES.join('|')}|auto]`,
     immediate: true,
     call: async (onDone, _context, args) => {
-      const explicit = args.trim()
+      const explicit = args.trim().toLowerCase()
       if (explicit) {
+        if (!isValidThemeSetting(explicit)) {
+          onDone(
+            `Unknown theme "${explicit}". Available themes: ${THEME_NAMES.join(', ')}, auto.`,
+          )
+          return null
+        }
         saveGlobalConfig(prev => ({
           ...prev,
           theme: explicit as typeof prev.theme,
         }))
-        onDone(`Theme set to "${explicit}".`)
-        return null
+        return (
+          <DirectThemeApplier
+            targetTheme={explicit}
+            onApplied={() => onDone(`Theme set to "${explicit}".`)}
+          />
+        )
       }
       return (
         <ThemePicker
@@ -108,9 +153,85 @@ export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
             saveGlobalConfig(prev => ({ ...prev, theme }))
             onDone(`Theme set to "${theme}".`)
           }}
-          onCancel={() => onDone()}
+          onCancel={() => onDone(undefined, { display: 'skip' })}
         />
       )
+    },
+  }),
+
+  makeLocalJsxCommand({
+    name: 'color',
+    description: 'Set or reset the prompt bar accent color for this session',
+    argumentHint: '[color | default]',
+    immediate: true,
+    call: async (onDone, context, args) => {
+      const runtime = getCommandRuntime(context)
+      const raw = args.trim().toLowerCase()
+
+      const applyColor = (next: AgentColorName | undefined) => {
+        runtime.setAppState?.(prev => {
+          const prevCtx = (
+            prev.standaloneAgentContext &&
+            typeof prev.standaloneAgentContext === 'object'
+              ? prev.standaloneAgentContext
+              : {}
+          ) as { name?: string; color?: AgentColorName }
+          return {
+            ...prev,
+            standaloneAgentContext: {
+              ...prevCtx,
+              name: prevCtx.name ?? '',
+              color: next,
+            },
+          }
+        })
+        onDone(
+          next
+            ? `Session color set to: ${next}`
+            : 'Session color reset to default.',
+        )
+      }
+
+      if (!raw) {
+        return (
+          <Dialog
+            title="Session Prompt Color (/color)"
+            subtitle="Choose a prompt bar accent color for this session"
+            overlayId="session-color-picker"
+            onCancel={() => onDone(undefined, { display: 'skip' })}
+          >
+            <Select
+              options={[
+                { label: 'Default (theme accent)', value: 'default' },
+                ...SESSION_COLORS.map(c => ({
+                  label: c.charAt(0).toUpperCase() + c.slice(1),
+                  value: c,
+                })),
+              ]}
+              onChange={val => {
+                if (val === 'default') applyColor(undefined)
+                else applyColor(val as AgentColorName)
+              }}
+              onCancel={() => onDone(undefined, { display: 'skip' })}
+            />
+          </Dialog>
+        )
+      }
+
+      if (COLOR_RESET_ALIASES.has(raw)) {
+        applyColor(undefined)
+        return null
+      }
+
+      if (!(SESSION_COLORS as readonly string[]).includes(raw)) {
+        onDone(
+          `Invalid color "${raw}". Available colors: ${SESSION_COLORS.join(', ')}, default`,
+        )
+        return null
+      }
+
+      applyColor(raw as AgentColorName)
+      return null
     },
   }),
 
@@ -138,12 +259,35 @@ export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
 
   makeLocalCommand({
     name: 'keybindings',
-    description: 'Show user keybindings.json path and customization instructions',
-    call: async () => ({
-      type: 'text',
-      value:
-        'Customize keybindings in ~/.copilot/keybindings.json (19 contexts supported; set action to null to unbind).',
-    }),
+    description: 'Scaffold and open user keybindings.json customization config',
+    call: async () => {
+      const kbPath = getUserKeybindingsPath()
+      let created = false
+      if (!existsSync(kbPath)) {
+        try {
+          mkdirSync(dirname(kbPath), { recursive: true })
+          writeFileSync(kbPath, formatKeybindingsTemplateJson(), {
+            encoding: 'utf8',
+            flag: 'wx',
+          })
+          created = true
+        } catch {
+          // Ignore write errors in read-only sandboxes
+        }
+      }
+      const opened = openFileInExternalEditor(kbPath)
+      if (opened.ok) {
+        reloadKeybindingsNow(kbPath)
+        return {
+          type: 'text',
+          value: `Opened and reloaded ${kbPath} (19 contexts supported; set action to null to unbind).`,
+        }
+      }
+      return {
+        type: 'text',
+        value: `${created ? 'Created' : 'Customize keybindings in'} ${kbPath} (19 contexts supported; set action to null to unbind).`,
+      }
+    },
   }),
 
   makeLocalCommand({
@@ -176,10 +320,25 @@ export const GIT_DIAGNOSTIC_COMMANDS: Command[] = [
     description: 'Submit feedback or report an issue',
     call: async onDone => (
       <Feedback
-        onSubmit={note =>
-          onDone(`Feedback recorded (${note.length} chars). Thank you!`)
-        }
-        onCancel={() => onDone()}
+        onSubmit={note => {
+          const feedbackPath = join(getClaudeConfigHomeDir(), 'feedback.jsonl')
+          try {
+            mkdirSync(dirname(feedbackPath), { recursive: true })
+            appendFileSync(
+              feedbackPath,
+              `${JSON.stringify({
+                timestamp: new Date().toISOString(),
+                version: getMacroVersion(),
+                note,
+              })}\n`,
+              'utf8',
+            )
+          } catch {
+            // Non-fatal in read-only test dirs
+          }
+          onDone(`Feedback recorded to ${feedbackPath} (${note.length} chars). Thank you!`)
+        }}
+        onCancel={() => onDone(undefined, { display: 'skip' })}
       />
     ),
   }),

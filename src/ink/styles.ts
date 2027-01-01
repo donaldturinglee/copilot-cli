@@ -8,8 +8,18 @@ export type ColorValue =
   | `#${string}`
   | (string & {})
 
+export type BorderTextOptions = {
+  /** Pre-rendered string (may contain ANSI SGR sequences) embedded into top/bottom border. */
+  content: string
+  position: 'top' | 'bottom'
+  align: 'start' | 'end' | 'center'
+  /** Character offset from corner when `align` is `'start'` or `'end'`. */
+  offset?: number
+}
+
 export type BorderStyle =
   | keyof Boxes
+  | 'dashed'
   | {
       topLeft: string
       top: string
@@ -87,6 +97,7 @@ export type Styles = {
   overflowX?: 'visible' | 'hidden' | 'scroll'
   overflowY?: 'visible' | 'hidden' | 'scroll'
   borderStyle?: BorderStyle
+  borderText?: BorderTextOptions
   borderTop?: boolean
   borderBottom?: boolean
   borderLeft?: boolean

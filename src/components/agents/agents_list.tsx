@@ -10,7 +10,6 @@ import type { AgentDefinition } from '../../tools/agent_tool/load_agents_dir.js'
 import type { SettingSource } from '../../utilities/settings/constants.js'
 import { Select } from '../custom_select/select.js'
 import { ThemedText } from '../design_system/themed_text.js'
-import { AgentNavigationFooter } from './agent_navigation_footer.js'
 import { getAgentSourceDisplayName } from './utils.js'
 
 export interface AgentsListProps {
@@ -75,7 +74,6 @@ export function AgentsList({
         }}
         onCancel={onBack}
       />
-      <AgentNavigationFooter />
     </Box>
   )
 }

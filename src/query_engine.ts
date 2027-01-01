@@ -565,7 +565,9 @@ export class QueryEngine {
             if (event.type === 'user') {
               void recordTranscript(this.mutableMessages).catch(() => {})
             }
-            yield* normalizeMessage(event)
+            yield* normalizeMessage(event, {
+              interactive: this.config.isNonInteractiveSession === false,
+            })
             break
           }
 

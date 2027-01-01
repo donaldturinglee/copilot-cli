@@ -18,17 +18,18 @@ export const FileEditToolUseRejectedMessage = memo(
     filePath,
     oldString,
     newString,
-    reason,
     width = 76,
   }: FileEditToolUseRejectedMessageProps): React.ReactNode {
+    const actionLabel = oldString ? 'update' : 'create'
     return (
       <MessageResponse>
         <Box flexDirection="column">
           <Box flexDirection="row" gap={1}>
-            <ThemedText color="error">User rejected edit to</ThemedText>
+            <ThemedText color="subtle">
+              User rejected {actionLabel} to
+            </ThemedText>
             <FilePathLink filePath={filePath} />
           </Box>
-          {reason ? <ThemedText dimColor>{reason}</ThemedText> : null}
           {oldString || newString ? (
             <FileEditToolDiff
               filePath={filePath}

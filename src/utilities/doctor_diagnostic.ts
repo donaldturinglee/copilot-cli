@@ -1,6 +1,7 @@
 import { existsSync } from 'fs'
 import { getMacroVersion } from '../constants/version.js'
 import { loadKeybindingsSyncWithWarnings } from '../keybindings/load_user_bindings.js'
+import type { KeybindingWarning } from '../keybindings/validate.js'
 import { getCwd } from './cwd.js'
 import { getClaudeConfigHomeDir } from './env_utils.js'
 import { getSettingsWithErrors } from './settings/settings.js'
@@ -21,6 +22,12 @@ export type DoctorReport = {
   cwd: string
   configDir: string
   checks: DiagnosticCheckItem[]
+  keybindingWarnings?: KeybindingWarning[]
+  settingsValidationErrors?: Array<{
+    path?: string
+    message: string
+    severity?: 'error' | 'warning'
+  }>
   allPassed: boolean
   hasFailures: boolean
 }
@@ -125,6 +132,12 @@ export function runDoctorDiagnostics(options?: {
     cwd,
     configDir,
     checks,
+    keybindingWarnings: kb.warnings,
+    settingsValidationErrors: settingsErrors.map(e => ({
+      path: 'file' in e && typeof e.file === 'string' ? e.file : undefined,
+      message: e.message,
+      severity: 'warning',
+    })),
     allPassed,
     hasFailures,
   }

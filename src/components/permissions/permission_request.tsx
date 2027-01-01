@@ -8,7 +8,10 @@ import { FileEditPermissionDialog } from './file_edit_permission_dialog.js'
 import { FileWritePermissionDialog } from './file_write_permission_dialog.js'
 import { FilesystemPermissionDialog } from './filesystem_permission_dialog.js'
 import { NotebookEditPermissionDialog } from './notebook_edit_permission_dialog.js'
-import { PlanPermissionDialog } from './plan_permission_dialog.js'
+import {
+  EnterPlanModePermissionDialog,
+  PlanPermissionDialog,
+} from './plan_permission_dialog.js'
 import { PowerShellPermissionDialog } from './powershell_permission_dialog.js'
 import { SedEditPermissionDialog } from './sed_edit_permission_dialog.js'
 import { SkillPermissionDialog } from './skill_permission_dialog.js'
@@ -55,6 +58,8 @@ export function PermissionRequest(props: PermissionDialogProps): React.ReactNode
     case 'Grep':
     case 'LS':
       return <FilesystemPermissionDialog {...props} />
+    case 'EnterPlanMode':
+      return <EnterPlanModePermissionDialog {...props} />
     case 'ExitPlanMode':
       return <PlanPermissionDialog {...props} />
     case 'AskUserQuestion':

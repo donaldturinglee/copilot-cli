@@ -234,7 +234,7 @@ async function resolveBearerToken(
       return token.trim()
     }
     throw new Error(
-      'Not authenticated with a claude.ai account or API token. Run /login and try again.',
+      'Not authenticated with an active account or API token. Run /login and try again.',
     )
   }
 

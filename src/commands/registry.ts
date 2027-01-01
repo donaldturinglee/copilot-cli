@@ -44,34 +44,29 @@ export const REMOTE_SAFE_COMMANDS = new Set<string>([
 ])
 
 /**
- * Commands permitted over remote bridge / IDE channels.
+ * Non-interactive text/prompt commands permitted over remote bridge / IDE channels
+ * (`local-jsx` local TUI overlays are excluded so host terminals never hang on headless requests).
  */
 export const BRIDGE_SAFE_COMMANDS = new Set<string>([
-  'help',
   'clear',
   'compact',
-  'context',
   'cost',
-  'stats',
-  'status',
-  'model',
-  'effort',
-  'fast',
-  'btw',
-  'version',
-  'plan',
+  'files',
+  'release-notes',
   'rename',
-  'tag',
   'review',
   'advisor',
-  'insights',
+  'version',
 ])
 
 export function isRemoteSafeCommand(name: string): boolean {
   return REMOTE_SAFE_COMMANDS.has(name.toLowerCase())
 }
 
-export function isBridgeSafeCommand(name: string): boolean {
+export function isBridgeSafeCommand(name: string, cmd?: Command): boolean {
+  if (cmd && cmd.type === 'local-jsx') {
+    return false
+  }
   return BRIDGE_SAFE_COMMANDS.has(name.toLowerCase())
 }
 

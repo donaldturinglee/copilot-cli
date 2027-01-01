@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { Box } from '../../ink/components/box.js'
+import { useOptionalAppStateStore } from '../../state/app_state.js'
 import type { Tools } from '../../tool.js'
 import {
   type ResolvedAgent,
@@ -39,6 +40,7 @@ export function AgentsMenu({
   cwd,
   onExit,
 }: AgentsMenuProps): React.ReactNode {
+  const optionalStore = useOptionalAppStateStore()
   const [modeState, setModeState] = useState<ModeState>({
     mode: 'list-agents',
     source: 'all',
@@ -51,8 +53,17 @@ export function AgentsMenu({
     const targetCwd = cwd ?? getCwd()
     const { allAgents } = await getAgentDefinitionsWithOverrides(targetCwd)
     const active = getActiveAgentsFromList(allAgents)
-    setResolvedAgents(resolveAgentOverrides(allAgents, active))
-  }, [cwd])
+    const resolved = resolveAgentOverrides(allAgents, active)
+    setResolvedAgents(resolved)
+    optionalStore?.setState(prev => ({
+      ...prev,
+      agentDefinitions: {
+        allAgents,
+        activeAgents: active,
+      },
+    }))
+    return resolved
+  }, [cwd, optionalStore])
 
   useEffect(() => {
     void reloadAgents()
@@ -163,9 +174,23 @@ export function AgentsMenu({
             tools={tools}
             onSaved={msg => {
               setStatusMessage(msg)
-              void reloadAgents().then(() =>
-                setModeState(modeState.previousMode),
-              )
+              void reloadAgents().then(freshList => {
+                const prevMode = modeState.previousMode
+                if (prevMode.mode === 'agent-menu') {
+                  const updatedAgent =
+                    freshList.find(
+                      a =>
+                        a.agentType === prevMode.agent.agentType &&
+                        a.source === prevMode.agent.source,
+                    ) ?? prevMode.agent
+                  setModeState({
+                    ...prevMode,
+                    agent: updatedAgent,
+                  })
+                } else {
+                  setModeState(prevMode)
+                }
+              })
             }}
             onCancel={() => setModeState(modeState.previousMode)}
           />
@@ -201,8 +226,16 @@ export function AgentsMenu({
     }
   }
 
+  const isRootList =
+    modeState.mode === 'list-agents' || modeState.mode === 'main-menu'
+
   return (
-    <Dialog title="Agents" onCancel={() => onExit(statusMessage ?? undefined)}>
+    <Dialog
+      title="Agents"
+      isCancelActive={isRootList}
+      hideInputGuide={modeState.mode === 'create-agent'}
+      onCancel={() => onExit(statusMessage ?? undefined)}
+    >
       <Box flexDirection="column" gap={1}>
         {statusMessage ? (
           <ThemedText color="success">{statusMessage}</ThemedText>

@@ -16,10 +16,11 @@ export function KeyboardShortcutHint({
   bold = false,
 }: KeyboardShortcutHintProps): React.ReactNode {
   const formatted = formatShortcutHint(shortcut)
-  const content = `${formatted} ${action}`
-  return (
-    <Text dimColor bold={bold}>
-      {parens ? `(${content})` : content}
-    </Text>
+  const cleanAction = action.startsWith('to ') ? action.slice(3) : action
+  const inner = (
+    <>
+      <Text bold={bold}>{formatted}</Text> to {cleanAction}
+    </>
   )
+  return <Text dimColor>{parens ? <>({inner})</> : inner}</Text>
 }

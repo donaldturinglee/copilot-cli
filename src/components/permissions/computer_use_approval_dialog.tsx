@@ -1,6 +1,5 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Box } from '../../ink/components/box.js'
-import type { ColorValue } from '../../ink/styles.js'
 import {
   COMPUTER_USE_ABORT_HINT,
   type ComputerUseRiskLevel,
@@ -8,23 +7,25 @@ import {
   parseComputerUseActionInput,
 } from '../../utilities/computer_use/index.js'
 import { Select } from '../custom_select/select.js'
-import { Dialog } from '../design_system/dialog.js'
+import type { ThemeColorKey } from '../design_system/color.js'
 import { ThemedBox } from '../design_system/themed_box.js'
 import { ThemedText } from '../design_system/themed_text.js'
+import { PermissionDialog } from './permission_dialog.js'
 import { buildAlwaysAllowUpdate } from './permission_persistence.js'
 import type { PermissionDialogProps } from './types.js'
 
-function getRiskBadgeColor(risk: ComputerUseRiskLevel): ColorValue {
-  if (risk === 'high') return 'red'
-  if (risk === 'medium') return 'yellow'
-  return 'green'
+function getRiskBadgeColor(risk: ComputerUseRiskLevel): ThemeColorKey {
+  if (risk === 'high') return 'error'
+  if (risk === 'medium') return 'warning'
+  return 'success'
 }
 
 export function ComputerUseApprovalDialog({
   request,
-  width = 76,
+  width,
   onResolve,
 }: PermissionDialogProps): React.ReactNode {
+  const [feedback, setFeedback] = useState('')
   const parsedAction = parseComputerUseActionInput(request.input)
   const summary = parsedAction
     ? describeComputerUseAction(parsedAction)
@@ -40,10 +41,9 @@ export function ComputerUseApprovalDialog({
   const badgeColor = getRiskBadgeColor(summary.risk)
 
   return (
-    <Dialog
+    <PermissionDialog
       title="Computer Use GUI action approval"
-      subtitle={request.askDecision?.message ?? COMPUTER_USE_ABORT_HINT}
-      borderColor="permission"
+      subtitle={request.askDecision?.message}
       width={width}
       overlayId={`perm-${request.id}`}
       onCancel={() =>
@@ -55,8 +55,12 @@ export function ComputerUseApprovalDialog({
     >
       <Box flexDirection="column" gap={1}>
         <ThemedBox
-          borderStyle="single"
-          borderColor={badgeColor}
+          borderTop={true}
+          borderBottom={true}
+          borderLeft={false}
+          borderRight={false}
+          borderStyle="dashed"
+          borderColor="subtle"
           paddingX={1}
           flexDirection="column"
         >
@@ -87,6 +91,23 @@ export function ComputerUseApprovalDialog({
               value: 'deny',
               description: 'Reject this desktop GUI action',
             },
+            {
+              type: 'input',
+              label: 'Tell Copilot what to do differently…',
+              placeholder: 'Tell Copilot what to do differently…',
+              value: 'deny_feedback',
+              inputValue: feedback,
+              onInputChange: setFeedback,
+              onInputSubmit: text => {
+                const clean = text.trim()
+                onResolve({
+                  behavior: 'deny',
+                  message: clean
+                    ? `User denied Computer Use action: ${clean}`
+                    : 'User denied Computer Use action.',
+                })
+              },
+            },
           ]}
           onChange={choice => {
             if (choice === 'allow_once') {
@@ -110,6 +131,6 @@ export function ComputerUseApprovalDialog({
           }}
         />
       </Box>
-    </Dialog>
+    </PermissionDialog>
   )
 }

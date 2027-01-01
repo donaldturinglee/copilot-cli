@@ -1,5 +1,5 @@
 import React, { memo } from 'react'
-import { ThemedText } from './design_system/themed_text.js'
+import { InterruptedByUser } from './interrupted_by_user.js'
 import { MessageResponse } from './message_response.js'
 
 export type FallbackToolUseRejectedMessageProps = {
@@ -8,18 +8,12 @@ export type FallbackToolUseRejectedMessageProps = {
 }
 
 export const FallbackToolUseRejectedMessage = memo(
-  function FallbackToolUseRejectedMessage({
-    toolName,
-    reason,
-  }: FallbackToolUseRejectedMessageProps): React.ReactNode {
+  function FallbackToolUseRejectedMessage(
+    _props: FallbackToolUseRejectedMessageProps,
+  ): React.ReactNode {
     return (
-      <MessageResponse>
-        <ThemedText color="error">
-          {toolName
-            ? `User rejected ${toolName} tool call`
-            : 'User rejected tool call'}
-          {reason ? `: ${reason}` : ''}
-        </ThemedText>
+      <MessageResponse height={1}>
+        <InterruptedByUser />
       </MessageResponse>
     )
   },

@@ -1,6 +1,7 @@
 import type { StructuredPatchHunk } from 'diff'
 import React from 'react'
 import { Box } from '../ink/components/box.js'
+import { NoSelect } from '../ink/components/no_select.js'
 import { ThemedText } from './design_system/themed_text.js'
 import { StructuredDiff } from './structured_diff.js'
 
@@ -26,10 +27,14 @@ export function StructuredDiffList({
   splitGutter,
 }: StructuredDiffListProps): React.ReactNode {
   return (
-    <Box flexDirection="column" gap={1}>
+    <Box flexDirection="column" gap={0}>
       {hunks.map((hunk, idx) => (
         <Box key={idx} flexDirection="column">
-          {idx > 0 ? <ThemedText dimColor>···</ThemedText> : null}
+          {idx > 0 ? (
+            <NoSelect fromLeftEdge>
+              <ThemedText dimColor>...</ThemedText>
+            </NoSelect>
+          ) : null}
           <StructuredDiff
             patch={hunk}
             dim={dim}

@@ -4,7 +4,7 @@
  * indicators & batch updates, live `installationStatus` banner, and orphan cleanup).
  */
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Select } from '../../components/custom_select/select.js'
 import { Dialog } from '../../components/design_system/dialog.js'
 import { ThemedText } from '../../components/design_system/themed_text.js'
@@ -26,6 +26,7 @@ import {
 } from '../../services/plugins/plugin_operations.js'
 import { useAppState, useSetAppState } from '../../state/app_state.js'
 import { getPluginErrorMessage } from '../../types/plugin.js'
+import { getCwd } from '../../utilities/cwd.js'
 import {
   addMarketplace,
   listAllMarketplaces,
@@ -89,42 +90,130 @@ export function PluginSettings({
       : '',
   )
   const [selectedInstalledId, setSelectedInstalledId] = useState<string | null>(
+    () => {
+      if (initialView.type === 'manage-plugins' && initialView.targetPlugin) {
+        const needle = initialView.targetPlugin.toLowerCase()
+        const all = [...pluginsState.enabled, ...pluginsState.disabled]
+        const found = all.find(
+          p =>
+            p.source.toLowerCase() === needle ||
+            p.source.toLowerCase().startsWith(`${needle}@`),
+        )
+        return found?.source ?? null
+      }
+      return null
+    },
+  )
+  const [confirmingRemoveMp, setConfirmingRemoveMp] = useState<string | null>(
     null,
   )
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const ranInitialActionRef = useRef(false)
+
+  useEffect(() => {
+    if (ranInitialActionRef.current) return
+    if (
+      initialView.type !== 'manage-plugins' ||
+      !initialView.action ||
+      !initialView.targetPlugin
+    ) {
+      return
+    }
+    ranInitialActionRef.current = true
+    const needle = initialView.targetPlugin.toLowerCase()
+    const all = [...pluginsState.enabled, ...pluginsState.disabled]
+    const found = all.find(
+      p =>
+        p.source.toLowerCase() === needle ||
+        p.source.toLowerCase().startsWith(`${needle}@`),
+    )
+    const targetId = found?.source ?? initialView.targetPlugin
+    const act = initialView.action
+    const opPromise =
+      act === 'enable'
+        ? enablePluginOp(targetId).then(() => `Enabled plugin ${targetId}.`)
+        : act === 'disable'
+          ? disablePluginOp({ rawSpec: targetId }).then(
+              () => `Disabled plugin ${targetId}.`,
+            )
+          : uninstallPluginOp(targetId).then(
+              () => `Uninstalled plugin ${targetId}.`,
+            )
+    void opPromise
+      .then(msg => refreshActivePlugins(setAppState).then(() => msg))
+      .then(msg => {
+        setSelectedInstalledId(null)
+        setStatusMessage(msg)
+      })
+      .catch(err => {
+        setStatusMessage(err instanceof Error ? err.message : String(err))
+      })
+  }, [initialView, pluginsState.disabled, pluginsState.enabled, setAppState])
 
   const isTextPromptOpen =
     addingMarketplace || installingZip || editingDiscoverFilter
 
-  useInput((_ch, key) => {
+  useInput((_ch, key, event) => {
     if (isTextPromptOpen) {
       if (key.escape) {
         setAddingMarketplace(false)
         setInstallingZip(false)
         setEditingDiscoverFilter(false)
+        event.stopImmediatePropagation()
       }
+      return
+    }
+    if (confirmingRemoveMp !== null && key.escape) {
+      setConfirmingRemoveMp(null)
+      event.stopImmediatePropagation()
       return
     }
     if (selectedInstalledId !== null && key.escape) {
       setSelectedInstalledId(null)
+      event.stopImmediatePropagation()
       return
     }
-    if (key.tab) {
+    if (key.tab || key.leftArrow || key.rightArrow) {
       const idx = TABS.indexOf(activeTab)
-      const nextIdx = key.shift
+      const goBack = key.leftArrow || (key.tab && key.shift)
+      const nextIdx = goBack
         ? (idx - 1 + TABS.length) % TABS.length
         : (idx + 1) % TABS.length
       setSelectedInstalledId(null)
+      setConfirmingRemoveMp(null)
       setActiveTab(TABS[nextIdx]!)
+      event.stopImmediatePropagation()
     }
   })
 
-  if (initialView.type === 'validate' && initialView.path) {
-    const report = validateManifest(initialView.path)
+  if (initialView.type === 'help') {
+    return (
+      <Dialog
+        title="Plugin Commands (/plugin help)"
+        dismissOnEnter={true}
+        onCancel={() => onComplete()}
+      >
+        <Box flexDirection="column">
+          <ThemedText>/plugin — Open interactive plugin manager</ThemedText>
+          <ThemedText>/plugin discover [query] — Search marketplace plugins</ThemedText>
+          <ThemedText>/plugin installed — Manage installed plugins</ThemedText>
+          <ThemedText>/plugin enable &lt;id&gt; — Enable an installed plugin</ThemedText>
+          <ThemedText>/plugin disable &lt;id&gt; — Disable an installed plugin</ThemedText>
+          <ThemedText>/plugin uninstall &lt;id&gt; — Uninstall a plugin</ThemedText>
+          <ThemedText>/plugin marketplace add &lt;src&gt; — Add a plugin marketplace</ThemedText>
+          <ThemedText>/plugin validate [path] — Validate plugin manifest</ThemedText>
+        </Box>
+      </Dialog>
+    )
+  }
+
+  if (initialView.type === 'validate') {
+    const report = validateManifest(initialView.path || getCwd())
     return (
       <Dialog
         title="Validate Plugin Manifest"
         subtitle={report.path}
+        dismissOnEnter={true}
         onCancel={() => onComplete()}
       >
         <Box flexDirection="column" gap={1}>
@@ -206,7 +295,9 @@ export function PluginSettings({
       title="Plugins & Marketplaces"
       subtitle={`${tabBar} (Tab to switch)`}
       onCancel={
-        isTextPromptOpen || selectedInstalledId !== null
+        isTextPromptOpen ||
+        selectedInstalledId !== null ||
+        confirmingRemoveMp !== null
           ? undefined
           : () => onComplete(statusMessage ?? undefined)
       }
@@ -520,6 +611,31 @@ export function PluginSettings({
                 }}
               />
             </Box>
+          ) : confirmingRemoveMp !== null ? (
+            <Box flexDirection="column" gap={1}>
+              <ThemedText color="warning" bold>
+                Remove marketplace &quot;{confirmingRemoveMp}&quot;?
+              </ThemedText>
+              <Select<'confirm' | 'cancel'>
+                options={[
+                  { label: 'Cancel, keep marketplace', value: 'cancel' },
+                  {
+                    label: `Yes, remove "${confirmingRemoveMp}"`,
+                    value: 'confirm',
+                  },
+                ]}
+                onChange={choice => {
+                  if (choice === 'confirm') {
+                    removeMarketplace(confirmingRemoveMp)
+                    setStatusMessage(
+                      `Removed marketplace "${confirmingRemoveMp}".`,
+                    )
+                  }
+                  setConfirmingRemoveMp(null)
+                }}
+                onCancel={() => setConfirmingRemoveMp(null)}
+              />
+            </Box>
           ) : (
             <Select
               options={[
@@ -533,7 +649,7 @@ export function PluginSettings({
                   value: '__clean_orphans__',
                 },
                 ...marketplaces.map(mp => ({
-                  label: `Remove ${mp.name} (${mp.manifest?.plugins.length ?? 0} plugins)`,
+                  label: `Remove ${mp.name} (${mp.manifest?.plugins.length ?? 0} plugins)…`,
                   value: `rm:${mp.name}`,
                 })),
               ]}
@@ -566,8 +682,7 @@ export function PluginSettings({
                     })
                 } else if (choice.startsWith('rm:')) {
                   const mpName = choice.slice(3)
-                  removeMarketplace(mpName)
-                  setStatusMessage(`Removed marketplace "${mpName}".`)
+                  setConfirmingRemoveMp(mpName)
                 }
               }}
               onCancel={() => onComplete(statusMessage ?? undefined)}

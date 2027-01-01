@@ -111,7 +111,7 @@ export function BackgroundTasksDialog({
   toolUseContext,
   initialDetailTaskId,
 }: BackgroundTasksDialogProps): React.ReactNode {
-  const { columns } = useTerminalSize()
+  const { columns, rows } = useTerminalSize()
   const store = useAppStateStore()
   const setAppState = useSetAppState()
   const rawTasks = useAppState(s => s.tasks)
@@ -223,17 +223,13 @@ export function BackgroundTasksDialog({
   }
 
   useInput(
-    (input, key) => {
-      dispatchListAction(input, key)
+    (input, key, event) => {
+      if (dispatchListAction(input, key)) {
+        event.stopImmediatePropagation()
+      }
     },
     { isActive: !detailTask },
   )
-
-  const handleKeyDown = (e: KeyboardEvent): void => {
-    if (dispatchListAction(e.input, e.key)) {
-      e.preventDefault()
-    }
-  }
 
   if (detailTask) {
     const canGoBack = !openedDirectlyToDetail.current && flatItems.length > 1
@@ -312,15 +308,28 @@ export function BackgroundTasksDialog({
     (selectedTask.type === 'in_process_teammate' ||
       selectedTask.type === 'local_agent')
 
+  const maxVisibleTasks = Math.max(4, Math.min(10, rows - 12))
+  const windowStart = Math.max(
+    0,
+    Math.min(
+      selectedIndex - Math.floor(maxVisibleTasks / 2),
+      Math.max(0, flatItems.length - maxVisibleTasks),
+    ),
+  )
+  const windowEnd = Math.min(flatItems.length, windowStart + maxVisibleTasks)
+  const hiddenAbove = windowStart
+  const hiddenBelow = Math.max(0, flatItems.length - windowEnd)
+
   let itemCursor = 0
 
   return (
-    <Box flexDirection="column" tabIndex={0} autoFocus onKeyDown={handleKeyDown}>
+    <Box flexDirection="column">
       <Dialog
         title="Background tasks"
         subtitle={subtitle}
         borderColor="background"
         onCancel={dismiss}
+        isCancelActive={false}
         width={Math.min(Math.max(48, columns - 4), 100)}
         footer={
           <Byline>
@@ -344,30 +353,53 @@ export function BackgroundTasksDialog({
           <ThemedText dimColor>No tasks currently in background</ThemedText>
         ) : (
           <Box flexDirection="column" gap={1}>
-            {groups.map(group => (
-              <Box key={group.category} flexDirection="column">
-                <ThemedText bold dimColor>
-                  {group.category} ({group.items.length})
-                </ThemedText>
-                {group.items.map(item => {
-                  const currentIdx = itemCursor++
-                  const isSelected = currentIdx === selectedIndex
-                  const icon = getTaskStatusIcon(item.status)
-                  const statusColor = getTaskStatusColor(item.status)
-                  return (
-                    <Box key={item.id} flexDirection="row" gap={1}>
-                      <ThemedText color={isSelected ? 'suggestion' : undefined}>
-                        {isSelected ? FIGURES.pointer : ' '}
-                      </ThemedText>
-                      <ThemedText color={statusColor}>{icon}</ThemedText>
-                      <Box flexGrow={1}>
-                        <BackgroundTask task={item} />
+            {hiddenAbove > 0 ? (
+              <ThemedText dimColor>
+                {FIGURES.arrowUp} {hiddenAbove} more above
+              </ThemedText>
+            ) : null}
+            {groups.map(group => {
+              const groupStart = itemCursor
+              itemCursor += group.items.length
+              const sliceFrom = Math.max(0, windowStart - groupStart)
+              const sliceTo = Math.min(
+                group.items.length,
+                Math.max(0, windowEnd - groupStart),
+              )
+              if (sliceFrom >= sliceTo) return null
+              const visibleGroupItems = group.items.slice(sliceFrom, sliceTo)
+              return (
+                <Box key={group.category} flexDirection="column">
+                  <ThemedText bold dimColor>
+                    {group.category} ({group.items.length})
+                  </ThemedText>
+                  {visibleGroupItems.map((item, localIdx) => {
+                    const currentIdx = groupStart + sliceFrom + localIdx
+                    const isSelected = currentIdx === selectedIndex
+                    const icon = getTaskStatusIcon(item.status)
+                    const statusColor = getTaskStatusColor(item.status)
+                    return (
+                      <Box key={item.id} flexDirection="row" gap={1}>
+                        <ThemedText
+                          color={isSelected ? 'suggestion' : undefined}
+                        >
+                          {isSelected ? FIGURES.pointer : ' '}
+                        </ThemedText>
+                        <ThemedText color={statusColor}>{icon}</ThemedText>
+                        <Box flexGrow={1} flexShrink={1}>
+                          <BackgroundTask task={item} />
+                        </Box>
                       </Box>
-                    </Box>
-                  )
-                })}
-              </Box>
-            ))}
+                    )
+                  })}
+                </Box>
+              )
+            })}
+            {hiddenBelow > 0 ? (
+              <ThemedText dimColor>
+                {FIGURES.arrowDown} {hiddenBelow} more below
+              </ThemedText>
+            ) : null}
           </Box>
         )}
       </Dialog>

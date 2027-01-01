@@ -3,6 +3,11 @@ export type SelectOptionItem<T extends string = string> = {
   value: T
   description?: string
   disabled?: boolean
+  type?: 'input'
+  placeholder?: string
+  inputValue?: string
+  onInputChange?: (value: string) => void
+  onInputSubmit?: (value: string) => void
 }
 
 export type OptionMapEntry<T extends string = string> = SelectOptionItem<T> & {

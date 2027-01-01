@@ -82,7 +82,10 @@ export const ExitPlanModeV2Tool = buildTool<
     const plan = getPlan(context.agentId)
 
     const currentPerm = context.getAppState?.().toolPermissionContext
-    const restoredMode = currentPerm?.prePlanMode ?? 'default'
+    const restoredMode =
+      currentPerm?.mode && currentPerm.mode !== 'plan'
+        ? currentPerm.mode
+        : (currentPerm?.prePlanMode ?? 'default')
 
     setHasExitedPlanMode(true)
     handlePlanModeTransition('plan', restoredMode)
@@ -91,7 +94,10 @@ export const ExitPlanModeV2Tool = buildTool<
       ...prev,
       toolPermissionContext: {
         ...prev.toolPermissionContext,
-        mode: prev.toolPermissionContext.prePlanMode ?? 'default',
+        mode:
+          prev.toolPermissionContext.mode !== 'plan'
+            ? prev.toolPermissionContext.mode
+            : (prev.toolPermissionContext.prePlanMode ?? 'default'),
         prePlanMode: undefined,
       },
     }))

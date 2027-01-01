@@ -1,5 +1,5 @@
 import React from 'react'
-import { Text } from '../ink/components/text.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export function IdeStatusIndicator({
   connected,
@@ -16,8 +16,9 @@ export function IdeStatusIndicator({
       ? ` · ${selectionLineCount} lines selected`
       : ''
   return (
-    <Text color="green">
-      ● {ideName ?? 'IDE'}{selSuffix}
-    </Text>
+    <ThemedText color="ide">
+      ● {ideName ?? 'IDE'}
+      {selSuffix}
+    </ThemedText>
   )
 }

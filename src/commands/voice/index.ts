@@ -6,7 +6,7 @@ async function callVoiceCommand(): Promise<LocalCommandResult> {
     return {
       type: 'text',
       value:
-        'Voice mode is currently disabled. Sign in with OAuth and enable VOICE_MODE to use Push-to-Talk.',
+        'Voice mode is currently disabled. Set COPILOT_STT_ENDPOINT (e.g. local Whisper HTTP STT) and enable VOICE_MODE to use Push-to-Talk.',
     }
   }
   return {

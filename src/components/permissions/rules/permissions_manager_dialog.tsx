@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react'
+import { useTerminalSize } from '../../../hooks/use_terminal_size.js'
 import { Box } from '../../../ink/components/box.js'
 import { useInput } from '../../../ink/hooks/use_input.js'
 import { useAppState, useSetAppState } from '../../../state/app_state.js'
@@ -14,7 +15,9 @@ import {
   getSettingsForSource,
   updateSettingsForSource,
 } from '../../../utilities/settings/settings.js'
+import { Byline } from '../../design_system/byline.js'
 import { Dialog } from '../../design_system/dialog.js'
+import { KeyboardShortcutHint } from '../../design_system/keyboard_shortcut_hint.js'
 import { Tab, Tabs } from '../../design_system/tabs.js'
 import { ThemedText } from '../../design_system/themed_text.js'
 import { AddPermissionRuleForm } from './add_permission_rule.js'
@@ -268,16 +271,17 @@ export function PermissionsManagerDialog({
 
   const handleClose = useCallback(() => {
     const summary =
-      appliedSummaries.length > 0
-        ? appliedSummaries[appliedSummaries.length - 1]
-        : undefined
+      appliedSummaries.length > 0 ? appliedSummaries.join('\n') : undefined
     onClose(summary)
   }, [appliedSummaries, onClose])
 
+  const { columns } = useTerminalSize()
+  const dialogWidth = Math.min(84, Math.max(48, columns - 4))
+
   useInput((_input, key, event) => {
-    if (key.tab) {
+    if ((key.tab || key.leftArrow || key.rightArrow) && !isEditingForm) {
       const idx = TAB_ORDER.indexOf(activeTab)
-      const delta = key.shift ? -1 : 1
+      const delta = key.leftArrow || (key.tab && key.shift) ? -1 : 1
       const next =
         TAB_ORDER[(idx + delta + TAB_ORDER.length) % TAB_ORDER.length] ??
         'allow'
@@ -297,10 +301,19 @@ export function PermissionsManagerDialog({
   return (
     <Dialog
       title={`Permissions & Workspace Rules (mode: ${permissionContext.mode})`}
-      subtitle="Tab/Shift+Tab switch tabs · Esc close"
-      width={84}
+      width={dialogWidth}
       overlayId="permissions-manager-dialog"
       onCancel={isEditingForm ? undefined : handleClose}
+      isCancelActive={false}
+      hideInputGuide={true}
+      footer={
+        isEditingForm ? undefined : (
+          <Byline>
+            <KeyboardShortcutHint shortcut="Tab/←/→" action="switch tabs" />
+            <KeyboardShortcutHint shortcut="Esc" action="to close" />
+          </Byline>
+        )
+      }
     >
       <Box flexDirection="column" gap={1}>
         <Tabs activeTabId={activeTab} isActive={false}>

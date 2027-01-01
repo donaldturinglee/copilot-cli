@@ -33,9 +33,10 @@ export function IdePicker({
     return (
       <Dialog
         title="IDE Bridge Integration (/ide)"
-        subtitle="No running IDE bridge instances detected · Esc to close"
+        subtitle="No running IDE bridge instances detected"
         width={76}
         overlayId="ide-picker"
+        dismissOnEnter={true}
         onCancel={onCancel}
       >
         <ThemedText dimColor>
@@ -134,7 +135,7 @@ export function IdePicker({
   return (
     <Dialog
       title="IDE Bridge Integration (/ide)"
-      subtitle="Manage live IDE WebSocket bridge connections · Esc to close"
+      subtitle="Manage live IDE WebSocket bridge connections"
       width={78}
       overlayId="ide-picker"
       onCancel={onCancel}

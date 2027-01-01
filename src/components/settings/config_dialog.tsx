@@ -27,6 +27,7 @@ export function ConfigDialog({
   const settings = useAppState(s => s.settings)
   const verbose = useAppState(s => s.verbose)
   const thinkingEnabled = useAppState(s => s.thinkingEnabled)
+  const fastMode = useAppState(s => s.fastMode)
   const permMode = useAppState(s => s.toolPermissionContext.mode)
   const setAppState = useSetAppState()
 
@@ -50,7 +51,6 @@ export function ConfigDialog({
     <Dialog
       title="Copilot Configuration (/config)"
       subtitle="Left/Right or Tab to switch tabs · Enter to toggle · Esc to close"
-      width={72}
       overlayId="config-dialog"
       onCancel={() => onClose()}
     >
@@ -69,7 +69,7 @@ export function ConfigDialog({
                   value: 'thinking',
                 },
                 {
-                  label: `Fast mode: ${settings.fastMode ? 'ON' : 'OFF'}`,
+                  label: `Fast mode: ${fastMode ? 'ON' : 'OFF'}`,
                   value: 'fastMode',
                 },
                 {
@@ -145,6 +145,8 @@ export function ConfigDialog({
                 { label: 'Theme: light', value: 'light' },
                 { label: 'Theme: dark-daltonized', value: 'dark-daltonized' },
                 { label: 'Theme: light-daltonized', value: 'light-daltonized' },
+                { label: 'Theme: dark-ansi', value: 'dark-ansi' },
+                { label: 'Theme: light-ansi', value: 'light-ansi' },
                 { label: 'Close', value: 'close' },
               ]}
               onChange={val => {
@@ -157,6 +159,8 @@ export function ConfigDialog({
                   | 'light'
                   | 'dark-daltonized'
                   | 'light-daltonized'
+                  | 'dark-ansi'
+                  | 'light-ansi'
                 setTheme(nextTheme)
                 saveGlobalConfig(prev => ({ ...prev, theme: nextTheme }))
               }}

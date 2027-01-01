@@ -5,14 +5,14 @@ async function callInstallSlackApp(): Promise<LocalCommandResult> {
   const url = `${getClaudeAiBaseUrl()}/slack/install`
   return {
     type: 'text',
-    value: `Install the Claude Slack integration: ${url}`,
+    value: `Install the Copilot Slack integration: ${url}`,
   }
 }
 
 export const installSlackAppCommand: Command = {
   type: 'local',
   name: 'install-slack-app',
-  description: 'Open setup instructions to install the Claude Slack app',
+  description: 'Open setup instructions to install the Copilot Slack app',
   supportsNonInteractive: true,
   load: async () => ({ call: callInstallSlackApp }),
 }

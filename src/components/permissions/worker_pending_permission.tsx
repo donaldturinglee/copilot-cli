@@ -1,8 +1,22 @@
 import React from 'react'
 import { Box } from '../../ink/components/box.js'
 import { useInput } from '../../ink/hooks/use_input.js'
-import { ThemedBox } from '../design_system/themed_box.js'
+import { Select } from '../custom_select/select.js'
+import type { ThemeColorKey } from '../design_system/color.js'
+import { KeyboardShortcutHint } from '../design_system/keyboard_shortcut_hint.js'
 import { ThemedText } from '../design_system/themed_text.js'
+import { PermissionDialog } from './permission_dialog.js'
+
+const WORKER_COLOR_MAP: Record<string, ThemeColorKey> = {
+  red: 'red_FOR_SUBAGENTS_ONLY',
+  blue: 'blue_FOR_SUBAGENTS_ONLY',
+  green: 'green_FOR_SUBAGENTS_ONLY',
+  yellow: 'yellow_FOR_SUBAGENTS_ONLY',
+  purple: 'purple_FOR_SUBAGENTS_ONLY',
+  orange: 'orange_FOR_SUBAGENTS_ONLY',
+  pink: 'pink_FOR_SUBAGENTS_ONLY',
+  cyan: 'cyan_FOR_SUBAGENTS_ONLY',
+}
 
 export type WorkerPendingPermissionProps = {
   requestId?: string
@@ -19,6 +33,7 @@ export type WorkerPendingPermissionProps = {
 }
 
 export function WorkerPendingPermission({
+  requestId,
   workerName,
   workerColor = 'cyan',
   toolName,
@@ -26,7 +41,7 @@ export function WorkerPendingPermission({
   description,
   queueCount,
   isActive = true,
-  width = 74,
+  width,
   onApprove,
   onDeny,
 }: WorkerPendingPermissionProps): React.ReactNode {
@@ -52,45 +67,52 @@ export function WorkerPendingPermission({
           ? host
           : 'permission request'
 
+  const resolvedWorkerColor: ThemeColorKey =
+    WORKER_COLOR_MAP[workerColor] ?? 'cyan_FOR_SUBAGENTS_ONLY'
+
   return (
-    <ThemedBox
-      flexDirection="column"
-      borderStyle="round"
-      borderColor="permission"
-      paddingX={1}
+    <PermissionDialog
+      title="Worker Permission Request"
+      subtitle={
+        queueCount && queueCount > 1
+          ? `+${queueCount - 1} additional worker request(s) queued`
+          : undefined
+      }
       width={width}
-    >
-      <Box flexDirection="row" gap={1}>
-        <ThemedText bold color="permission">
-          Worker Permission Request
-        </ThemedText>
-        <ThemedText bold color={workerColor}>
+      overlayId={requestId ? `worker-perm-${requestId}` : 'worker-perm'}
+      titleRight={
+        <ThemedText bold color={resolvedWorkerColor}>
           [{workerName}]
         </ThemedText>
-        {queueCount && queueCount > 1 ? (
-          <ThemedText dimColor>(+{queueCount - 1} queued)</ThemedText>
-        ) : null}
-      </Box>
-
-      <Box flexDirection="row" gap={1} marginTop={0}>
-        <ThemedText dimColor>Requested:</ThemedText>
-        <ThemedText bold>{targetSummary}</ThemedText>
-      </Box>
-
-      {description ? (
-        <Box marginTop={0}>
-          <ThemedText dimColor>{description}</ThemedText>
+      }
+    >
+      <Box flexDirection="column" gap={1}>
+        <Box flexDirection="column">
+          <Box flexDirection="row" gap={1}>
+            <ThemedText dimColor>Requested:</ThemedText>
+            <ThemedText bold>{targetSummary}</ThemedText>
+          </Box>
+          {description ? (
+            <ThemedText dimColor>{description}</ThemedText>
+          ) : null}
         </Box>
-      ) : null}
 
-      <Box flexDirection="row" gap={2} marginTop={1}>
-        <ThemedText color="success" bold>
-          [y] Approve
-        </ThemedText>
-        <ThemedText color="error" bold>
-          [n] Deny
+        <Select<'approve' | 'deny'>
+          isDisabled={!isActive}
+          options={[
+            { label: '[y] Approve', value: 'approve' },
+            { label: '[n] Deny', value: 'deny' },
+          ]}
+          onChange={choice => {
+            if (choice === 'approve') onApprove()
+            else onDeny()
+          }}
+        />
+
+        <ThemedText dimColor>
+          <KeyboardShortcutHint shortcut="Esc" action="to deny" />
         </ThemedText>
       </Box>
-    </ThemedBox>
+    </PermissionDialog>
   )
 }

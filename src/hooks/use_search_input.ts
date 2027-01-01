@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
+import type { InputEvent } from '../ink/events/input_event.js'
 import type { Key } from '../ink/events/keyboard_event.js'
 import { useInput } from '../ink/hooks/use_input.js'
 import { Cursor } from '../utilities/cursor.js'
+import { ActiveTextInputContext } from './use_text_input.js'
 
 export type UseSearchInputOptions = {
   isActive?: boolean
@@ -30,6 +32,12 @@ export function useSearchInput(
     Cursor.fromText(initialQuery),
   )
 
+  const textInputRegistry = useContext(ActiveTextInputContext)
+  useEffect(() => {
+    if (!isActive || !textInputRegistry) return
+    return textInputRegistry.register()
+  }, [isActive, textInputRegistry])
+
   const applyCursor = useCallback(
     (next: Cursor) => {
       setCursor(next)
@@ -55,9 +63,11 @@ export function useSearchInput(
 
   useInput(
     useCallback(
-      (input: string, key: Key) => {
+      (input: string, key: Key, event: InputEvent) => {
+        if (event.immediatePropagationStopped) return
         if (key.escape) {
           onCancel?.()
+          event.stopImmediatePropagation()
           return
         }
         if (key.return) {
@@ -66,38 +76,53 @@ export function useSearchInput(
         }
         if (key.leftArrow) {
           applyCursor(cursor.left())
+          event.stopImmediatePropagation()
           return
         }
         if (key.rightArrow) {
           applyCursor(cursor.right())
+          event.stopImmediatePropagation()
           return
         }
         if (key.home || (key.ctrl && input === 'a')) {
           applyCursor(cursor.startOfLine())
+          event.stopImmediatePropagation()
           return
         }
         if (key.end || (key.ctrl && input === 'e')) {
           applyCursor(cursor.endOfLine())
+          event.stopImmediatePropagation()
           return
         }
         if (key.ctrl && input === 'u') {
           applyCursor(cursor.deleteToLineStart())
+          event.stopImmediatePropagation()
           return
         }
         if (key.ctrl && input === 'w') {
           applyCursor(cursor.deleteWordBefore())
+          event.stopImmediatePropagation()
           return
         }
         if (key.backspace) {
           applyCursor(cursor.backspace())
+          event.stopImmediatePropagation()
           return
         }
         if (key.delete) {
           applyCursor(cursor.del())
+          event.stopImmediatePropagation()
           return
         }
-        if (!key.ctrl && !key.meta && !key.super && input.length > 0) {
+        if (
+          !key.ctrl &&
+          !key.meta &&
+          !key.super &&
+          input.length > 0 &&
+          !/[\x00-\x1f\x7f]/.test(input)
+        ) {
           applyCursor(cursor.insert(input))
+          event.stopImmediatePropagation()
         }
       },
       [cursor, applyCursor, onCancel, onSubmit],

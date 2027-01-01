@@ -1,31 +1,33 @@
+import React from 'react'
 import { setChromeFlagOverride } from '../../bootstrap/state.js'
-import type { Command, LocalCommandResult } from '../../types/command.js'
-import {
-  isClaudeInChromeEnabled,
-} from '../../utilities/claude_in_chrome/index.js'
+import type { Command, LocalJsxCommandCall } from '../../types/command.js'
+import { BrowserIntegrationMenu } from './chrome_menu.js'
 
-async function callChromeCommand(args: string): Promise<LocalCommandResult> {
+const callChromeCommand: LocalJsxCommandCall = async (
+  onDone,
+  _context,
+  args,
+) => {
   const sub = args.trim().toLowerCase()
   if (sub === 'on' || sub === 'enable') {
     setChromeFlagOverride(true)
-    return { type: 'text', value: 'Claude in Chrome integration enabled.' }
+    onDone('Copilot browser integration enabled.')
+    return null
   }
   if (sub === 'off' || sub === 'disable') {
     setChromeFlagOverride(false)
-    return { type: 'text', value: 'Claude in Chrome integration disabled.' }
+    onDone('Copilot browser integration disabled.')
+    return null
   }
-  const active = isClaudeInChromeEnabled()
-  return {
-    type: 'text',
-    value: `Claude in Chrome is currently ${active ? 'enabled' : 'disabled'}. Usage: /chrome [enable|disable]`,
-  }
+  return React.createElement(BrowserIntegrationMenu, {
+    onDone: msg => onDone(msg, msg ? undefined : { display: 'skip' }),
+  })
 }
 
 export const chromeCommand: Command = {
-  type: 'local',
+  type: 'local-jsx',
   name: 'chrome',
-  description: 'Enable, disable, or inspect Claude in Chrome browser integration',
+  description: 'Enable, disable, or inspect browser extension integration',
   argumentHint: '[enable | disable]',
-  supportsNonInteractive: true,
   load: async () => ({ call: callChromeCommand }),
 }

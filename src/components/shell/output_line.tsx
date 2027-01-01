@@ -1,5 +1,6 @@
 import React from 'react'
 import { Box } from '../../ink/components/box.js'
+import { NoSelect } from '../../ink/components/no_select.js'
 import { ThemedText } from '../design_system/themed_text.js'
 
 export type OutputLineProps = {
@@ -16,9 +17,11 @@ export function OutputLine({
   return (
     <Box flexDirection="row">
       {lineNumber !== undefined ? (
-        <ThemedText dimColor>
-          {String(lineNumber).padStart(3, ' ')} │{' '}
-        </ThemedText>
+        <NoSelect fromLeftEdge>
+          <ThemedText dimColor>
+            {String(lineNumber).padStart(3, ' ')} │{' '}
+          </ThemedText>
+        </NoSelect>
       ) : null}
       <ThemedText
         color={isStderr ? 'error' : 'text'}

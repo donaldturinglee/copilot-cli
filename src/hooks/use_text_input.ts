@@ -1,8 +1,21 @@
-import { useCallback } from 'react'
+import { createContext, useCallback, useContext, useEffect } from 'react'
 import type { InputEvent } from '../ink/events/input_event.js'
 import type { Key } from '../ink/events/keyboard_event.js'
 import { useInput } from '../ink/hooks/use_input.js'
+import { useOptionalKeybindingContext } from '../keybindings/keybinding_context.js'
 import type { InputBufferController } from './use_input_buffer.js'
+
+export type ActiveTextInputRegistry = {
+  register: () => () => void
+}
+
+/**
+ * Provided by `<Dialog>` so any descendant `useTextInput` (even when mounted
+ * conditionally on a later step/tab) automatically suppresses single-letter
+ * `Confirmation` shortcuts like `'n' -> confirm:no` while keeping `Esc` active.
+ */
+export const ActiveTextInputContext =
+  createContext<ActiveTextInputRegistry | null>(null)
 
 export type UseTextInputOptions = {
   controller: InputBufferController
@@ -30,6 +43,13 @@ export function useTextInput({
   multiline = true,
   isActive = true,
 }: UseTextInputOptions): void {
+  const textInputRegistry = useContext(ActiveTextInputContext)
+  const hasKeybindingProvider = useOptionalKeybindingContext() !== null
+  useEffect(() => {
+    if (!isActive || !textInputRegistry) return
+    return textInputRegistry.register()
+  }, [isActive, textInputRegistry])
+
   const sync = useCallback(() => {
     onChange(controller.text, controller.cursor)
   }, [controller, onChange])
@@ -93,13 +113,17 @@ export function useTextInput({
           return
         }
         if (key.upArrow) {
-          onHistoryPrev?.()
-          event.stopImmediatePropagation()
+          if (onHistoryPrev) {
+            onHistoryPrev()
+            event.stopImmediatePropagation()
+          }
           return
         }
         if (key.downArrow) {
-          onHistoryNext?.()
-          event.stopImmediatePropagation()
+          if (onHistoryNext) {
+            onHistoryNext()
+            event.stopImmediatePropagation()
+          }
           return
         }
 
@@ -120,6 +144,12 @@ export function useTextInput({
           }
           if (ch === 'b') {
             controller.moveLeft()
+            sync()
+            event.stopImmediatePropagation()
+            return
+          }
+          if (ch === 'd' && controller.text.length > 0) {
+            controller.deleteForward()
             sync()
             event.stopImmediatePropagation()
             return
@@ -154,24 +184,24 @@ export function useTextInput({
             event.stopImmediatePropagation()
             return
           }
-          if (ch === '_' || ch === '-') {
+          if (!hasKeybindingProvider && (ch === '_' || ch === '-')) {
             controller.undo()
             sync()
             event.stopImmediatePropagation()
             return
           }
-          if (ch === 's') {
+          if (!hasKeybindingProvider && ch === 's') {
             controller.toggleStash()
             sync()
             event.stopImmediatePropagation()
             return
           }
-          if (ch === 'g') {
+          if (!hasKeybindingProvider && ch === 'g') {
             onExternalEditor?.()
             event.stopImmediatePropagation()
             return
           }
-          if (ch === 'v') {
+          if (!hasKeybindingProvider && ch === 'v') {
             onImagePasteTrigger?.()
             event.stopImmediatePropagation()
             return
@@ -200,11 +230,34 @@ export function useTextInput({
             event.stopImmediatePropagation()
             return
           }
-          if (ch === 'v') {
+          if (!hasKeybindingProvider && ch === 'v') {
             onImagePasteTrigger?.()
             event.stopImmediatePropagation()
             return
           }
+          return
+        }
+
+        if (key.isPasted) {
+          if (key.isEmptyPaste || input.length === 0) {
+            onImagePasteTrigger?.()
+          } else {
+            const normalized = input
+              .replace(/\r\n/g, '\n')
+              .replace(/\r/g, '\n')
+            const sanitized = multiline
+              ? normalized
+                  .replace(/\t/g, '  ')
+                  .replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '')
+              : normalized
+                  .replace(/[\r\n\t]+/g, ' ')
+                  .replace(/[\x00-\x1f\x7f]/g, '')
+            if (sanitized.length > 0) {
+              controller.insert(sanitized)
+              sync()
+            }
+          }
+          event.stopImmediatePropagation()
           return
         }
 
@@ -220,6 +273,7 @@ export function useTextInput({
       [
         isActive,
         multiline,
+        hasKeybindingProvider,
         controller,
         sync,
         onSubmit,

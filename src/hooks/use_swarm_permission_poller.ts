@@ -25,15 +25,31 @@ export function useSwarmPermissionPoller(
       busy = true
       try {
         const pending = await readPendingPermissions(activeTeam)
-        if (pending.length === 0) return
+        if (pending.length === 0) {
+          setAppState(prev => {
+            if (!prev.pendingWorkerRequest?.requestId) return prev
+            return {
+              ...prev,
+              pendingWorkerRequest: null,
+            }
+          })
+          return
+        }
         const first = pending[0]!
         setAppState(prev => {
-          if (prev.pendingWorkerRequest?.toolUseId === first.toolUseId) {
+          if (
+            prev.pendingWorkerRequest?.toolUseId === first.toolUseId &&
+            prev.pendingWorkerRequest?.requestId === first.id
+          ) {
             return prev
           }
           return {
             ...prev,
             pendingWorkerRequest: {
+              requestId: first.id,
+              workerName: first.workerName,
+              workerColor: first.workerColor,
+              teamName: first.teamName,
               toolName: first.toolName,
               toolUseId: first.toolUseId,
               description: `[${first.workerName}] ${first.description}`,

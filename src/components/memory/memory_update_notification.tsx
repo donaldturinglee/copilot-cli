@@ -43,7 +43,7 @@ export function MemoryUpdateNotification({
   return (
     <Box flexDirection="row" gap={1}>
       <ThemedText color="success">●</ThemedText>
-      <ThemedText color="secondary">
+      <ThemedText dimColor>
         {verb} memory ({displayPath}) — manage with /memory
       </ThemedText>
     </Box>

@@ -34,6 +34,55 @@ export interface McpSettingsProps {
   ) => void
 }
 
+function buildSyncServerInfo(
+  client: McpServerConnection,
+  mcpTools: readonly import('../../types/forward.js').Tool[],
+): ServerInfo {
+  const scope: ConfigScope = client.config?.scope ?? 'local'
+  const cfgType = client.config?.type
+  if (cfgType === 'claudeai-proxy') {
+    return {
+      name: client.name,
+      client,
+      scope,
+      transport: 'claudeai-proxy',
+      isAuthenticated: client.type === 'connected',
+      config: client.config as McpClaudeAiProxyServerConfig,
+    }
+  }
+  if (cfgType === 'sse') {
+    return {
+      name: client.name,
+      client,
+      scope,
+      transport: 'sse',
+      isAuthenticated:
+        client.type === 'connected' &&
+        filterToolsByServer(mcpTools, client.name).length > 0,
+      config: client.config as McpSseServerConfig,
+    }
+  }
+  if (cfgType === 'http') {
+    return {
+      name: client.name,
+      client,
+      scope,
+      transport: 'http',
+      isAuthenticated:
+        client.type === 'connected' &&
+        filterToolsByServer(mcpTools, client.name).length > 0,
+      config: client.config as McpHttpServerConfig,
+    }
+  }
+  return {
+    name: client.name,
+    client,
+    scope,
+    transport: 'stdio',
+    config: (client.config ?? { command: '' }) as McpStdioServerConfig,
+  }
+}
+
 /**
  * Interactive MCP management panel mounted by `/mcp`.
  */
@@ -43,7 +92,6 @@ export function MCPSettings({
   const mcp = useAppState(s => s.mcp)
   const agentDefinitions = useAppState(s => s.agentDefinitions)
   const [viewState, setViewState] = useState<McpViewState>({ type: 'list' })
-  const [servers, setServers] = useState<ServerInfo[]>([])
 
   const agentMcpServers = useMemo(
     () => extractAgentMcpServers(agentDefinitions.allAgents),
@@ -56,6 +104,10 @@ export function MCPSettings({
         .filter(c => c.name !== 'ide')
         .sort((a, b) => a.name.localeCompare(b.name)),
     [mcp.clients],
+  )
+
+  const [servers, setServers] = useState<ServerInfo[]>(() =>
+    filteredClients.map(c => buildSyncServerInfo(c, mcp.tools)),
   )
 
   useEffect(() => {
@@ -159,7 +211,7 @@ export function MCPSettings({
       const serverTools = filterToolsByServer(mcp.tools, viewState.server.name)
       const defaultTab =
         viewState.server.transport === 'claudeai-proxy'
-          ? 'claude.ai'
+          ? 'Remote'
           : 'Copilot CLI'
       if (viewState.server.transport === 'stdio') {
         return (

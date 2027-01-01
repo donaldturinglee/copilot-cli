@@ -22,6 +22,8 @@ const ListMcpResourcesInputSchema = z.object({
 })
 
 export type ListMcpResourcesInput = z.infer<typeof ListMcpResourcesInputSchema>
+import { renderListMcpResourcesResult } from './ui.js'
+
 export type ListMcpResourcesOutput = ServerResource[]
 
 export const ListMcpResourcesTool = buildTool<
@@ -38,10 +40,16 @@ export const ListMcpResourcesTool = buildTool<
   isConcurrencySafe: () => true,
   isDestructive: () => false,
 
-  userFacingName(input) {
-    return input?.server
-      ? `ListMcpResources(${input.server})`
-      : 'ListMcpResources'
+  userFacingName() {
+    return 'ListMcpResources'
+  },
+
+  renderToolUseMessage(input) {
+    return input?.server ?? null
+  },
+
+  renderToolResultMessage(output) {
+    return renderListMcpResourcesResult(output)
   },
 
   async description() {

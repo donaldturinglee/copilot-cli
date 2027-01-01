@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react'
 import { Box } from '../ink/components/box.js'
-import { Link } from '../ink/components/link.js'
 import { Text } from '../ink/components/text.js'
 import { SelectMulti } from './custom_select/select_multi.js'
 import { Byline } from './design_system/byline.js'
@@ -18,22 +17,24 @@ interface WorkflowOption {
 export interface WorkflowMultiselectDialogProps {
   onSubmit: (selectedWorkflows: Workflow[]) => void
   defaultSelections: Workflow[]
+  onCancel?: () => void
 }
 
 const WORKFLOWS: readonly WorkflowOption[] = [
   {
     value: 'claude',
-    label: '@Claude Code - Tag @claude in issues and PR comments',
+    label: '@copilot - Tag @copilot in issues and PR comments',
   },
   {
     value: 'claude-review',
-    label: 'Claude Code Review - Automated code review on new PRs',
+    label: 'Copilot Code Review - Automated code review on new PRs',
   },
 ]
 
 export function WorkflowMultiselectDialog({
   onSubmit,
   defaultSelections,
+  onCancel,
 }: WorkflowMultiselectDialogProps): React.ReactNode {
   const [showError, setShowError] = useState(false)
 
@@ -54,8 +55,12 @@ export function WorkflowMultiselectDialog({
   }, [])
 
   const handleCancel = useCallback(() => {
+    if (onCancel) {
+      onCancel()
+      return
+    }
     setShowError(true)
-  }, [])
+  }, [onCancel])
 
   const footer = (
     <Byline>
@@ -75,10 +80,8 @@ export function WorkflowMultiselectDialog({
     >
       <Box>
         <Text dimColor>
-          More workflow examples (issue triage, CI fixes, etc.) at:{' '}
-          <Link url="https://github.com/anthropics/claude-code-action/blob/main/examples/">
-            https://github.com/anthropics/claude-code-action/blob/main/examples/
-          </Link>
+          Each selected workflow installs a GitHub Actions `.yml` file under
+          `.github/workflows/`.
         </Text>
       </Box>
 

@@ -17,5 +17,5 @@ export function usePromptsFromClaudeInChrome(): {
 }
 
 export function useChromeExtensionNotification(connected: boolean): string | null {
-  return connected ? 'Connected to Claude in Chrome' : null
+  return connected ? 'Connected to Copilot Browser Extension' : null
 }

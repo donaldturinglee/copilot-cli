@@ -194,6 +194,10 @@ type MutableAppStateSlice = {
     selectedIndex: number
   }
   pendingWorkerRequest: {
+    requestId?: string
+    workerName?: string
+    workerColor?: string
+    teamName?: string
     toolName: string
     toolUseId: string
     description: string

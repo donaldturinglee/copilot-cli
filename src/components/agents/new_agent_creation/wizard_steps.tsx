@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Box } from '../../../ink/components/box.js'
 import type { Tools } from '../../../tool.js'
 import type { AgentMemoryScope } from '../../../tools/agent_tool/agent_memory.js'
@@ -87,8 +87,12 @@ export function AgentPromptAndIdentityStep({
   existingAgents: readonly AgentDefinition[]
   model: string
 }): React.ReactNode {
-  const { wizardData, updateWizardData, goNext, goBack } =
-    useWizard<AgentWizardData>()
+  const {
+    wizardData,
+    updateWizardData,
+    goNext,
+    registerEscapeInterceptor,
+  } = useWizard<AgentWizardData>()
   const [textValue, setTextValue] = useState<string>(
     wizardData.method === 'generate'
       ? (wizardData.generationPrompt ?? '')
@@ -96,6 +100,36 @@ export function AgentPromptAndIdentityStep({
   )
   const [subStep, setSubStep] = useState<'type' | 'desc' | 'prompt'>('type')
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (wizardData.method !== 'manual' || subStep === 'type') {
+      return
+    }
+    return registerEscapeInterceptor?.(() => {
+      setError(null)
+      if (subStep === 'prompt') {
+        updateWizardData({ systemPrompt: textValue })
+        setTextValue(wizardData.whenToUse ?? '')
+        setSubStep('desc')
+        return true
+      }
+      if (subStep === 'desc') {
+        updateWizardData({ whenToUse: textValue })
+        setTextValue(wizardData.agentType ?? '')
+        setSubStep('type')
+        return true
+      }
+      return false
+    })
+  }, [
+    registerEscapeInterceptor,
+    subStep,
+    textValue,
+    updateWizardData,
+    wizardData.agentType,
+    wizardData.method,
+    wizardData.whenToUse,
+  ])
 
   if (wizardData.method === 'generate') {
     return (
@@ -270,8 +304,21 @@ export function SelectColorAndMemoryStep({
 }: {
   onComplete: (data: AgentWizardData) => void
 }): React.ReactNode {
-  const { wizardData, updateWizardData, goBack } = useWizard<AgentWizardData>()
+  const {
+    wizardData,
+    updateWizardData,
+    goBack,
+    registerEscapeInterceptor,
+  } = useWizard<AgentWizardData>()
   const [stage, setStage] = useState<'color' | 'memory'>('color')
+
+  useEffect(() => {
+    if (stage !== 'memory') return
+    return registerEscapeInterceptor?.(() => {
+      setStage('color')
+      return true
+    })
+  }, [registerEscapeInterceptor, stage])
 
   if (stage === 'color') {
     return (

@@ -1,8 +1,13 @@
 import React, { memo } from 'react'
+import { BLACK_CIRCLE, TEARDROP_ASTERISK } from '../../constants/figures.js'
 import { Box } from '../../ink/components/box.js'
+import { NoSelect } from '../../ink/components/no_select.js'
 import type { SystemMessage } from '../../types/message.js'
+import { getGlobalConfig } from '../../utilities/config.js'
 import { CompactSummary } from '../compact_summary.js'
 import { ThemedText } from '../design_system/themed_text.js'
+import { FilePathLink } from '../file_path_link.js'
+import { MessageResponse } from '../message_response.js'
 
 export type SystemMessageViewProps = {
   message: SystemMessage
@@ -23,7 +28,7 @@ export const SystemMessageView = memo(function SystemMessageView({
         <CompactSummary
           messagesSummarized={message.compactMetadata.messagesSummarized}
           preTokens={message.compactMetadata.preTokens}
-          summaryText={message.content}
+          summaryText={verbose ? message.content : undefined}
           width={Math.min(width, 72)}
         />
       )
@@ -38,54 +43,91 @@ export const SystemMessageView = memo(function SystemMessageView({
         </Box>
       )
 
-    case 'api_error':
+    case 'api_error': {
+      const isFinalAttempt = message.retryAttempt >= message.maxRetries
+      if (!verbose && !isFinalAttempt && message.retryAttempt < 4) {
+        return null
+      }
       return (
         <Box marginLeft={2}>
-          <ThemedText color="error">
+          <ThemedText color={isFinalAttempt ? 'error' : 'warning'}>
             API error ({message.retryAttempt}/{message.maxRetries}):{' '}
             {message.error.message}
+            {!isFinalAttempt && message.retryInMs > 0
+              ? ` · retrying in ${Math.max(1, Math.round(message.retryInMs / 1000))}s…`
+              : ''}
           </ThemedText>
         </Box>
       )
+    }
 
     case 'stop_hook_summary':
       if (!verbose && !message.hasOutput && message.hookErrors.length === 0) {
         return null
       }
       return (
-        <Box flexDirection="column" marginLeft={2}>
-          <ThemedText color={message.hookErrors.length > 0 ? 'error' : 'subtle'}>
-            Hooks ({message.hookCount}):{' '}
-            {message.hookErrors.length > 0
-              ? message.hookErrors.join('; ')
-              : 'completed'}
-          </ThemedText>
+        <Box flexDirection="column" marginTop={1}>
+          <Box flexDirection="row">
+            <NoSelect fromLeftEdge minWidth={2} flexShrink={0}>
+              <ThemedText
+                color={message.hookErrors.length > 0 ? 'error' : 'subtle'}
+              >
+                {BLACK_CIRCLE}{' '}
+              </ThemedText>
+            </NoSelect>
+            <ThemedText dimColor={message.hookErrors.length === 0}>
+              Ran {message.hookCount} stop hook
+              {message.hookCount === 1 ? '' : 's'}
+            </ThemedText>
+          </Box>
+          {message.hookErrors.length > 0 ? (
+            <MessageResponse>
+              <ThemedText color="error">
+                {message.hookErrors.join('; ')}
+              </ThemedText>
+            </MessageResponse>
+          ) : null}
         </Box>
       )
 
-    case 'turn_duration':
-      if (!verbose) return null
+    case 'turn_duration': {
+      const showDuration =
+        verbose || (getGlobalConfig().showTurnDuration ?? true)
+      if (!showDuration) return null
+      const secs = Math.max(1, Math.round(message.durationMs / 1000))
+      const formatted =
+        secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`
       return (
-        <Box marginLeft={2}>
-          <ThemedText dimColor>
-            Turn finished in {(message.durationMs / 1000).toFixed(1)}s
-          </ThemedText>
+        <Box flexDirection="row" marginTop={1}>
+          <NoSelect fromLeftEdge minWidth={2} flexShrink={0}>
+            <ThemedText dimColor>{TEARDROP_ASTERISK} </ThemedText>
+          </NoSelect>
+          <ThemedText dimColor>Worked for {formatted}</ThemedText>
         </Box>
       )
+    }
 
     case 'memory_saved':
       return (
-        <Box marginLeft={2}>
-          <ThemedText dimColor>
-            {message.verb ?? 'Saved'} memory ({message.writtenPaths.join(', ')})
-          </ThemedText>
+        <Box marginLeft={2} flexDirection="row" flexWrap="wrap">
+          <ThemedText dimColor>{message.verb ?? 'Saved'} memory (</ThemedText>
+          {message.writtenPaths.map((p, idx) => (
+            <React.Fragment key={p}>
+              {idx > 0 ? <ThemedText dimColor>, </ThemedText> : null}
+              <FilePathLink filePath={p} />
+            </React.Fragment>
+          ))}
+          <ThemedText dimColor>)</ThemedText>
         </Box>
       )
 
     case 'agents_killed':
       return (
-        <Box marginLeft={2}>
-          <ThemedText color="warning">Background agents stopped.</ThemedText>
+        <Box flexDirection="row" marginTop={1}>
+          <NoSelect fromLeftEdge minWidth={2} flexShrink={0}>
+            <ThemedText color="error">{BLACK_CIRCLE} </ThemedText>
+          </NoSelect>
+          <ThemedText dimColor>All background agents stopped</ThemedText>
         </Box>
       )
 

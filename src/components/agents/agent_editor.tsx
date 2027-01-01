@@ -1,10 +1,13 @@
 import React, { useState } from 'react'
 import { Box } from '../../ink/components/box.js'
+import { useInput } from '../../ink/hooks/use_input.js'
 import type { Tools } from '../../tool.js'
 import type { AgentColorName } from '../../tools/agent_tool/agent_color_manager.js'
 import type { AgentDefinition } from '../../tools/agent_tool/load_agents_dir.js'
+import { launchExternalEditor } from '../../utilities/editor.js'
 import { Select } from '../custom_select/select.js'
 import { ThemedText } from '../design_system/themed_text.js'
+import { TextInput } from '../text_input.js'
 import { updateAgentFile } from './agent_file_utils.js'
 import { ColorPicker } from './color_picker.js'
 import { ModelSelector } from './model_selector.js'
@@ -17,10 +20,16 @@ export interface AgentEditorProps {
   onCancel: () => void
 }
 
-type EditSection = 'menu' | 'tools' | 'model' | 'color'
+type EditSection =
+  | 'menu'
+  | 'description'
+  | 'prompt'
+  | 'tools'
+  | 'model'
+  | 'color'
 
 /**
- * Interactive editor for modifying tools, model, or color on a custom agent `.md` file.
+ * Interactive editor for modifying description, system prompt, tools, model, or color on a custom agent `.md` file.
  */
 export function AgentEditor({
   agent,
@@ -29,6 +38,12 @@ export function AgentEditor({
   onCancel,
 }: AgentEditorProps): React.ReactNode {
   const [section, setSection] = useState<EditSection>('menu')
+  const [descriptionText, setDescriptionText] = useState<string>(
+    agent.whenToUse,
+  )
+  const [promptText, setPromptText] = useState<string>(() =>
+    agent.getSystemPrompt(),
+  )
   const [selectedTools, setSelectedTools] = useState<string[] | undefined>(
     agent.tools,
   )
@@ -40,17 +55,29 @@ export function AgentEditor({
   >(agent.color as AgentColorName | undefined)
   const [error, setError] = useState<string | null>(null)
 
+  useInput(
+    (_input, key, event) => {
+      if (key.escape && (section === 'description' || section === 'prompt')) {
+        setSection('menu')
+        event.stopImmediatePropagation()
+      }
+    },
+    { isActive: section === 'description' || section === 'prompt' },
+  )
+
   const persistChanges = async (
     nextTools: string[] | undefined,
     nextModel: string | undefined,
     nextColor: AgentColorName | undefined,
+    nextDescription: string = descriptionText,
+    nextPrompt: string = promptText,
   ) => {
     try {
       await updateAgentFile(
         agent,
-        agent.whenToUse,
+        nextDescription,
         nextTools,
-        agent.getSystemPrompt(),
+        nextPrompt,
         nextColor,
         nextModel,
         agent.memory,
@@ -61,6 +88,67 @@ export function AgentEditor({
       setError(err instanceof Error ? err.message : String(err))
       setSection('menu')
     }
+  }
+
+  if (section === 'description') {
+    return (
+      <Box flexDirection="column" gap={1}>
+        <ThemedText bold>Edit description for {agent.agentType}:</ThemedText>
+        <TextInput
+          value={descriptionText}
+          onChange={setDescriptionText}
+          onSubmit={val => {
+            const clean = val.trim()
+            if (!clean) {
+              setError('Description cannot be empty.')
+              setSection('menu')
+              return
+            }
+            setDescriptionText(clean)
+            void persistChanges(
+              selectedTools,
+              selectedModel,
+              selectedColor,
+              clean,
+              promptText,
+            )
+          }}
+        />
+        <ThemedText dimColor>Enter to save · Esc to go back</ThemedText>
+      </Box>
+    )
+  }
+
+  if (section === 'prompt') {
+    return (
+      <Box flexDirection="column" gap={1}>
+        <ThemedText bold>Edit system prompt for {agent.agentType}:</ThemedText>
+        <TextInput
+          value={promptText}
+          onChange={setPromptText}
+          multiline={true}
+          onSubmit={val => {
+            const clean = val.trim()
+            if (!clean) {
+              setError('System prompt cannot be empty.')
+              setSection('menu')
+              return
+            }
+            setPromptText(clean)
+            void persistChanges(
+              selectedTools,
+              selectedModel,
+              selectedColor,
+              descriptionText,
+              clean,
+            )
+          }}
+        />
+        <ThemedText dimColor>
+          Shift+Enter newline · Enter to save · Esc to go back
+        </ThemedText>
+      </Box>
+    )
   }
 
   if (section === 'tools') {
@@ -109,6 +197,9 @@ export function AgentEditor({
       {error ? <ThemedText color="error">{error}</ThemedText> : null}
       <Select
         options={[
+          { label: 'Edit description', value: 'description' },
+          { label: 'Edit system prompt', value: 'prompt' },
+          { label: 'Open system prompt in $EDITOR', value: 'editor' },
           { label: 'Edit allowed tools', value: 'tools' },
           { label: 'Edit model', value: 'model' },
           { label: 'Edit color', value: 'color' },
@@ -117,6 +208,24 @@ export function AgentEditor({
         onChange={val => {
           if (val === 'back') {
             onCancel()
+          } else if (val === 'editor') {
+            if (!(process.stdin?.isTTY && process.stdout?.isTTY)) {
+              setSection('prompt')
+              return
+            }
+            const edited = launchExternalEditor(promptText)
+            if (edited.ok && edited.text.trim()) {
+              setPromptText(edited.text)
+              void persistChanges(
+                selectedTools,
+                selectedModel,
+                selectedColor,
+                descriptionText,
+                edited.text,
+              )
+            } else if (!edited.ok) {
+              setError(edited.error)
+            }
           } else {
             setSection(val as EditSection)
           }

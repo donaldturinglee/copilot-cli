@@ -4,7 +4,7 @@ import { Text } from '../../ink.js'
 import type { CleanupOutput } from '../../utilities/swarm/team_helpers.js'
 
 export function renderTeamDeleteUseMessage(): React.ReactNode {
-  return null
+  return 'cleanup team: current'
 }
 
 export function renderTeamDeleteResultMessage(

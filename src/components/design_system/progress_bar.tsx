@@ -25,7 +25,7 @@ export function ProgressBar({
   const safeW = Math.max(1, Math.floor(width))
   const exactCells = clamped * safeW
   const fullCells = Math.floor(exactCells)
-  const partialIdx = Math.round((exactCells - fullCells) * 8)
+  const partialIdx = Math.floor((exactCells - fullCells) * 8)
 
   let filled = '█'.repeat(fullCells)
   let remaining = safeW - fullCells
@@ -33,14 +33,16 @@ export function ProgressBar({
     filled += BLOCKS[Math.min(8, partialIdx)]!
     remaining--
   }
-  const empty = '░'.repeat(Math.max(0, remaining))
+  const empty = ' '.repeat(Math.max(0, remaining))
   const pct = `${Math.round(clamped * 100)}%`
 
   return (
     <Box flexDirection="row" gap={1}>
       <Box flexDirection="row">
-        <ThemedText color={fillColor}>{filled}</ThemedText>
-        <ThemedText color={emptyColor}>{empty}</ThemedText>
+        <ThemedText color={fillColor} backgroundColor={emptyColor}>
+          {filled}
+          {empty}
+        </ThemedText>
       </Box>
       {showPercentage ? <ThemedText dimColor>{pct}</ThemedText> : null}
     </Box>

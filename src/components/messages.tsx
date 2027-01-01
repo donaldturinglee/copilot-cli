@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { Box } from '../ink/components/box.js'
 import type { ScrollBoxHandle } from '../ink/components/scroll_box.js'
+import type { Tools } from '../tool.js'
 import type { Message } from '../types/message.js'
 import { collapseBackgroundBashNotifications } from '../utilities/collapse_background_bash_notifications.js'
 import { collapseHookSummaries } from '../utilities/collapse_hook_summaries.js'
@@ -12,7 +13,10 @@ import { collapseTeammateShutdowns } from '../utilities/collapse_teammate_shutdo
 import { buildToolResultLookup } from '../utilities/group_tool_uses.js'
 import { MessageRow } from './message_row.js'
 import { OffscreenFreeze } from './offscreen_freeze.js'
+import { ThemedText } from './design_system/themed_text.js'
 import { VirtualMessageList } from './virtual_message_list.js'
+
+const MAX_INLINE_DISPLAY_ITEMS = 200
 
 export type MessagesProps = {
   messages: readonly Message[]
@@ -28,6 +32,7 @@ export type MessagesProps = {
   showModel?: boolean
   highlightedItemId?: string | null
   jumpToIndex?: number | null
+  tools?: Tools
 }
 
 /**
@@ -67,11 +72,24 @@ export function Messages({
   showModel = false,
   highlightedItemId = null,
   jumpToIndex = null,
+  tools,
 }: MessagesProps): React.ReactNode {
   const toolResults = useMemo(() => buildToolResultLookup(messages), [messages])
+
+  const effectiveMessages = useMemo(() => {
+    if (verbose) return messages
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i]
+      if (m?.type === 'system' && m.subtype === 'compact_boundary') {
+        return messages.slice(i)
+      }
+    }
+    return messages
+  }, [messages, verbose])
+
   const displayItems = useMemo(
-    () => buildDisplayList(messages, verbose),
-    [messages, verbose],
+    () => buildDisplayList(effectiveMessages, verbose),
+    [effectiveMessages, verbose],
   )
 
   if (fullscreen && scrollRef) {
@@ -90,20 +108,47 @@ export function Messages({
         showModel={showModel}
         highlightedItemId={highlightedItemId}
         jumpToIndex={jumpToIndex}
+        tools={tools}
       />
     )
   }
 
+  const inlineItems =
+    !verbose && displayItems.length > MAX_INLINE_DISPLAY_ITEMS
+      ? displayItems.slice(-MAX_INLINE_DISPLAY_ITEMS)
+      : displayItems
+  const omittedInlineCount = Math.max(
+    0,
+    displayItems.length - inlineItems.length,
+  )
+
   // Main-screen mode: freeze historical items prior to the active tail
-  const freezeBoundary = Math.max(0, displayItems.length - 2)
+  const freezeBoundary = Math.max(0, inlineItems.length - 2)
   return (
     <Box flexDirection="column" width={columns}>
-      {displayItems.map((item, idx) => {
+      {omittedInlineCount > 0 ? (
+        <ThemedText dimColor>
+          … {omittedInlineCount} earlier messages hidden (ctrl+o for full
+          transcript)
+        </ThemedText>
+      ) : null}
+      {inlineItems.map((item, idx) => {
         const isStreaming =
           streamingMessageUuid !== null &&
           item.kind === 'message' &&
           item.message.uuid === streamingMessageUuid
-        const isFrozen = idx < freezeBoundary && !isStreaming && highlightedItemId !== item.id
+        const hasUnresolvedTool =
+          item.kind === 'message' &&
+          item.message.type === 'assistant' &&
+          Array.isArray(item.message.message.content) &&
+          item.message.message.content.some(
+            b => b.type === 'tool_use' && !toolResults.resolvedIds.has(b.id),
+          )
+        const isFrozen =
+          idx < freezeBoundary &&
+          !isStreaming &&
+          !hasUnresolvedTool &&
+          highlightedItemId !== item.id
         return (
           <OffscreenFreeze key={item.id} frozen={isFrozen}>
             <MessageRow
@@ -115,6 +160,7 @@ export function Messages({
               showTimestamps={showTimestamps}
               showModel={showModel}
               isHighlighted={highlightedItemId === item.id}
+              tools={tools}
             />
           </OffscreenFreeze>
         )

@@ -10,4 +10,5 @@ export type WizardContextValue<TData extends Record<string, unknown> = Record<st
   updateWizardData: (patch: Partial<TData>) => void
   cancel: () => void
   complete: () => void
+  registerEscapeInterceptor?: (fn: () => boolean) => () => void
 }

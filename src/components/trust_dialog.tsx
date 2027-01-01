@@ -1,4 +1,8 @@
-import React from 'react'
+import { existsSync } from 'fs'
+import { homedir } from 'os'
+import { join, resolve } from 'path'
+import React, { useMemo } from 'react'
+import { setSessionTrustAccepted } from '../bootstrap/state.js'
 import { Box } from '../ink/components/box.js'
 import { saveCurrentProjectConfig } from '../utilities/config.js'
 import { Select } from './custom_select/index.js'
@@ -22,9 +26,37 @@ export function TrustDialog({
   onReject,
   persist = true,
 }: TrustDialogProps): React.ReactNode {
+  const isHomeDirectory = useMemo(() => {
+    try {
+      return resolve(cwd) === resolve(homedir())
+    } catch {
+      return false
+    }
+  }, [cwd])
+
+  const detectedProjectConfigs = useMemo(() => {
+    const items: string[] = []
+    try {
+      if (existsSync(join(cwd, '.mcp.json'))) {
+        items.push('Project MCP servers (.mcp.json)')
+      }
+      if (
+        existsSync(join(cwd, '.copilot', 'settings.json')) ||
+        existsSync(join(cwd, '.copilot', 'settings.local.json'))
+      ) {
+        items.push('Project settings & hooks (.copilot/settings*.json)')
+      }
+    } catch {
+      // ignore fs errors during pre-trust inspection
+    }
+    return items
+  }, [cwd])
+
   const handleSelect = (choice: 'yes' | 'no'): void => {
     if (choice === 'yes') {
-      if (persist) {
+      setSessionTrustAccepted(true)
+      // Never persist blanket trust for $HOME to disk (session-only, matching v1)
+      if (persist && !isHomeDirectory) {
         saveCurrentProjectConfig(prev => ({
           ...prev,
           hasTrustDialogAccepted: true,
@@ -49,6 +81,21 @@ export function TrustDialog({
           this workspace. Only proceed if you trust the contents of this
           directory.
         </ThemedText>
+        {isHomeDirectory ? (
+          <ThemedText color="warning">
+            Note: Home directory trust applies to this session only and will not
+            be saved permanently.
+          </ThemedText>
+        ) : null}
+        {detectedProjectConfigs.length > 0 ? (
+          <Box flexDirection="column">
+            {detectedProjectConfigs.map(item => (
+              <ThemedText key={item} color="warning">
+                • {item}
+              </ThemedText>
+            ))}
+          </Box>
+        ) : null}
         <Select<'yes' | 'no'>
           options={[
             {

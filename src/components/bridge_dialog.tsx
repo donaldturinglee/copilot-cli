@@ -7,8 +7,11 @@ import {
 } from '../bridge/bridge_status_util.js'
 import type { BridgeState } from '../bridge/types.js'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 import { useInput } from '../ink/hooks/use_input.js'
+import { Byline } from './design_system/byline.js'
+import { Dialog } from './design_system/dialog.js'
+import { KeyboardShortcutHint } from './design_system/keyboard_shortcut_hint.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type BridgeDialogProps = {
   state: BridgeState | 'disconnected'
@@ -41,21 +44,20 @@ export function BridgeDialog({
     : sessionUrl
   const activeUrl = sessionUrl ?? connectUrl
 
-  useInput((input, key) => {
-    if (key.escape || input === 'c' && key.ctrl) {
-      onClose()
-      return
-    }
+  useInput((input, key, event) => {
     if (input === 'q' && activeUrl) {
       setShowQr(prev => !prev)
+      event.stopImmediatePropagation()
       return
     }
     if (input === 'd' && state !== 'disconnected' && onDisconnect) {
       onDisconnect()
+      event.stopImmediatePropagation()
       return
     }
     if ((key.return || input === ' ') && onToggleConnect) {
       onToggleConnect()
+      event.stopImmediatePropagation()
     }
   })
 
@@ -70,22 +72,34 @@ export function BridgeDialog({
   })
 
   return (
-    <Box flexDirection="column" borderStyle="round" paddingX={1}>
-      <Text bold color="cyan">
-        Remote Control Bridge
-      </Text>
-      <Text>{summary}</Text>
-      {activeUrl ? <Text dimColor>URL: {activeUrl}</Text> : null}
-      {showQr && activeUrl ? (
-        <Box marginTop={1} flexDirection="column">
-          <Text dimColor>{renderTerminalQrBlock(activeUrl)}</Text>
-        </Box>
-      ) : null}
-      <Box marginTop={1}>
-        <Text dimColor>
-          [Enter] Toggle · [q] QR Code · [d] Disconnect · [Esc] Close
-        </Text>
+    <Dialog
+      title="Remote Control Bridge (/remote-control)"
+      overlayId="bridge-dialog"
+      onCancel={onClose}
+      footer={
+        <Byline>
+          <KeyboardShortcutHint shortcut="Enter" action="to toggle" />
+          {activeUrl ? (
+            <KeyboardShortcutHint shortcut="q" action="toggle QR" />
+          ) : null}
+          {state !== 'disconnected' && onDisconnect ? (
+            <KeyboardShortcutHint shortcut="d" action="disconnect" />
+          ) : null}
+          <KeyboardShortcutHint shortcut="Esc" action="to close" />
+        </Byline>
+      }
+    >
+      <Box flexDirection="column" gap={1}>
+        <ThemedText>{summary}</ThemedText>
+        {activeUrl ? (
+          <ThemedText color="suggestion">URL: {activeUrl}</ThemedText>
+        ) : null}
+        {showQr && activeUrl ? (
+          <Box flexDirection="column">
+            <ThemedText>{renderTerminalQrBlock(activeUrl)}</ThemedText>
+          </Box>
+        ) : null}
       </Box>
-    </Box>
+    </Dialog>
   )
 }

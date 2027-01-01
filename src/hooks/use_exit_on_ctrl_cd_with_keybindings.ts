@@ -10,35 +10,40 @@ export function useExitOnCtrlCDWithKeybindings(options?: {
   timeoutMs?: number
 }): ExitPromptState {
   const { exit } = useApp()
-  const [keyName, setKeyName] = useState<'ctrl+c' | 'ctrl+d' | null>(null)
+  const [keyName, setKeyName] = useState<'Ctrl-C' | 'Ctrl-D' | null>(null)
 
   const doExit = useCallback(() => {
     if (options?.onExit) options.onExit()
     else exit()
   }, [options?.onExit, exit])
 
-  const doublePress = useDoublePress(
-    doExit,
-    undefined,
-    options?.timeoutMs ?? DOUBLE_PRESS_TIMEOUT_MS,
-  )
+  const timeout = options?.timeoutMs ?? DOUBLE_PRESS_TIMEOUT_MS
+  const ctrlCDoublePress = useDoublePress(doExit, undefined, timeout)
+  const ctrlDDoublePress = useDoublePress(doExit, undefined, timeout)
 
   useKeybindings(
     {
       'app:interrupt': () => {
-        setKeyName('ctrl+c')
-        doublePress.trigger()
+        setKeyName('Ctrl-C')
+        ctrlCDoublePress.trigger()
       },
       'app:exit': () => {
-        setKeyName('ctrl+d')
-        doublePress.trigger()
+        setKeyName('Ctrl-D')
+        ctrlDDoublePress.trigger()
       },
     },
     { context: 'Global', isActive: options?.isActive ?? true },
   )
 
+  const pending =
+    keyName === 'Ctrl-C'
+      ? ctrlCDoublePress.pending
+      : keyName === 'Ctrl-D'
+        ? ctrlDDoublePress.pending
+        : false
+
   return {
-    pending: doublePress.pending,
-    keyName: doublePress.pending ? keyName : null,
+    pending,
+    keyName: pending ? (keyName as unknown as ExitPromptState['keyName']) : null,
   }
 }

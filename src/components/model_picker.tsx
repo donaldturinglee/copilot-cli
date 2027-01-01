@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
+import { useTerminalSize } from '../hooks/use_terminal_size.js'
 import { Box } from '../ink/components/box.js'
+import type { SelectOptionItem } from './custom_select/option_map.js'
 import { Select } from './custom_select/select.js'
 import { Dialog } from './design_system/dialog.js'
 import { ThemedText } from './design_system/themed_text.js'
@@ -73,6 +75,25 @@ export const AVAILABLE_MODELS = [
     label: '[Google Gemini] Gemini 2.0 Flash (gemini:gemini-2.0-flash)',
     description: 'Low-latency high-throughput Gemini model',
     provider: 'gemini',
+  },
+  // OpenRouter
+  {
+    id: 'openrouter:anthropic/claude-sonnet-4',
+    label: '[OpenRouter] Claude Sonnet 4 (openrouter:anthropic/claude-sonnet-4)',
+    description: 'Anthropic Claude Sonnet 4 routed via OpenRouter',
+    provider: 'openrouter',
+  },
+  {
+    id: 'openrouter:openai/gpt-4.1',
+    label: '[OpenRouter] GPT-4.1 (openrouter:openai/gpt-4.1)',
+    description: 'OpenAI GPT-4.1 routed via OpenRouter',
+    provider: 'openrouter',
+  },
+  {
+    id: 'openrouter:google/gemini-2.5-pro',
+    label: '[OpenRouter] Gemini 2.5 Pro (openrouter:google/gemini-2.5-pro)',
+    description: 'Google Gemini 2.5 Pro routed via OpenRouter',
+    provider: 'openrouter',
   },
   // Local (Ollama / LM Studio / vLLM)
   {
@@ -209,7 +230,14 @@ export function ModelPicker({
   onSelect,
   onCancel,
 }: ModelPickerProps): React.ReactNode {
-  const options = useMemo(() => {
+  const { rows } = useTerminalSize()
+  const [customModelId, setCustomModelId] = useState('')
+  const effectiveVisibleCount = Math.min(
+    visibleOptionCount,
+    Math.max(4, Math.floor((rows - 10) / 2)),
+  )
+
+  const presetOptions = useMemo(() => {
     const merged: Array<{
       id: string
       label: string
@@ -246,36 +274,66 @@ export function ModelPicker({
       }))
   }, [extraModels, filterProvider])
 
+  const options = useMemo<SelectOptionItem<string>[]>(
+    () =>
+      presetOptions.length === 0
+        ? []
+        : [
+            ...presetOptions,
+            {
+              type: 'input',
+              label: 'Enter custom model ID (e.g. ollama:deepseek-r1:14b)…',
+              placeholder:
+                'Enter custom model ID (e.g. ollama:deepseek-r1:14b)…',
+              value: '__custom_model_id__',
+              inputValue: customModelId,
+              onInputChange: setCustomModelId,
+              onInputSubmit: raw => {
+                const clean = raw.trim()
+                if (clean) onSelect(clean)
+              },
+            },
+          ],
+    [customModelId, onSelect, presetOptions],
+  )
+
   const defaultSelected = useMemo(() => {
-    if (currentModel && options.some(o => o.value === currentModel)) {
+    if (currentModel && presetOptions.some(o => o.value === currentModel)) {
       return currentModel
     }
-    return options[0]?.value ?? AVAILABLE_MODELS[0].id
-  }, [currentModel, options])
+    return presetOptions[0]?.value ?? AVAILABLE_MODELS[0].id
+  }, [currentModel, presetOptions])
 
+  const currentDisplay = currentModel ?? presetOptions[0]?.value ?? 'auto'
   const subtitle = filterProvider
-    ? `Current: ${currentModel ?? 'default (claude-sonnet-4-6)'} · Provider: ${filterProvider}`
-    : `Current: ${currentModel ?? 'default (claude-sonnet-4-6)'}`
+    ? `Current: ${currentDisplay} · Provider: ${filterProvider}`
+    : `Current: ${currentDisplay}`
 
   return (
     <Dialog
       title="Select Model (/model)"
       subtitle={subtitle}
-      width={78}
       overlayId="model-picker"
       onCancel={onCancel}
     >
       <Box flexDirection="column" gap={1}>
         <ThemedText dimColor>
-          Vendors: Anthropic · OpenAI · Google Gemini · Local (Ollama / LM Studio / vLLM)
+          Vendors: Anthropic · OpenAI · Google Gemini · Local (Ollama / LM Studio / vLLM) · OpenRouter
         </ThemedText>
         {options.length > 0 ? (
           <Select
             key={filterProvider ?? 'all'}
             defaultValue={defaultSelected}
-            visibleOptionCount={visibleOptionCount}
+            visibleOptionCount={effectiveVisibleCount}
             options={options}
-            onChange={onSelect}
+            onChange={val => {
+              if (val === '__custom_model_id__') {
+                const clean = customModelId.trim()
+                if (clean) onSelect(clean)
+                return
+              }
+              onSelect(val)
+            }}
             onCancel={onCancel}
           />
         ) : (
@@ -283,7 +341,6 @@ export function ModelPicker({
             No models match provider filter &quot;{filterProvider}&quot;.
           </ThemedText>
         )}
-        <ThemedText dimColor>Enter to apply · Esc to cancel</ThemedText>
       </Box>
     </Dialog>
   )

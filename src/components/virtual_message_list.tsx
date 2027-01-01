@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react'
 import { useVirtualScroll } from '../hooks/use_virtual_scroll.js'
 import { Box } from '../ink/components/box.js'
 import type { ScrollBoxHandle } from '../ink/components/scroll_box.js'
+import type { Tools } from '../tool.js'
 import type { DisplayListItem } from '../utilities/collapse_read_search.js'
 import { parseDisplayTags } from '../utilities/display_tags.js'
 import type { ToolResultLookup } from '../utilities/group_tool_uses.js'
@@ -22,6 +23,7 @@ export type VirtualMessageListProps = {
   showModel?: boolean
   highlightedItemId?: string | null
   jumpToIndex?: number | null
+  tools?: Tools
 }
 
 function getStickyPromptPreview(item: DisplayListItem): string | null {
@@ -60,11 +62,12 @@ export function VirtualMessageList({
   showModel = false,
   highlightedItemId = null,
   jumpToIndex = null,
+  tools,
 }: VirtualMessageListProps): React.ReactNode {
   const itemKeys = useMemo(() => items.map(item => item.id), [items])
   const { setStickyPrompt } = useScrollChrome()
 
-  const { range, topSpacer, bottomSpacer, measureRef, scrollToIndex } =
+  const { range, topSpacer, bottomSpacer, offsets, measureRef, scrollToIndex } =
     useVirtualScroll(
       scrollRef,
       itemKeys,
@@ -80,14 +83,20 @@ export function VirtualMessageList({
     }
   }, [jumpToIndex, items.length, scrollToIndex])
 
-  // Update sticky prompt header when scrolled past an earlier user turn
+  // Update sticky prompt header based on the item actually visible at scrollTop
   useEffect(() => {
     if (stickyBottom || scrollTop <= 2 || items.length === 0) {
       setStickyPrompt(null)
       return
     }
-    const [startIdx] = range
-    for (let i = Math.min(startIdx, items.length - 1); i >= 0; i--) {
+    let lo = 0
+    let hi = items.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if ((offsets[mid + 1] ?? 0) <= scrollTop) lo = mid + 1
+      else hi = mid
+    }
+    for (let i = Math.min(lo, items.length - 1); i >= 0; i--) {
       const preview = getStickyPromptPreview(items[i]!)
       if (preview) {
         setStickyPrompt({
@@ -98,7 +107,7 @@ export function VirtualMessageList({
       }
     }
     setStickyPrompt(null)
-  }, [stickyBottom, scrollTop, range, items, setStickyPrompt, scrollToIndex])
+  }, [stickyBottom, scrollTop, offsets, items, setStickyPrompt, scrollToIndex])
 
   const [startIndex, endIndex] = range
   const visibleSlice = items.slice(startIndex, endIndex)
@@ -123,6 +132,7 @@ export function VirtualMessageList({
             showModel={showModel}
             isHighlighted={highlightedItemId === item.id}
             measureRef={measureRef(item.id)}
+            tools={tools}
           />
         )
       })}

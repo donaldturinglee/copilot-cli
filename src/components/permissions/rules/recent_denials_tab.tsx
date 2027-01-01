@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import { FIGURES } from '../../../constants/figures.js'
 import { Box } from '../../../ink/components/box.js'
 import { useInput } from '../../../ink/hooks/use_input.js'
 import { useOptionalAppState } from '../../../state/app_state.js'
@@ -156,6 +157,19 @@ export function RecentDenialsTab({
     { isActive },
   )
 
+  const MAX_VISIBLE = 6
+  const startIdx = Math.max(
+    0,
+    Math.min(
+      selectedIndex - Math.floor(MAX_VISIBLE / 2),
+      Math.max(0, items.length - MAX_VISIBLE),
+    ),
+  )
+  const endIdx = Math.min(items.length, startIdx + MAX_VISIBLE)
+  const visibleItems = items.slice(startIdx, endIdx)
+  const hiddenAbove = startIdx
+  const hiddenBelow = Math.max(0, items.length - endIdx)
+
   return (
     <Box flexDirection="column" gap={1}>
       {items.length === 0 ? (
@@ -164,7 +178,15 @@ export function RecentDenialsTab({
         </ThemedText>
       ) : (
         <Box flexDirection="column">
-          {items.map((item, idx) => {
+          {hiddenAbove > 0 ? (
+            <Box paddingLeft={2}>
+              <ThemedText dimColor>
+                {FIGURES.arrowUp} {hiddenAbove} more above
+              </ThemedText>
+            </Box>
+          ) : null}
+          {visibleItems.map((item, relIdx) => {
+            const idx = startIdx + relIdx
             const focused = isActive && idx === selectedIndex
             const itemKey =
               item.id ?? `${item.toolName}:${item.display ?? ''}:${idx}`
@@ -172,7 +194,7 @@ export function RecentDenialsTab({
             const candidateExpr = formatRuleExpression(denialToAllowRule(item))
             return (
               <Box key={itemKey} flexDirection="column">
-                <Box flexDirection="row" gap={1}>
+                <Box flexDirection="row" flexWrap="wrap" gap={1}>
                   <ThemedText
                     bold={focused}
                     color={focused ? 'suggestion' : 'inactive'}
@@ -198,6 +220,13 @@ export function RecentDenialsTab({
               </Box>
             )
           })}
+          {hiddenBelow > 0 ? (
+            <Box paddingLeft={2}>
+              <ThemedText dimColor>
+                {FIGURES.arrowDown} {hiddenBelow} more below
+              </ThemedText>
+            </Box>
+          ) : null}
         </Box>
       )}
       {items.length > 0 ? (

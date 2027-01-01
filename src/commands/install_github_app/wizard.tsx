@@ -25,11 +25,15 @@ export type GithubAppSetupWizardProps = {
   defaultWorkflowType?: GithubActionWorkflowType
   defaultSecretName?: string
   defaultRuntime?: 'bun' | 'node'
+  defaultProvider?: string
+  defaultModel?: string
   onWriteWorkflow?: (opts: {
     repo?: string
     workflowType: GithubActionWorkflowType
     secretName: string
     nodeOrBun: 'bun' | 'node'
+    provider?: string
+    model?: string
   }) => Promise<string> | string
   onDone: (summary: string) => void
   onCancel: () => void
@@ -44,6 +48,8 @@ export function GithubAppSetupWizard({
   defaultWorkflowType = 'full',
   defaultSecretName = GITHUB_API_KEY_SECRET_NAME,
   defaultRuntime = 'bun',
+  defaultProvider,
+  defaultModel,
   onWriteWorkflow,
   onDone,
   onCancel,
@@ -85,11 +91,15 @@ export function GithubAppSetupWizard({
             workflowType,
             secretName: defaultSecretName,
             nodeOrBun: runtime,
+            provider: defaultProvider,
+            model: defaultModel,
           })
         : await scaffoldGithubActionWorkflow(effectiveCwd, {
             workflowType,
             secretName: defaultSecretName,
             nodeOrBun: runtime,
+            provider: defaultProvider as never,
+            model: defaultModel,
           })
       onDone(
         `Configured GitHub Actions (${workflowType}, ${runtime}, secret ${defaultSecretName}) at ${writtenPath}`,
@@ -102,9 +112,10 @@ export function GithubAppSetupWizard({
   return (
     <Dialog
       title="GitHub App & Actions Setup (/install-github-app)"
-      subtitle="Configure automated PR reviews and @mention workflows · Esc to cancel"
+      subtitle="Configure automated PR reviews and @mention workflows"
       width={78}
       overlayId="github-app-wizard"
+      isCancelActive={phase === 'select_workflow'}
       onCancel={onCancel}
     >
       <Box flexDirection="column" gap={1}>
@@ -187,7 +198,7 @@ export function GithubAppSetupWizard({
                 setRuntime(val as 'bun' | 'node')
                 setPhase('confirm_write')
               }}
-              onCancel={onCancel}
+              onCancel={() => setPhase('select_workflow')}
             />
           </Box>
         ) : null}
@@ -207,15 +218,24 @@ export function GithubAppSetupWizard({
                   description: `Creates ${GITHUB_ACTION_WORKFLOW_PATH}`,
                 },
                 {
+                  label: 'Back',
+                  value: 'back',
+                  description: 'Return to runtime selection',
+                },
+                {
                   label: 'Cancel',
                   value: 'cancel',
                   description: 'Exit without writing files',
                 },
               ]}
               onChange={val => {
+                if (val === 'back') {
+                  setPhase('select_runtime')
+                  return
+                }
                 void handleConfirmWrite(val)
               }}
-              onCancel={onCancel}
+              onCancel={() => setPhase('select_runtime')}
             />
           </Box>
         ) : null}

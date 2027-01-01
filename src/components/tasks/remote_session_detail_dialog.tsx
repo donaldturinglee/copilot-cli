@@ -22,7 +22,11 @@ import { formatReviewStageCounts } from './remote_session_progress.js'
 const MAX_LOG_LINES = 5
 
 export function getRemoteTaskSessionUrl(sessionId: string): string {
-  return `https://claude.ai/code/${encodeURIComponent(sessionId)}`
+  const configuredBase = process.env.COPILOT_REMOTE_SESSION_BASE_URL?.trim()
+  if (configuredBase) {
+    return `${configuredBase.replace(/\/+$/, '')}/${encodeURIComponent(sessionId)}`
+  }
+  return `copilot://session/${encodeURIComponent(sessionId)}`
 }
 
 export function formatToolUseSummary(log: readonly Message[]): string {
@@ -89,7 +93,11 @@ export function RemoteSessionDetailDialog({
   const sessionUrl = session.prUrl ?? getRemoteTaskSessionUrl(session.sessionId)
 
   const dispatchAction = (input: string, key: Key): boolean => {
-    if (key.escape || key.return || input === ' ') {
+    if (key.escape) {
+      ;(onBack ?? onDone)()
+      return true
+    }
+    if (key.return || input === ' ') {
       onDone()
       return true
     }
@@ -112,15 +120,11 @@ export function RemoteSessionDetailDialog({
     return false
   }
 
-  useInput((input, key) => {
-    dispatchAction(input, key)
-  })
-
-  const handleKeyDown = (e: KeyboardEvent): void => {
-    if (dispatchAction(e.input, e.key)) {
-      e.preventDefault()
+  useInput((input, key, event) => {
+    if (dispatchAction(input, key)) {
+      event.stopImmediatePropagation()
     }
-  }
+  })
 
   const title = session.isUltraplan
     ? `Ultraplan › ${session.title || session.description}`
@@ -139,12 +143,13 @@ export function RemoteSessionDetailDialog({
   const summaryLine = formatToolUseSummary(session.log)
 
   return (
-    <Box flexDirection="column" tabIndex={0} autoFocus onKeyDown={handleKeyDown}>
+    <Box flexDirection="column">
       <Dialog
         title={title}
         subtitle={subtitle}
         borderColor="background"
-        onCancel={onDone}
+        onCancel={onBack ?? onDone}
+        isCancelActive={false}
         width={Math.min(Math.max(48, columns - 4), 100)}
         footer={
           <Byline>

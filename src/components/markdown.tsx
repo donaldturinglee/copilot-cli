@@ -4,6 +4,7 @@ import React, { memo, useMemo, useRef } from 'react'
 import { BLOCKQUOTE_BAR } from '../constants/figures.js'
 import { Box } from '../ink/components/box.js'
 import { Link } from '../ink/components/link.js'
+import { NoSelect } from '../ink/components/no_select.js'
 import { Text } from '../ink/components/text.js'
 import { hashContent } from '../utilities/hash.js'
 import { Divider } from './design_system/divider.js'
@@ -17,11 +18,49 @@ const MD_SYNTAX_RE = /[*_`#[\]()>|~\\-]|^\d+\./m
 // 500-entry hash-keyed LRU cache for parsed marked TokenLists
 const LEXER_CACHE = new LRUCache<string, TokensList>({ max: 500 })
 
+/**
+ * Escape standalone single tildes (`~100ms to ~200ms`) outside fenced and
+ * inline code spans while preserving GFM double-tilde `~~strikethrough~~`
+ * and `~~~` code fences.
+ */
+function escapeSingleTildesOutsideCode(markdown: string): string {
+  if (!markdown.includes('~')) return markdown
+  const lines = markdown.split('\n')
+  let inFence = false
+  let fencePrefix = ''
+  return lines
+    .map(line => {
+      const trimmed = line.trimStart()
+      if (!inFence && (trimmed.startsWith('```') || trimmed.startsWith('~~~'))) {
+        inFence = true
+        fencePrefix = trimmed.slice(0, 3)
+        return line
+      }
+      if (inFence && trimmed.startsWith(fencePrefix)) {
+        inFence = false
+        fencePrefix = ''
+        return line
+      }
+      if (inFence) return line
+      // Preserve inline `...` code spans untouched
+      return line
+        .split(/(`+[^`]*`+)/g)
+        .map((segment, idx) =>
+          idx % 2 === 1
+            ? segment
+            : segment.replace(/(?<!~)~(?!~)/g, '\\~'),
+        )
+        .join('')
+    })
+    .join('\n')
+}
+
 export function cachedLexer(markdown: string): TokensList {
-  const key = `${markdown.length}:${hashContent(markdown)}`
+  const safeMd = escapeSingleTildesOutsideCode(markdown)
+  const key = `${safeMd.length}:${hashContent(safeMd)}`
   const hit = LEXER_CACHE.get(key)
   if (hit) return hit
-  const tokens = Lexer.lex(markdown)
+  const tokens = Lexer.lex(safeMd)
   LEXER_CACHE.set(key, tokens)
   return tokens
 }
@@ -113,7 +152,12 @@ function extractPlainText(tokens: Token[] | undefined): string {
     .join('')
 }
 
-function renderBlock(token: Token, key: number, width: number): React.ReactNode {
+function renderBlock(
+  token: Token,
+  key: number,
+  width: number,
+  dimColor = false,
+): React.ReactNode {
   switch (token.type) {
     case 'space':
       return null
@@ -124,8 +168,9 @@ function renderBlock(token: Token, key: number, width: number): React.ReactNode 
         <Box key={key} marginBottom={0}>
           <ThemedText
             bold
+            italic={h.depth === 3}
             underline={h.depth === 1}
-            color={h.depth <= 2 ? 'claude' : 'text'}
+            dimColor={dimColor}
           >
             {renderInline(h.tokens)}
           </ThemedText>
@@ -137,7 +182,7 @@ function renderBlock(token: Token, key: number, width: number): React.ReactNode 
       const p = token as Tokens.Paragraph
       return (
         <Box key={key}>
-          <Text>{renderInline(p.tokens)}</Text>
+          <Text dimColor={dimColor}>{renderInline(p.tokens)}</Text>
         </Box>
       )
     }
@@ -146,8 +191,13 @@ function renderBlock(token: Token, key: number, width: number): React.ReactNode 
       const c = token as Tokens.Code
       return (
         <Box key={key} flexDirection="column" marginY={0}>
-          {c.lang ? <ThemedText dimColor>{c.lang}</ThemedText> : null}
-          <HighlightedCode code={c.text} language={c.lang} width={width} />
+          <HighlightedCode
+            code={c.text}
+            language={c.lang}
+            width={width}
+            dim={dimColor}
+            showLineNumbers={false}
+          />
         </Box>
       )
     }
@@ -156,10 +206,20 @@ function renderBlock(token: Token, key: number, width: number): React.ReactNode 
       const bq = token as Tokens.Blockquote
       return (
         <Box key={key} flexDirection="row" gap={1}>
-          <ThemedText color="subtle">{BLOCKQUOTE_BAR}</ThemedText>
+          <NoSelect fromLeftEdge>
+            <ThemedText color="subtle">{BLOCKQUOTE_BAR}</ThemedText>
+          </NoSelect>
           <Box flexDirection="column" flexGrow={1}>
             {bq.tokens.map((inner, idx) =>
-              renderBlock(inner, idx, Math.max(10, width - 2)),
+              inner.type === 'paragraph' ? (
+                <Box key={idx}>
+                  <Text italic dimColor={dimColor}>
+                    {renderInline((inner as Tokens.Paragraph).tokens)}
+                  </Text>
+                </Box>
+              ) : (
+                renderBlock(inner, idx, Math.max(10, width - 2), dimColor)
+              ),
             )}
           </Box>
         </Box>
@@ -173,9 +233,11 @@ function renderBlock(token: Token, key: number, width: number): React.ReactNode 
         <Box key={key} flexDirection="column">
           {list.items.map((item, idx) => (
             <Box key={idx} flexDirection="row" gap={1}>
-              <ThemedText dimColor>
-                {list.ordered ? `${start + idx}.` : '•'}
-              </ThemedText>
+              <NoSelect fromLeftEdge>
+                <ThemedText dimColor>
+                  {list.ordered ? `${start + idx}.` : '•'}
+                </ThemedText>
+              </NoSelect>
               <Box flexDirection="column" flexGrow={1}>
                 {item.tokens.map((t, ti) =>
                   t.type === 'text' ? (
@@ -229,11 +291,13 @@ function renderBlock(token: Token, key: number, width: number): React.ReactNode 
 export type MarkdownProps = {
   children: string
   width?: number
+  dimColor?: boolean
 }
 
 export const Markdown = memo(function Markdown({
   children,
   width = 80,
+  dimColor = false,
 }: MarkdownProps): React.ReactNode {
   const trimmed = children ?? ''
   if (trimmed.length === 0) return null
@@ -242,7 +306,7 @@ export const Markdown = memo(function Markdown({
   if (!MD_SYNTAX_RE.test(trimmed)) {
     return (
       <Box flexDirection="column">
-        <Text>{trimmed}</Text>
+        <Text dimColor={dimColor}>{trimmed}</Text>
       </Box>
     )
   }
@@ -251,7 +315,7 @@ export const Markdown = memo(function Markdown({
 
   return (
     <Box flexDirection="column" gap={1}>
-      {tokens.map((token, idx) => renderBlock(token, idx, width))}
+      {tokens.map((token, idx) => renderBlock(token, idx, width, dimColor))}
     </Box>
   )
 })

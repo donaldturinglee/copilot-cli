@@ -1,14 +1,19 @@
-import React, { memo } from 'react'
+import type { StructuredPatchHunk } from 'diff'
+import React, { memo, useMemo } from 'react'
 import { Box } from '../ink/components/box.js'
 import { ThemedText } from './design_system/themed_text.js'
-import { FileEditToolDiff } from './file_edit_tool_diff.js'
-import { FilePathLink } from './file_path_link.js'
+import {
+  computeFileEditHunks,
+  countHunkLineChanges,
+  FileEditToolDiff,
+} from './file_edit_tool_diff.js'
 import { MessageResponse } from './message_response.js'
 
 export type FileEditToolUpdatedMessageProps = {
   filePath: string
   oldString: string
   newString: string
+  structuredPatch?: readonly StructuredPatchHunk[]
   width?: number
 }
 
@@ -17,24 +22,33 @@ export const FileEditToolUpdatedMessage = memo(
     filePath,
     oldString,
     newString,
+    structuredPatch,
     width = 76,
   }: FileEditToolUpdatedMessageProps): React.ReactNode {
-    const added = newString.split('\n').length
-    const removed = oldString.split('\n').length
+    const hunks = useMemo(
+      () =>
+        computeFileEditHunks(filePath, oldString, newString, structuredPatch),
+      [filePath, oldString, newString, structuredPatch],
+    )
+    const { added, removed } = useMemo(
+      () => countHunkLineChanges(hunks),
+      [hunks],
+    )
+
     return (
       <MessageResponse>
         <Box flexDirection="column">
-          <Box flexDirection="row" gap={1}>
-            <ThemedText color="success">Updated</ThemedText>
-            <FilePathLink filePath={filePath} />
-            <ThemedText dimColor>
-              (+{added} / -{removed} lines)
-            </ThemedText>
-          </Box>
+          <ThemedText dimColor>
+            Added <ThemedText bold>{added}</ThemedText>{' '}
+            {added === 1 ? 'line' : 'lines'}, removed{' '}
+            <ThemedText bold>{removed}</ThemedText>{' '}
+            {removed === 1 ? 'line' : 'lines'}
+          </ThemedText>
           <FileEditToolDiff
             filePath={filePath}
             oldString={oldString}
             newString={newString}
+            structuredPatch={hunks}
             width={width}
           />
         </Box>

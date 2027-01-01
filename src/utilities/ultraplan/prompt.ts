@@ -58,7 +58,7 @@ export function buildUltraplanPrompt(
   options?: { seedPlan?: string },
 ): string {
   const sections: string[] = [
-    'You are running an interactive Ultraplan session in Claude Code on the web.',
+    'You are running an interactive Ultraplan session in Copilot CLI.',
     'Explore the repository thoroughly before proposing changes:',
     '1. Map the affected architecture, types, and invariants across files.',
     '2. Identify edge cases, failure modes, and verification strategy.',

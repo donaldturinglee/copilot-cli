@@ -47,6 +47,7 @@ import {
   getSkillDirCommands,
 } from './skills/load_skills_dir.js'
 import type { Command } from './types/command.js'
+import { isClaudeInChromeEnabled } from './utilities/claude_in_chrome/index.js'
 import { getCwd } from './utilities/cwd.js'
 import { isBareMode, isEnvTruthy } from './utilities/env_utils.js'
 import {
@@ -80,12 +81,21 @@ const BUILTIN_COMMANDS: readonly Command[] = [
   pluginSlashCommand,
   reloadPluginsSlashCommand,
   sessionCommand,
+  desktopCommand,
+  mobileCommand,
+  bridgeCommand,
+  bridgeKickCommand,
+  remoteEnvCommand,
+  remoteSetupCommand,
+  ultraplanCommand,
   reviewCommand,
   installCommand,
   installGithubAppCommand,
   installSlackAppCommand,
   ideCommand,
   voiceCommand,
+  passesCommand,
+  upgradeCommand,
 ]
 
 let dynamicCommands: Command[] = []
@@ -145,8 +155,15 @@ export async function getCommands(cwd: string = getCwd()): Promise<Command[]> {
   }
 
   const loadPromise = (async (): Promise<Command[]> => {
+    const optionalFeatureCommands = isClaudeInChromeEnabled()
+      ? [chromeCommand]
+      : []
     if (isBareMode() || isEnvTruthy(process.env.COPILOT_CLI_SIMPLE)) {
-      return deduplicateCommands([BUILTIN_COMMANDS, dynamicCommands])
+      return deduplicateCommands([
+        BUILTIN_COMMANDS,
+        optionalFeatureCommands,
+        dynamicCommands,
+      ])
     }
 
     ensureBundledInitialized()
@@ -161,6 +178,7 @@ export async function getCommands(cwd: string = getCwd()): Promise<Command[]> {
     ])
     return deduplicateCommands([
       BUILTIN_COMMANDS,
+      optionalFeatureCommands,
       bundled,
       skillCommands,
       pluginCommands,
@@ -178,12 +196,16 @@ export async function getCommands(cwd: string = getCwd()): Promise<Command[]> {
  */
 export function getAllCommands(extraCommands?: readonly Command[]): Command[] {
   ensureBundledInitialized()
+  const optionalFeatureCommands = isClaudeInChromeEnabled()
+    ? [chromeCommand]
+    : []
   const bundled =
     isBareMode() || isEnvTruthy(process.env.COPILOT_CLI_SIMPLE)
       ? []
       : getBundledSkillCommands()
   return deduplicateCommands([
     BUILTIN_COMMANDS,
+    optionalFeatureCommands,
     bundled,
     lastLoadedExtensionCommands,
     dynamicCommands,

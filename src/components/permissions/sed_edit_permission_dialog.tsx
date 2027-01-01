@@ -1,14 +1,14 @@
 import { readFileSync, statSync } from 'fs'
-import React, { useMemo } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { Box } from '../../ink/components/box.js'
 import { parseSedCommand } from '../../tools/bash_tool/sed_edit_parser.js'
 import { expandPath } from '../../utilities/path.js'
 import { permissionRuleValueToString } from '../../utilities/permissions/permission_rule_parser.js'
 import { Select } from '../custom_select/select.js'
-import { Dialog } from '../design_system/dialog.js'
 import { ThemedBox } from '../design_system/themed_box.js'
 import { ThemedText } from '../design_system/themed_text.js'
 import { FileEditToolDiff } from '../file_edit_tool_diff.js'
+import { PermissionDialog } from './permission_dialog.js'
 import {
   buildAlwaysAllowRuleForTool,
   buildAlwaysAllowUpdate,
@@ -321,18 +321,28 @@ export function SedEditPermissionDialog({
     [parsed.files, parsed.scripts],
   )
 
+  const [feedback, setFeedback] = useState('')
   const toolName = request.toolName || 'Bash'
   const ruleLabel = permissionRuleValueToString(
     buildAlwaysAllowRuleForTool(toolName, request.input),
   )
+  const allowSessionEdits = useCallback(() => {
+    onResolve({
+      behavior: 'allow',
+      updatedPermissions: [
+        { type: 'setMode', mode: 'acceptEdits', destination: 'session' },
+      ],
+    })
+  }, [onResolve])
 
   return (
-    <Dialog
+    <PermissionDialog
       title="Sed in-place edit approval"
       subtitle={request.askDecision?.message ?? 'Approve sed in-place file edit'}
-      borderColor="permission"
+      color="permission"
       width={width}
       overlayId={`perm-${request.id}`}
+      onCycleMode={allowSessionEdits}
       onCancel={() =>
         onResolve({
           behavior: 'deny',
@@ -342,8 +352,10 @@ export function SedEditPermissionDialog({
     >
       <Box flexDirection="column" gap={1}>
         <ThemedBox
-          borderStyle="single"
-          borderColor="bashBorder"
+          borderStyle="dashed"
+          borderColor="subtle"
+          borderLeft={false}
+          borderRight={false}
           paddingX={1}
           flexDirection="column"
         >
@@ -383,6 +395,7 @@ export function SedEditPermissionDialog({
           </Box>
         ))}
 
+        <ThemedText>Do you want to apply this sed edit?</ThemedText>
         <Select
           options={[
             { label: 'Yes, approve sed edit', value: 'once' },
@@ -392,6 +405,23 @@ export function SedEditPermissionDialog({
               description: 'Save to .copilot/settings.local.json',
             },
             { label: 'No, reject sed edit', value: 'deny' },
+            {
+              type: 'input',
+              label: 'Tell Copilot what to do differently…',
+              placeholder: 'Tell Copilot what to do differently…',
+              value: 'deny_feedback',
+              inputValue: feedback,
+              onInputChange: setFeedback,
+              onInputSubmit: text => {
+                const clean = text.trim()
+                onResolve({
+                  behavior: 'deny',
+                  message: clean
+                    ? `User rejected sed in-place edit: ${clean}`
+                    : 'User rejected sed in-place edit.',
+                })
+              },
+            },
           ]}
           onChange={choice => {
             if (choice === 'once') {
@@ -416,6 +446,6 @@ export function SedEditPermissionDialog({
           }}
         />
       </Box>
-    </Dialog>
+    </PermissionDialog>
   )
 }

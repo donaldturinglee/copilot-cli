@@ -35,10 +35,11 @@ export function MCPToolListView({
       <Dialog
         title={`Tools for ${server.name}`}
         subtitle="0 tools"
+        dismissOnEnter={true}
         onCancel={onBack}
       >
         <ThemedText dimColor>
-          No tools exposed by this MCP server. Press Esc to go back.
+          No tools exposed by this MCP server.
         </ThemedText>
       </Dialog>
     )

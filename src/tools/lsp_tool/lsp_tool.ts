@@ -28,6 +28,11 @@ import { buildTool, type ToolUseContext } from '../../tool.js'
 import { getEmptyToolPermissionContext } from '../../types/permissions.js'
 import { getCwd } from '../../utilities/cwd.js'
 import { isEnoent } from '../../utilities/errors.js'
+import {
+  renderLspToolErrorMessage,
+  renderLspToolResultMessage,
+  renderLspToolUseMessage,
+} from './ui.js'
 import { execFileNoThrowWithCwd } from '../../utilities/exec_file_no_throw.js'
 import { expandPath } from '../../utilities/path.js'
 import { checkReadPermissionForTool } from '../../utilities/permissions/rule_matching.js'
@@ -135,8 +140,20 @@ export const LSPTool = buildTool<LspToolInput, LspToolOutput>({
     return input.filePath
   },
 
-  userFacingName(input) {
-    return input?.operation ? `LSP(${input.operation})` : LSP_TOOL_NAME
+  userFacingName() {
+    return LSP_TOOL_NAME
+  },
+
+  renderToolUseMessage(input) {
+    return renderLspToolUseMessage(input)
+  },
+
+  renderToolResultMessage(output) {
+    return renderLspToolResultMessage(output)
+  },
+
+  renderToolUseErrorMessage(result) {
+    return renderLspToolErrorMessage(result)
   },
 
   toAutoClassifierInput(input) {

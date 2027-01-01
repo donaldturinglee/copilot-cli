@@ -1,8 +1,10 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Box } from '../../ink/components/box.js'
-import { Text } from '../../ink/components/text.js'
 import { useInput } from '../../ink/hooks/use_input.js'
 import type { SettingsJson } from '../../utilities/settings/types.js'
+import { Select } from '../custom_select/select.js'
+import { Dialog } from '../design_system/dialog.js'
+import { ThemedText } from '../design_system/themed_text.js'
 import {
   extractDangerousSettings,
   formatDangerousSettingsList,
@@ -19,58 +21,49 @@ export function ManagedSettingsSecurityDialog({
   onAccept,
   onReject,
 }: ManagedSettingsSecurityDialogProps): React.ReactNode {
-  const [selected, setSelected] = useState<'accept' | 'reject'>('accept')
   const dangerous = extractDangerousSettings(settings)
   const items = formatDangerousSettingsList(dangerous)
 
-  useInput((input, key) => {
-    if (key.escape || input === 'n') {
-      onReject()
-      return
-    }
-    if (input === 'y') {
+  useInput((input, _key, event) => {
+    if (input === 'y' || input === 'Y') {
       onAccept()
-      return
-    }
-    if (key.upArrow || key.downArrow || key.tab) {
-      setSelected(prev => (prev === 'accept' ? 'reject' : 'accept'))
-      return
-    }
-    if (key.return) {
-      if (selected === 'accept') onAccept()
-      else onReject()
+      event.stopImmediatePropagation()
     }
   })
 
   return (
-    <Box
-      flexDirection="column"
-      borderStyle="round"
-      borderColor="yellow"
-      paddingX={1}
+    <Dialog
+      title="Organization Managed Settings Approval Required"
+      color="warning"
+      overlayId="managed-settings-security-dialog"
+      onCancel={onReject}
     >
-      <Text bold color="yellow">
-        Organization Managed Settings Approval Required
-      </Text>
-      <Text>
-        Your organization administrator pushed remote managed settings that can
-        execute shell commands or modify environment variables:
-      </Text>
-      <Box flexDirection="column" marginY={1}>
-        {items.map(item => (
-          <Text key={item} color="cyan">
-            • {item}
-          </Text>
-        ))}
+      <Box flexDirection="column" gap={1}>
+        <ThemedText>
+          Your organization administrator pushed remote managed settings that
+          can execute shell commands or modify environment variables:
+        </ThemedText>
+        {items.length > 0 ? (
+          <Box flexDirection="column">
+            {items.map(item => (
+              <ThemedText key={item} color="suggestion">
+                • {item}
+              </ThemedText>
+            ))}
+          </Box>
+        ) : null}
+        <Select<'accept' | 'reject'>
+          options={[
+            { label: 'Accept and continue', value: 'accept' },
+            { label: 'Reject and exit', value: 'reject' },
+          ]}
+          onChange={choice => {
+            if (choice === 'accept') onAccept()
+            else onReject()
+          }}
+          onCancel={onReject}
+        />
       </Box>
-      <Box flexDirection="column">
-        <Text color={selected === 'accept' ? 'green' : undefined}>
-          {selected === 'accept' ? '❯ ' : '  '}Accept and continue
-        </Text>
-        <Text color={selected === 'reject' ? 'red' : undefined}>
-          {selected === 'reject' ? '❯ ' : '  '}Reject and exit
-        </Text>
-      </Box>
-    </Box>
+    </Dialog>
   )
 }

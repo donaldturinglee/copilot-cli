@@ -17,7 +17,6 @@ export function Feedback({
   return (
     <Dialog
       title="Send Feedback (/feedback)"
-      subtitle="Enter to submit · Esc to cancel"
       width={70}
       overlayId="feedback-dialog"
       onCancel={onCancel}

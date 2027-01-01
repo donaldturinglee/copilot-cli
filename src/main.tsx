@@ -1227,7 +1227,7 @@ export function createCliProgram(argv: string[] = process.argv) {
     profileCheckpoint('preAction_after_init')
 
     if (!isEnvTruthy(process.env.COPILOT_CLI_DISABLE_TERMINAL_TITLE)) {
-      process.title = 'claude'
+      process.title = 'copilot'
     }
 
     runtimeHooks.onInitSinks?.()

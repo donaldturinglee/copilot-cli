@@ -81,6 +81,7 @@ export async function checkManagedSettingsSecurity(
           resolve('rejected')
         }}
       />,
+      { exitOnCtrlC: false },
     )
   })
 }

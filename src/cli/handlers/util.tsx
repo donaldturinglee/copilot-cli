@@ -74,6 +74,7 @@ export async function doctorHandler(options?: {
           <Text>Press Esc to exit</Text>
         </Box>
       </App>,
+      { exitOnCtrlC: false },
     )
   })
   if (!options?.skipExit) {

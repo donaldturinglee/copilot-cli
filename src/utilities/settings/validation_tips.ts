@@ -1,4 +1,4 @@
-const DOCS_BASE_URL = 'https://code.claude.com/docs/en'
+const DOCS_BASE_URL = 'https://github.com/donaldturinglee/copilot-cli#readme'
 
 export type ValidationTip = {
   suggestion?: string

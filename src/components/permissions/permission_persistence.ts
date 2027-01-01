@@ -10,16 +10,48 @@ import {
   updateSettingsForSource,
 } from '../../utilities/settings/settings.js'
 
+const TRANSPARENT_SHELL_WRAPPERS = new Set([
+  'env',
+  'command',
+  'nohup',
+  'time',
+  'nice',
+])
+
+const PRIVILEGE_ESCALATION_BINARIES = new Set(['sudo', 'su', 'doas', 'pkexec'])
+
 export function buildAlwaysAllowRuleForTool(
   toolName: string,
   input: Record<string, unknown>,
 ): PermissionRuleValue {
   if (toolName === 'Bash' || toolName === 'PowerShell') {
     const cmd = typeof input.command === 'string' ? input.command.trim() : ''
-    const firstToken = cmd.split(/\s+/)[0]
-    if (firstToken) {
-      return { toolName, ruleContent: `${firstToken}:*` }
+    if (!cmd) return { toolName }
+
+    const hasShellOperators = /[;&|><`\n]|\$\(/.test(cmd)
+    const tokens = cmd.split(/\s+/)
+    let idx = 0
+    while (idx < tokens.length) {
+      const tok = tokens[idx]!
+      if (
+        /^[A-Za-z_][A-Za-z0-9_]*=/.test(tok) ||
+        TRANSPARENT_SHELL_WRAPPERS.has(tok)
+      ) {
+        idx++
+        continue
+      }
+      break
     }
+
+    const execToken = tokens[idx]
+    if (!execToken) return { toolName }
+
+    if (PRIVILEGE_ESCALATION_BINARIES.has(execToken) || hasShellOperators) {
+      const singleLine = cmd.replace(/\s+/g, ' ').trim()
+      return singleLine ? { toolName, ruleContent: singleLine } : { toolName }
+    }
+
+    return { toolName, ruleContent: `${execToken}:*` }
   }
   if (toolName === 'WebFetch' && typeof input.url === 'string') {
     try {

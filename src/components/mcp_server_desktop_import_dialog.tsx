@@ -28,11 +28,12 @@ export function MCPServerDesktopImportDialog({
   if (names.length === 0) {
     return (
       <Dialog
-        title="Import from Claude Desktop"
+        title="Import MCP Servers from Desktop Client"
+        dismissOnEnter={true}
         onCancel={() => onComplete(0)}
       >
         <ThemedText dimColor>
-          No MCP servers found in claude_desktop_config.json.
+          No external desktop MCP server configuration found.
         </ThemedText>
       </Dialog>
     )
@@ -40,7 +41,7 @@ export function MCPServerDesktopImportDialog({
 
   return (
     <Dialog
-      title="Import MCP Servers from Claude Desktop"
+      title="Import MCP Servers from Desktop Client"
       subtitle={`Target scope: ${scope}`}
       onCancel={() => onComplete(0)}
     >

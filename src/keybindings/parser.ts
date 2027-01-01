@@ -15,9 +15,23 @@ const KEY_ALIASES: Record<string, string> = {
   pgdown: 'pagedown',
   spc: 'space',
   ' ': 'space',
+  '↑': 'up',
+  '↓': 'down',
+  '←': 'left',
+  '→': 'right',
 }
 
 export function parseKeystroke(raw: string): ParsedKeystroke | null {
+  if (raw === ' ') {
+    return {
+      key: 'space',
+      ctrl: false,
+      alt: false,
+      shift: false,
+      meta: false,
+      super: false,
+    }
+  }
   const trimmed = raw.trim()
   if (trimmed.length === 0) return null
 
@@ -32,7 +46,23 @@ export function parseKeystroke(raw: string): ParsedKeystroke | null {
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]!
     const lower = part.toLowerCase()
-    if (i < parts.length - 1 || ['ctrl', 'control', 'alt', 'opt', 'option', 'meta', 'shift', 'cmd', 'command', 'super'].includes(lower)) {
+    if (
+      i < parts.length - 1 ||
+      [
+        'ctrl',
+        'control',
+        'alt',
+        'opt',
+        'option',
+        'meta',
+        'shift',
+        'cmd',
+        'command',
+        'super',
+        'win',
+        'windows',
+      ].includes(lower)
+    ) {
       if (lower === 'ctrl' || lower === 'control') {
         ctrl = true
         continue
@@ -51,7 +81,13 @@ export function parseKeystroke(raw: string): ParsedKeystroke | null {
         shift = true
         continue
       }
-      if (lower === 'cmd' || lower === 'command' || lower === 'super') {
+      if (
+        lower === 'cmd' ||
+        lower === 'command' ||
+        lower === 'super' ||
+        lower === 'win' ||
+        lower === 'windows'
+      ) {
         superKey = true
         continue
       }
@@ -72,6 +108,10 @@ export function parseKeystroke(raw: string): ParsedKeystroke | null {
 }
 
 export function parseChord(raw: string): ParsedKeystroke[] | null {
+  if (raw === ' ') {
+    const single = parseKeystroke(' ')
+    return single ? [single] : null
+  }
   const steps = raw.trim().split(/\s+/).filter(Boolean)
   if (steps.length === 0) return null
   const chord: ParsedKeystroke[] = []

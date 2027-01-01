@@ -7,6 +7,7 @@
  * - Exposes quick actions to inspect the auto-memory and team-memory directories
  */
 
+import { join } from 'path'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Box } from '../../ink/components/box.js'
 import {
@@ -22,6 +23,8 @@ import {
   getMemoryFiles,
   type MemoryFileInfo,
 } from '../../utilities/claudemd.js'
+import { getCwd } from '../../utilities/cwd.js'
+import { getClaudeConfigHomeDir } from '../../utilities/env_utils.js'
 import { updateSettingsForSource } from '../../utilities/settings/settings.js'
 import type { SelectOptionItem } from '../custom_select/option_map.js'
 import { Select } from '../custom_select/select.js'
@@ -106,6 +109,7 @@ export function MemoryFileSelector({
 
   const options = useMemo<SelectOptionItem<string>[]>(() => {
     const items: SelectOptionItem<string>[] = []
+    const existingPaths = new Set(files.map(f => f.path))
 
     for (const file of files) {
       const depth = depths.get(file.path) ?? 0
@@ -116,6 +120,31 @@ export function MemoryFileSelector({
         value: file.path,
         description: `${file.type}${file.isConditional ? ' (conditional)' : ''}`,
       })
+    }
+
+    if (injectedFiles === undefined) {
+      const projectCandidate = join(getCwd(), 'INSTRUCTIONS.md')
+      const projectClaude = join(getCwd(), 'CLAUDE.md')
+      if (
+        !existingPaths.has(projectCandidate) &&
+        !existingPaths.has(projectClaude)
+      ) {
+        items.push({
+          label: `${getRelativeMemoryPath(projectCandidate)} (new)`,
+          value: projectCandidate,
+          description: 'Create project instructions file',
+        })
+      }
+
+      const userCandidate = join(getClaudeConfigHomeDir(), 'INSTRUCTIONS.md')
+      const userClaude = join(getClaudeConfigHomeDir(), 'CLAUDE.md')
+      if (!existingPaths.has(userCandidate) && !existingPaths.has(userClaude)) {
+        items.push({
+          label: `${getRelativeMemoryPath(userCandidate)} (new)`,
+          value: userCandidate,
+          description: 'Create global user instructions file',
+        })
+      }
     }
 
     items.push({
@@ -145,7 +174,15 @@ export function MemoryFileSelector({
     }
 
     return items
-  }, [files, depths, autoMemOn, autoDreamOn, autoMemDir, teamMemDir])
+  }, [
+    files,
+    depths,
+    injectedFiles,
+    autoMemOn,
+    autoDreamOn,
+    autoMemDir,
+    teamMemDir,
+  ])
 
   const handleChange = (value: string): void => {
     if (value === ACTION_TOGGLE_AUTO_MEM) {
@@ -184,7 +221,7 @@ export function MemoryFileSelector({
   return (
     <Dialog title="Memory & Instructions" onCancel={onCancel}>
       <Box flexDirection="column" gap={1}>
-        <ThemedText color="secondary">
+        <ThemedText dimColor>
           Select an instruction file to view/edit, or toggle persistent memory
           settings:
         </ThemedText>

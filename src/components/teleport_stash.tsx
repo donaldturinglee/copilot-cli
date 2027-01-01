@@ -1,7 +1,8 @@
 import React from 'react'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 import { useInput } from '../ink/hooks/use_input.js'
+import { Dialog } from './design_system/dialog.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type TeleportStashProps = {
   dirtyFileCount: number
@@ -14,33 +15,34 @@ export function TeleportStash({
   onStashAndContinue,
   onCancel,
 }: TeleportStashProps): React.ReactNode {
-  useInput((input, key) => {
-    if (key.escape || input === 'n') {
-      onCancel()
-      return
-    }
-    if (key.return || input === 's' || input === 'y') {
+  useInput((input, key, event) => {
+    if (
+      key.return ||
+      input === 's' ||
+      input === 'S' ||
+      input === 'y' ||
+      input === 'Y'
+    ) {
       onStashAndContinue()
+      event.stopImmediatePropagation()
     }
   })
 
   return (
-    <Box
-      flexDirection="column"
-      borderStyle="round"
-      borderColor="yellow"
-      paddingX={1}
+    <Dialog
+      title={`Uncommitted Local Changes (${dirtyFileCount} file${dirtyFileCount === 1 ? '' : 's'})`}
+      color="warning"
+      overlayId="teleport-stash-dialog"
+      onCancel={onCancel}
     >
-      <Text bold color="yellow">
-        Uncommitted Local Changes ({dirtyFileCount} file
-        {dirtyFileCount === 1 ? '' : 's'})
-      </Text>
-      <Text>
-        Stash local modifications before checking out the teleported branch?
-      </Text>
-      <Box marginTop={1}>
-        <Text dimColor>[Enter/s] Stash & Continue · [Esc/n] Cancel</Text>
+      <Box flexDirection="column" gap={1}>
+        <ThemedText>
+          Stash local modifications before checking out the teleported branch?
+        </ThemedText>
+        <ThemedText dimColor>
+          Enter or s to stash &amp; continue · Esc or n to cancel
+        </ThemedText>
       </Box>
-    </Box>
+    </Dialog>
   )
 }

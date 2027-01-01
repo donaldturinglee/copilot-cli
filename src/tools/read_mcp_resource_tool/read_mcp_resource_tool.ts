@@ -41,6 +41,8 @@ export interface ReadMcpResourceOutput {
   contents: ReadMcpResourceOutputItem[]
 }
 
+import { renderReadMcpResourceResult } from './ui.js'
+
 export const ReadMcpResourceTool = buildTool<
   ReadMcpResourceInput,
   ReadMcpResourceOutput
@@ -55,10 +57,18 @@ export const ReadMcpResourceTool = buildTool<
   isConcurrencySafe: () => true,
   isDestructive: () => false,
 
-  userFacingName(input) {
+  userFacingName() {
+    return 'ReadMcpResource'
+  },
+
+  renderToolUseMessage(input) {
     return input?.server && input?.uri
-      ? `ReadMcpResource(${input.server}:${input.uri})`
-      : 'ReadMcpResource'
+      ? `${input.server}:${input.uri}`
+      : null
+  },
+
+  renderToolResultMessage(output) {
+    return renderReadMcpResourceResult(output)
   },
 
   async description() {

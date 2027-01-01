@@ -1,5 +1,7 @@
 import React from 'react'
+import { FIGURES } from '../../constants/figures.js'
 import { Box } from '../../ink/components/box.js'
+import { ThemedText } from '../design_system/themed_text.js'
 import type { SelectOptionItem } from './option_map.js'
 import { SelectOption } from './select_option.js'
 import { useMultiSelectState } from './use_multi_select_state.js'
@@ -41,8 +43,18 @@ export function SelectMulti<T extends string = string>({
     isDisabled,
   })
 
+  const hiddenAbove = state.visibleFromIndex
+  const hiddenBelow = Math.max(0, options.length - state.visibleToIndex)
+
   return (
     <Box flexDirection="column">
+      {hiddenAbove > 0 ? (
+        <Box paddingLeft={2}>
+          <ThemedText dimColor>
+            {FIGURES.arrowUp} {hiddenAbove} more above
+          </ThemedText>
+        </Box>
+      ) : null}
       {state.visibleOptions.map(opt => (
         <SelectOption
           key={opt.value}
@@ -54,6 +66,13 @@ export function SelectMulti<T extends string = string>({
           multi={true}
         />
       ))}
+      {hiddenBelow > 0 ? (
+        <Box paddingLeft={2}>
+          <ThemedText dimColor>
+            {FIGURES.arrowDown} {hiddenBelow} more below
+          </ThemedText>
+        </Box>
+      ) : null}
     </Box>
   )
 }

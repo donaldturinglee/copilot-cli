@@ -1,6 +1,6 @@
 import React from 'react'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type AutoUpdaterProps = {
   updatingVersion?: string | null
@@ -16,23 +16,25 @@ export function AutoUpdater({
   if (error) {
     return (
       <Box>
-        <Text color="red">Auto-update failed: {error}</Text>
+        <ThemedText color="error">Auto-update failed: {error}</ThemedText>
       </Box>
     )
   }
   if (updatingVersion) {
     return (
       <Box>
-        <Text dimColor>Downloading update v{updatingVersion}…</Text>
+        <ThemedText dimColor>
+          Downloading update v{updatingVersion}…
+        </ThemedText>
       </Box>
     )
   }
   if (updatedVersion) {
     return (
       <Box>
-        <Text color="green">
+        <ThemedText color="success">
           Update v{updatedVersion} installed — restart to apply
-        </Text>
+        </ThemedText>
       </Box>
     )
   }

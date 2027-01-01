@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { OptionMap, type SelectOptionItem } from './option_map.js'
 
 export type UseSelectStateOptions<T extends string = string> = {
@@ -18,6 +18,7 @@ export type SelectState<T extends string = string> = {
   focusNextOption: () => void
   focusPreviousOption: () => void
   selectFocusedOption: () => void
+  selectOptionAtIndex: (index: number) => boolean
   setFocusedValue: (value: T) => void
 }
 
@@ -34,10 +35,31 @@ export function useSelectState<T extends string = string>({
       ? defaultValue
       : options.find(o => !o.disabled)?.value
 
-  const [focusedValue, setFocusedValueState] = useState<T | undefined>(
+  const [focusedValueState, setFocusedValueState] = useState<T | undefined>(
     initialFocus,
   )
   const [selectedValue, setSelectedValue] = useState<T | undefined>(defaultValue)
+
+  const focusedValue = useMemo<T | undefined>(() => {
+    if (focusedValueState !== undefined) {
+      const existing = map.get(focusedValueState)
+      if (existing && !existing.disabled) return focusedValueState
+    }
+    if (defaultValue !== undefined) {
+      const def = map.get(defaultValue)
+      if (def && !def.disabled) return defaultValue
+    }
+    return options.find(o => !o.disabled)?.value
+  }, [focusedValueState, defaultValue, map, options])
+
+  useEffect(() => {
+    if (focusedValue !== focusedValueState) {
+      setFocusedValueState(focusedValue)
+      if (focusedValue !== undefined && focusedValueState !== undefined) {
+        onFocus?.(focusedValue)
+      }
+    }
+  }, [focusedValue, focusedValueState, onFocus])
 
   const setFocusedValue = useCallback(
     (value: T) => {
@@ -75,6 +97,26 @@ export function useSelectState<T extends string = string>({
     onChange?.(focusedValue)
   }, [focusedValue, map, onChange])
 
+  const selectOptionAtIndex = useCallback(
+    (index: number): boolean => {
+      const target = options[index]
+      if (!target || target.disabled) return false
+      setFocusedValueState(target.value)
+      onFocus?.(target.value)
+      if (target.type === 'input') {
+        const trimmed = (target.inputValue ?? '').trim()
+        if (trimmed.length > 0 && target.onInputSubmit) {
+          target.onInputSubmit(target.inputValue ?? '')
+        }
+        return true
+      }
+      setSelectedValue(target.value)
+      onChange?.(target.value)
+      return true
+    },
+    [options, onFocus, onChange],
+  )
+
   const focusedIdx = focusedValue ? (map.get(focusedValue)?.index ?? 0) : 0
   const maxVisible = Math.max(1, visibleOptionCount)
   const visibleFromIndex = Math.max(
@@ -96,6 +138,7 @@ export function useSelectState<T extends string = string>({
     focusNextOption,
     focusPreviousOption,
     selectFocusedOption,
+    selectOptionAtIndex,
     setFocusedValue,
   }
 }

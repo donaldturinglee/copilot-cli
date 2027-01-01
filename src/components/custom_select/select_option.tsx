@@ -5,6 +5,8 @@ import { ThemedText } from '../design_system/themed_text.js'
 
 export type SelectOptionProps = {
   label: string
+  index?: number
+  hideIndex?: boolean
   description?: string
   isFocused: boolean
   isSelected: boolean
@@ -14,6 +16,8 @@ export type SelectOptionProps = {
 
 export function SelectOption({
   label,
+  index,
+  hideIndex = false,
   description,
   isFocused,
   isSelected,
@@ -28,6 +32,8 @@ export function SelectOption({
     : isSelected
       ? FIGURES.tick
       : ''
+  const showNumber = !multi && !hideIndex && typeof index === 'number'
+  const descIndent = multi ? 4 : showNumber ? 5 : 2
 
   return (
     <Box flexDirection="column">
@@ -35,6 +41,11 @@ export function SelectOption({
         <ThemedText color={isFocused ? 'suggestion' : 'inactive'}>
           {prefix}
         </ThemedText>
+        {showNumber ? (
+          <ThemedText dimColor={!isFocused} color={isFocused ? 'suggestion' : undefined}>
+            {index + 1}.
+          </ThemedText>
+        ) : null}
         {multi ? (
           <ThemedText color={isSelected ? 'success' : 'inactive'}>
             {check}
@@ -60,7 +71,7 @@ export function SelectOption({
         ) : null}
       </Box>
       {description ? (
-        <Box paddingLeft={multi ? 4 : 2}>
+        <Box paddingLeft={descIndent}>
           <ThemedText dimColor>{description}</ThemedText>
         </Box>
       ) : null}

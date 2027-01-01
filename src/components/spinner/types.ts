@@ -2,6 +2,7 @@ export type SpinnerMode =
   | 'requesting'
   | 'thinking'
   | 'responding'
+  | 'tool-input'
   | 'tool-use'
   | 'stalled'
 

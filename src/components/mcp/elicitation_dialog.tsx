@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react'
 import { Box } from '../../ink/components/box.js'
+import { useInput } from '../../ink/hooks/use_input.js'
 import type { ElicitationRequestEvent } from '../../types/forward.js'
 import { openBrowser } from '../../utilities/browser.js'
 import {
@@ -110,6 +111,69 @@ export function ElicitationDialog({
   }
 
   const [activeKey, activeSchema] = fieldEntries[fieldIdx] ?? fieldEntries[0]!
+  const enumChoices = Array.isArray(activeSchema.enum)
+    ? activeSchema.enum.map(String)
+    : null
+
+  const stepBackField = () => {
+    if (fieldIdx > 0) {
+      const prevIdx = fieldIdx - 1
+      const prevKey = fieldEntries[prevIdx]?.[0] ?? ''
+      setFieldIdx(prevIdx)
+      setCurrentInput(
+        draftValues[prevKey] !== undefined ? String(draftValues[prevKey]) : '',
+      )
+      setErrorMessage(null)
+    } else {
+      finish({ action: 'cancel' })
+    }
+  }
+
+  useInput(
+    (_input, key, ev) => {
+      if (key.escape && fieldIdx > 0) {
+        stepBackField()
+        ev.stopImmediatePropagation()
+      }
+    },
+    { isActive: mode === 'form' && fieldEntries.length > 0 && fieldIdx > 0 },
+  )
+
+  const commitFieldValue = (parsedVal: unknown) => {
+    const nextValues = { ...draftValues, [activeKey]: parsedVal }
+    if (fieldIdx + 1 < fieldEntries.length) {
+      setDraftValues(nextValues)
+      const nextKey = fieldEntries[fieldIdx + 1]?.[0] ?? ''
+      setCurrentInput(
+        nextValues[nextKey] !== undefined ? String(nextValues[nextKey]) : '',
+      )
+      setErrorMessage(null)
+      setFieldIdx(fieldIdx + 1)
+      return
+    }
+
+    const validation = validateElicitationInput(nextValues, schema)
+    if (!validation.valid) {
+      const firstErr = Object.entries(validation.errors)[0]
+      if (firstErr) {
+        const errIdx = fieldEntries.findIndex(([k]) => k === firstErr[0])
+        if (errIdx >= 0 && errIdx !== fieldIdx) {
+          setDraftValues(nextValues)
+          setFieldIdx(errIdx)
+          setCurrentInput(
+            nextValues[firstErr[0]] !== undefined
+              ? String(nextValues[firstErr[0]])
+              : '',
+          )
+        }
+      }
+      setErrorMessage(
+        firstErr ? `${firstErr[0]}: ${firstErr[1]}` : 'Validation failed',
+      )
+      return
+    }
+    finish({ action: 'accept', content: nextValues })
+  }
 
   const handleFieldSubmit = (raw: string) => {
     let parsedVal: unknown = raw
@@ -121,34 +185,19 @@ export function ElicitationDialog({
       }
       parsedVal = num
     } else if (activeSchema.type === 'boolean') {
-      parsedVal = raw.trim().toLowerCase() === 'true' || raw.trim() === 'yes'
+      const norm = raw.trim().toLowerCase()
+      parsedVal =
+        norm === 'true' || norm === 'yes' || norm === 'y' || norm === '1'
     }
-
-    const nextValues = { ...draftValues, [activeKey]: parsedVal }
-    if (fieldIdx + 1 < fieldEntries.length) {
-      setDraftValues(nextValues)
-      setCurrentInput('')
-      setErrorMessage(null)
-      setFieldIdx(fieldIdx + 1)
-      return
-    }
-
-    const validation = validateElicitationInput(nextValues, schema)
-    if (!validation.valid) {
-      const firstErr = Object.entries(validation.errors)[0]
-      setErrorMessage(
-        firstErr ? `${firstErr[0]}: ${firstErr[1]}` : 'Validation failed',
-      )
-      return
-    }
-    finish({ action: 'accept', content: nextValues })
+    commitFieldValue(parsedVal)
   }
 
   return (
     <Dialog
       title={`Input Requested by ${event.serverName}`}
-      subtitle={`Field ${fieldIdx + 1} of ${fieldEntries.length}`}
+      subtitle={`Field ${fieldIdx + 1} of ${fieldEntries.length}${fieldIdx > 0 ? ' · Esc to previous field' : ''}`}
       borderColor="permission"
+      isCancelActive={fieldIdx === 0}
       onCancel={() => finish({ action: 'cancel' })}
     >
       <Box flexDirection="column" gap={1}>
@@ -157,11 +206,33 @@ export function ElicitationDialog({
           {activeSchema.title ?? activeKey}
           {activeSchema.description ? ` — ${activeSchema.description}` : ''}
         </ThemedText>
-        <TextInput
-          value={currentInput}
-          onChange={setCurrentInput}
-          onSubmit={handleFieldSubmit}
-        />
+        {activeSchema.type === 'boolean' ? (
+          <Select<'true' | 'false'>
+            key={`bool-${activeKey}`}
+            options={[
+              { label: 'Yes (true)', value: 'true' },
+              { label: 'No (false)', value: 'false' },
+            ]}
+            onChange={v => commitFieldValue(v === 'true')}
+            onCancel={stepBackField}
+          />
+        ) : enumChoices && enumChoices.length > 0 ? (
+          <Select
+            key={`enum-${activeKey}`}
+            options={enumChoices.map(choice => ({
+              label: choice,
+              value: choice,
+            }))}
+            onChange={v => commitFieldValue(v)}
+            onCancel={stepBackField}
+          />
+        ) : (
+          <TextInput
+            value={currentInput}
+            onChange={setCurrentInput}
+            onSubmit={handleFieldSubmit}
+          />
+        )}
         {errorMessage ? (
           <ThemedText color="error">{errorMessage}</ThemedText>
         ) : null}

@@ -1,15 +1,15 @@
 import React from 'react'
 import { useVimInput } from '../hooks/use_vim_input.js'
-import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 import type { VimMode } from '../vim/types.js'
-import { ThemedText } from './design_system/themed_text.js'
+import { BaseTextInput } from './base_text_input.js'
 
 export type VimTextInputProps = {
   value: string
   placeholder?: string
   initialMode?: VimMode
   isActive?: boolean
+  displayOffset?: number
+  viewportWidth?: number
   onChange: (value: string, cursor: number, mode: VimMode) => void
   onSubmit?: (value: string) => void
   onModeChange?: (mode: VimMode) => void
@@ -20,11 +20,13 @@ export function VimTextInput({
   placeholder = '',
   initialMode = 'INSERT',
   isActive = true,
+  displayOffset = 0,
+  viewportWidth = 80,
   onChange,
   onSubmit,
   onModeChange,
 }: VimTextInputProps): React.ReactNode {
-  const { engine, mode, modeLabel } = useVimInput({
+  const { engine } = useVimInput({
     initialValue: value,
     initialMode,
     isActive,
@@ -37,27 +39,21 @@ export function VimTextInput({
     engine.setDocument(value, Math.min(engine.doc.cursor, value.length))
   }
 
-  const text = engine.doc.text
-  const cursor = engine.doc.cursor
+  const text =
+    displayOffset > 0 ? engine.doc.text.slice(displayOffset) : engine.doc.text
+  const cursor =
+    displayOffset > 0
+      ? Math.max(0, engine.doc.cursor - displayOffset)
+      : engine.doc.cursor
 
   return (
-    <Box flexDirection="column" flexGrow={1}>
-      <Box flexDirection="row">
-        {text.length === 0 ? (
-          <ThemedText dimColor>{placeholder}</ThemedText>
-        ) : (
-          <Text>
-            {text.slice(0, cursor)}
-            <Text inverse>{text[cursor] ?? ' '}</Text>
-            {text.slice(cursor + 1)}
-          </Text>
-        )}
-      </Box>
-      <Box flexDirection="row" marginTop={0}>
-        <ThemedText color={mode === 'NORMAL' ? 'warning' : 'suggestion'} bold>
-          -- {modeLabel} --
-        </ThemedText>
-      </Box>
-    </Box>
+    <BaseTextInput
+      value={text}
+      cursor={cursor}
+      placeholder={placeholder}
+      showCursor={isActive}
+      multiline={true}
+      viewportWidth={viewportWidth}
+    />
   )
 }

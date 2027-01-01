@@ -1,11 +1,17 @@
 import { mkdir, readdir, stat, writeFile } from 'fs/promises'
 import { basename, dirname, join } from 'path'
+import React from 'react'
 import {
   GITHUB_ACTION_WORKFLOW_PATH,
   GITHUB_API_KEY_SECRET_NAME,
   GITHUB_APP_INSTALL_URL,
 } from '../../constants/github_app.js'
-import type { Command, LocalCommandResult } from '../../types/command.js'
+import type {
+  Command,
+  LocalCommandResult,
+  LocalJsxCommandContext,
+} from '../../types/command.js'
+import { getCommandRuntime } from '../session_commands.js'
 import { getCwd } from '../../utilities/cwd.js'
 import {
   detectCurrentRepository,
@@ -286,9 +292,43 @@ export function parseInstallGithubAppArgs(
   }
 }
 
-async function callInstallGithubApp(args: string): Promise<LocalCommandResult> {
+async function callInstallGithubApp(
+  args: string,
+  context?: LocalJsxCommandContext,
+): Promise<LocalCommandResult> {
   const cwd = getCwd()
   const parsed = parseInstallGithubAppArgs(args)
+  const runtime = context ? getCommandRuntime(context) : undefined
+
+  if (
+    !parsed.checkOnly &&
+    !parsed.writeWorkflow &&
+    runtime?.openCommandOverlay
+  ) {
+    const prereqs = await inspectGithubAppPrerequisites(cwd)
+    const effectiveProvider = parsed.provider ?? getApiProvider()
+    const defaultSecret = getDefaultSecretNameForProvider(effectiveProvider)
+    const secretName = sanitizeSecretIdentifier(
+      parsed.secretName,
+      defaultSecret,
+    )
+    runtime.openCommandOverlay(
+      React.createElement(GithubAppSetupWizard, {
+        cwd,
+        initialPrerequisites: prereqs,
+        defaultRepo: parsed.repo ?? prereqs.gitRepo ?? undefined,
+        defaultWorkflowType: parsed.workflowType ?? 'full',
+        defaultSecretName: secretName,
+        defaultRuntime: parsed.nodeOrBun ?? 'bun',
+        defaultProvider: effectiveProvider,
+        defaultModel: parsed.model,
+        onDone: summary => runtime.closeCommandOverlay?.(summary),
+        onCancel: () =>
+          runtime.closeCommandOverlay?.(undefined, { display: 'skip' }),
+      }),
+    )
+    return { type: 'skip' }
+  }
 
   if (parsed.checkOnly) {
     const prereqs = await inspectGithubAppPrerequisites(cwd)
@@ -373,5 +413,7 @@ export const installGithubAppCommand: Command = {
   argumentHint:
     '[--check] [--write-workflow] [--workflow-type <review|mention|full>] [--provider <id>] [--model <id>] [--secret <NAME>] [--repo <owner/repo>]',
   supportsNonInteractive: true,
-  load: async () => ({ call: callInstallGithubApp }),
+  load: async () => ({
+    call: (args, context) => callInstallGithubApp(args, context),
+  }),
 }

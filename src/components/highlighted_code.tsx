@@ -1,9 +1,9 @@
 import React, { memo, useMemo } from 'react'
+import { ColorFile } from '../../native/color_diff/index.js'
 import { Box } from '../ink/components/box.js'
 import { NoSelect } from '../ink/components/no_select.js'
 import { RawAnsi } from '../ink/components/raw_ansi.js'
-import { ColorFile } from '../../native/color_diff/index.js'
-import { isFullscreenEnvEnabled } from '../utilities/fullscreen.js'
+import { useOptionalAppState } from '../state/app_state.js'
 import { sliceAnsi } from '../utilities/slice_ansi.js'
 import { useTheme } from './design_system/theme_provider.js'
 import { ThemedText } from './design_system/themed_text.js'
@@ -15,6 +15,7 @@ export type HighlightedCodeProps = {
   width?: number
   dim?: boolean
   splitGutter?: boolean
+  showLineNumbers?: boolean
 }
 
 function computeFileGutterWidth(code: string): number {
@@ -33,23 +34,37 @@ export const HighlightedCode = memo(function HighlightedCode({
   width = 80,
   dim = false,
   splitGutter,
+  showLineNumbers = true,
 }: HighlightedCodeProps): React.ReactNode {
   const [themeName] = useTheme()
+  const syntaxHighlightingDisabled =
+    useOptionalAppState(s => s.settings.syntaxHighlightingDisabled === true) ??
+    false
   const safeWidth = Math.max(4, Math.floor(width))
   const effectivePath =
     filePath ?? (language ? `code.${language}` : 'code.txt')
-  const shouldSplit = splitGutter ?? isFullscreenEnvEnabled()
+  const shouldSplit = showLineNumbers && (splitGutter ?? true)
 
   const rendered = useMemo(() => {
+    if (syntaxHighlightingDisabled) return null
+    const rawGutter = computeFileGutterWidth(code)
+    const renderWidth = showLineNumbers ? safeWidth : safeWidth + rawGutter
     const lines = new ColorFile(code, effectivePath).render(
       themeName,
-      safeWidth,
+      renderWidth,
       dim,
     )
     if (!lines) return null
-    const rawGutter = shouldSplit ? computeFileGutterWidth(code) : 0
+    if (!showLineNumbers) {
+      return {
+        lines: lines.map(l => sliceAnsi(l, rawGutter)),
+        gutterWidth: 0,
+        gutters: null,
+        contents: null,
+      }
+    }
     const gutterWidth =
-      rawGutter > 0 && rawGutter < safeWidth ? rawGutter : 0
+      shouldSplit && rawGutter > 0 && rawGutter < safeWidth ? rawGutter : 0
     if (gutterWidth > 0) {
       return {
         lines,
@@ -59,7 +74,16 @@ export const HighlightedCode = memo(function HighlightedCode({
       }
     }
     return { lines, gutterWidth: 0, gutters: null, contents: null }
-  }, [code, effectivePath, themeName, safeWidth, dim, shouldSplit])
+  }, [
+    code,
+    effectivePath,
+    themeName,
+    safeWidth,
+    dim,
+    shouldSplit,
+    showLineNumbers,
+    syntaxHighlightingDisabled,
+  ])
 
   if (!rendered) {
     return (

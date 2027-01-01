@@ -55,7 +55,11 @@ export function InProcessTeammateDetailDialog({
   )
 
   const dispatchAction = (input: string, key: Key): boolean => {
-    if (key.escape || key.return || input === ' ') {
+    if (key.escape) {
+      ;(onBack ?? onDone)()
+      return true
+    }
+    if (key.return || input === ' ') {
       onDone()
       return true
     }
@@ -74,15 +78,11 @@ export function InProcessTeammateDetailDialog({
     return false
   }
 
-  useInput((input, key) => {
-    dispatchAction(input, key)
-  })
-
-  const handleKeyDown = (e: KeyboardEvent): void => {
-    if (dispatchAction(e.input, e.key)) {
-      e.preventDefault()
+  useInput((input, key, event) => {
+    if (dispatchAction(input, key)) {
+      event.stopImmediatePropagation()
     }
-  }
+  })
 
   const agentColor = resolveAgentColor(teammate.identity.color)
   const recentActivities =
@@ -118,12 +118,13 @@ export function InProcessTeammateDetailDialog({
   }
 
   return (
-    <Box flexDirection="column" tabIndex={0} autoFocus onKeyDown={handleKeyDown}>
+    <Box flexDirection="column">
       <Dialog
         title={`@${teammate.identity.agentName}`}
         subtitle={statsParts.join(` ${FIGURES.bullet} `)}
         borderColor={agentColor ?? 'background'}
-        onCancel={onDone}
+        onCancel={onBack ?? onDone}
+        isCancelActive={false}
         width={Math.min(Math.max(48, columns - 4), 100)}
         footer={
           <Byline>

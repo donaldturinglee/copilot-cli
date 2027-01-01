@@ -11,7 +11,10 @@ import type {
 } from '../../types/llm_ir.js'
 import React from 'react'
 import { AgentProgressLine } from '../../components/agent_progress_line.js'
-import { CtrlOToExpand } from '../../components/ctrl_o_to_expand.js'
+import {
+  CtrlOToExpand,
+  SubAgentContext,
+} from '../../components/ctrl_o_to_expand.js'
 import { Byline } from '../../components/design_system/byline.js'
 import { KeyboardShortcutHint } from '../../components/design_system/keyboard_shortcut_hint.js'
 import { ThemedText } from '../../components/design_system/themed_text.js'
@@ -250,21 +253,21 @@ export function renderToolResultMessage(
     return (
       <Box flexDirection="column">
         <MessageResponse height={1}>
-          <Text>
-            Backgrounded agent
+          <Box flexDirection="row">
+            <Text>Backgrounded agent</Text>
             {!isTranscriptMode ? (
-              <Text dimColor>
-                {' ('}
+              <Box flexDirection="row">
+                <Text dimColor>{' ('}</Text>
                 <Byline>
                   <KeyboardShortcutHint shortcut="↓" action="manage" />
                   {prompt ? (
                     <KeyboardShortcutHint shortcut="ctrl+o" action="expand" />
                   ) : null}
                 </Byline>
-                {')'}
-              </Text>
+                <Text dimColor>{')'}</Text>
+              </Box>
             ) : null}
-          </Text>
+          </Box>
         </MessageResponse>
         {isTranscriptMode && prompt ? (
           <MessageResponse>
@@ -299,9 +302,6 @@ export function renderToolResultMessage(
   }
 
   const completionMessage = `Done (${summaryParts.join(' \u00B7 ')})`
-  const finalAssistantMessage = createAssistantMessage({
-    content: completionMessage,
-  })
 
   return (
     <Box flexDirection="column">
@@ -331,13 +331,16 @@ export function renderToolResultMessage(
         </MessageResponse>
       ) : null}
       <MessageResponse height={1}>
-        <MessageView
-          message={finalAssistantMessage}
-          toolResults={EMPTY_TOOL_RESULT_LOOKUP}
-          verbose={verbose}
-        />
+        <Text dimColor>
+          {completionMessage}
+          {!isTranscriptMode ? (
+            <>
+              {' '}
+              <CtrlOToExpand />
+            </>
+          ) : null}
+        </Text>
       </MessageResponse>
-      {!isTranscriptMode ? <CtrlOToExpand /> : null}
     </Box>
   )
 }
@@ -480,14 +483,16 @@ export function renderToolUseProgressMessage(
             <AgentPromptDisplay prompt={prompt} />
           </Box>
         ) : null}
-        {displayedMessages.map(pm => (
-          <MessageView
-            key={pm.uuid}
-            message={pm.data.message as unknown as Message}
-            toolResults={lookup}
-            verbose={verbose}
-          />
-        ))}
+        <SubAgentContext.Provider value={true}>
+          {displayedMessages.map(pm => (
+            <MessageView
+              key={pm.uuid}
+              message={pm.data.message as unknown as Message}
+              toolResults={lookup}
+              verbose={verbose}
+            />
+          ))}
+        </SubAgentContext.Provider>
         {hiddenCount > 0 ? <CtrlOToExpand hiddenCount={hiddenCount} /> : null}
       </Box>
     </MessageResponse>
@@ -676,7 +681,7 @@ export function renderGroupedAgentToolUse(
   const allAsync = agentStats.every(stat => stat.isAsync)
 
   return (
-    <Box flexDirection="column" marginTop={1}>
+    <Box flexDirection="column">
       <Box flexDirection="row">
         <ToolUseLoader
           shouldAnimate={shouldAnimate && anyUnresolved}

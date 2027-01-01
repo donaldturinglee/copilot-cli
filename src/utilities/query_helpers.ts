@@ -17,6 +17,7 @@ import { isNotEmptyMessage, normalizeMessages } from './messages.js'
 import type { SdkMessage } from './messages/mappers.js'
 
 const TOOL_PROGRESS_THROTTLE_MS = 30_000
+const INTERACTIVE_TOOL_PROGRESS_THROTTLE_MS = 200
 const MAX_TOOL_PROGRESS_TRACKING_ENTRIES = 100
 
 const lastToolProgressEmittedAt = new Map<string, number>()
@@ -65,6 +66,7 @@ export function isResultSuccessful(
  */
 export function* normalizeMessage(
   message: Message,
+  options?: { interactive?: boolean },
 ): Generator<SdkMessage, void> {
   const sessionId = getSessionId()
 
@@ -145,14 +147,20 @@ export function* normalizeMessage(
       return
     }
 
+    const isInteractive = options?.interactive === true
     if (
       (dataType === 'bash_progress' || dataType === 'powershell_progress') &&
-      (isEnvTruthy(process.env.COPILOT_CLI_REMOTE) ||
+      (isInteractive ||
+        isEnvTruthy(process.env.COPILOT_CLI_REMOTE) ||
         Boolean(process.env.COPILOT_CLI_CONTAINER_ID))
     ) {
+      const throttleMs = isInteractive
+        ? INTERACTIVE_TOOL_PROGRESS_THROTTLE_MS
+        : TOOL_PROGRESS_THROTTLE_MS
+      const trackKey = message.parentToolUseId || message.toolUseId
       const now = Date.now()
-      const lastAt = lastToolProgressEmittedAt.get(message.parentToolUseId) ?? 0
-      if (now - lastAt < TOOL_PROGRESS_THROTTLE_MS) {
+      const lastAt = lastToolProgressEmittedAt.get(trackKey) ?? 0
+      if (now - lastAt < throttleMs) {
         return
       }
       if (lastToolProgressEmittedAt.size >= MAX_TOOL_PROGRESS_TRACKING_ENTRIES) {
@@ -161,17 +169,20 @@ export function* normalizeMessage(
           lastToolProgressEmittedAt.delete(oldestKey)
         }
       }
-      lastToolProgressEmittedAt.set(message.parentToolUseId, now)
+      lastToolProgressEmittedAt.set(trackKey, now)
 
       yield {
         type: 'tool_progress',
         tool_use_id: message.toolUseId,
         tool_name: dataType === 'powershell_progress' ? 'PowerShell' : 'Bash',
-        parent_tool_use_id: message.parentToolUseId,
+        parent_tool_use_id: message.parentToolUseId || null,
         elapsed_time_seconds:
           typeof data.elapsedTimeSeconds === 'number'
             ? data.elapsedTimeSeconds
             : 0,
+        ...(typeof data.output === 'string' && data.output.length > 0
+          ? { output: data.output }
+          : {}),
         ...(typeof data.taskId === 'string' ? { task_id: data.taskId } : {}),
         session_id: sessionId,
         uuid: randomUUID(),

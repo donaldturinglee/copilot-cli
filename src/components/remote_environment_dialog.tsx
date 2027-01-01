@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
-import { useInput } from '../ink/hooks/use_input.js'
 import type { EnvironmentResource as RemoteEnvironment } from '../utilities/teleport/types.js'
+import { Select } from './custom_select/select.js'
+import { Dialog } from './design_system/dialog.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type { RemoteEnvironment }
 
@@ -19,55 +20,39 @@ export function RemoteEnvironmentDialog({
   onSelect,
   onCancel,
 }: RemoteEnvironmentDialogProps): React.ReactNode {
-  const initialIndex = Math.max(
-    0,
-    environments.findIndex(e => e.environment_id === selectedEnvironmentId),
-  )
-  const [cursor, setCursor] = useState(initialIndex)
-
-  useInput((_, key) => {
-    if (key.escape) {
-      onCancel()
-      return
-    }
-    if (key.upArrow && environments.length > 0) {
-      setCursor(i => (i - 1 + environments.length) % environments.length)
-      return
-    }
-    if (key.downArrow && environments.length > 0) {
-      setCursor(i => (i + 1) % environments.length)
-      return
-    }
-    if (key.return && environments[cursor]) {
-      onSelect(environments[cursor]!)
-    }
-  })
-
   return (
-    <Box flexDirection="column" borderStyle="round" paddingX={1}>
-      <Text bold color="cyan">
-        Select Remote Environment
-      </Text>
-      {environments.length === 0 ? (
-        <Text dimColor>No remote environments configured.</Text>
-      ) : (
-        environments.map((env, idx) => {
-          const active = idx === cursor
-          return (
-            <Box key={env.environment_id} flexDirection="row" gap={1}>
-              <Text color={active ? 'cyan' : undefined}>
-                {active ? '❯' : ' '} {env.name}
-              </Text>
-              <Text dimColor>
-                ({env.kind ?? 'cloud'} · {env.environment_id})
-              </Text>
-            </Box>
-          )
-        })
-      )}
-      <Box marginTop={1}>
-        <Text dimColor>[↑/↓] Navigate · [Enter] Select · [Esc] Cancel</Text>
+    <Dialog
+      title="Select Remote Environment (/remote-env)"
+      subtitle="Choose a cloud execution environment"
+      overlayId="remote-env-dialog"
+      dismissOnEnter={environments.length === 0}
+      onCancel={onCancel}
+    >
+      <Box flexDirection="column" gap={1}>
+        {environments.length === 0 ? (
+          <ThemedText dimColor>
+            No remote cloud environments configured for this workspace.
+          </ThemedText>
+        ) : (
+          <Select
+            defaultValue={
+              selectedEnvironmentId ?? environments[0]?.environment_id
+            }
+            options={environments.map(env => ({
+              label: env.name,
+              value: env.environment_id,
+              description: `${env.kind ?? 'cloud'} · ${env.environment_id}`,
+            }))}
+            onChange={selectedId => {
+              const found = environments.find(
+                e => e.environment_id === selectedId,
+              )
+              if (found) onSelect(found)
+            }}
+            onCancel={onCancel}
+          />
+        )}
       </Box>
-    </Box>
+    </Dialog>
   )
 }

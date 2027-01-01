@@ -1,4 +1,11 @@
-import React, { createContext, useCallback, useMemo, useState } from 'react'
+import React, {
+  createContext,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { useInput } from '../../ink/hooks/use_input.js'
 import type { WizardContextValue, WizardStepComponent } from './types.js'
 
 export const WizardContext = createContext<WizardContextValue | null>(null)
@@ -24,6 +31,16 @@ export function WizardProvider<
 }: WizardProviderProps<TData>): React.ReactNode {
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [wizardData, setWizardData] = useState<Partial<TData>>(initialData)
+  const escapeInterceptorRef = useRef<(() => boolean) | null>(null)
+
+  const registerEscapeInterceptor = useCallback((fn: () => boolean) => {
+    escapeInterceptorRef.current = fn
+    return () => {
+      if (escapeInterceptorRef.current === fn) {
+        escapeInterceptorRef.current = null
+      }
+    }
+  }, [])
 
   const goNext = useCallback(() => {
     setCurrentStepIndex(idx => Math.min(steps.length - 1, idx + 1))
@@ -52,6 +69,22 @@ export function WizardProvider<
     onComplete(wizardData)
   }, [onComplete, wizardData])
 
+  useInput((_input, key, event) => {
+    if (event.immediatePropagationStopped) return
+    if (key.escape) {
+      if (escapeInterceptorRef.current?.()) {
+        event.stopImmediatePropagation()
+        return
+      }
+      if (currentStepIndex > 0) {
+        goBack()
+      } else {
+        onCancel?.()
+      }
+      event.stopImmediatePropagation()
+    }
+  })
+
   const value = useMemo<WizardContextValue>(
     () => ({
       currentStepIndex,
@@ -65,6 +98,7 @@ export function WizardProvider<
       ) => void,
       cancel,
       complete,
+      registerEscapeInterceptor,
     }),
     [
       currentStepIndex,
@@ -76,6 +110,7 @@ export function WizardProvider<
       updateWizardData,
       cancel,
       complete,
+      registerEscapeInterceptor,
     ],
   )
 

@@ -1,10 +1,24 @@
-import cliBoxes from 'cli-boxes'
+import cliBoxes, { type Boxes } from 'cli-boxes'
 import type { ThemeName } from '../utilities/theme.js'
 import { colorize } from './colorize.js'
 import type { DOMElement } from './dom.js'
 import type { Rectangle } from './layout/geometry.js'
 import type { Output } from './output.js'
+import { stringWidth } from './string_width.js'
 import { SGR_DIM, SGR_NO_BOLD_OR_DIM } from './termio/sgr.js'
+
+export const CUSTOM_BORDER_STYLES = {
+  dashed: {
+    top: '╌',
+    left: '╎',
+    right: '╎',
+    bottom: '╌',
+    topLeft: ' ',
+    topRight: ' ',
+    bottomLeft: ' ',
+    bottomRight: ' ',
+  },
+} as const
 
 function applyStyle(
   text: string,
@@ -12,11 +26,45 @@ function applyStyle(
   dim: boolean | undefined,
   themeName: ThemeName,
 ): string {
+  if (!text) return ''
   let out = color ? colorize(text, color, 'foreground', themeName) : text
   if (dim) {
     out = `${SGR_DIM}${out}${SGR_NO_BOLD_OR_DIM}`
   }
   return out
+}
+
+function embedTextInBorder(
+  borderLine: string,
+  text: string,
+  align: 'start' | 'end' | 'center',
+  offset = 0,
+  borderChar: string,
+): [before: string, text: string, after: string] {
+  const textLength = stringWidth(text)
+  const borderLength = borderLine.length
+
+  if (textLength >= borderLength - 2) {
+    return ['', text.slice(0, Math.max(0, borderLength)), '']
+  }
+
+  let position: number
+  if (align === 'center') {
+    position = Math.floor((borderLength - textLength) / 2)
+  } else if (align === 'start') {
+    position = offset + 1
+  } else {
+    position = borderLength - textLength - offset - 1
+  }
+
+  position = Math.max(1, Math.min(position, borderLength - textLength - 1))
+
+  const before = borderLine.slice(0, 1) + borderChar.repeat(position - 1)
+  const after =
+    borderChar.repeat(Math.max(0, borderLength - position - textLength - 1)) +
+    borderLine.slice(borderLength - 1)
+
+  return [before, text, after]
 }
 
 export function renderBorder(
@@ -37,7 +85,9 @@ export function renderBorder(
 
   const box =
     typeof style.borderStyle === 'string'
-      ? cliBoxes[style.borderStyle]
+      ? (CUSTOM_BORDER_STYLES[
+          style.borderStyle as keyof typeof CUSTOM_BORDER_STYLES
+        ] ?? cliBoxes[style.borderStyle as keyof Boxes])
       : style.borderStyle
 
   const showTop = style.borderTop !== false
@@ -59,11 +109,27 @@ export function renderBorder(
   const innerH = Math.max(0, height - (showTop ? 1 : 0) - (showBottom ? 1 : 0))
 
   if (showTop) {
-    const topStr =
+    const topLine =
       (showLeft ? box.topLeft : '') +
       box.top.repeat(innerW) +
       (showRight ? box.topRight : '')
-    output.write(x, y, applyStyle(topStr, topColor, topDim, themeName), {
+    let styledTop: string
+    if (style.borderText?.position === 'top') {
+      const [before, text, after] = embedTextInBorder(
+        topLine,
+        style.borderText.content,
+        style.borderText.align,
+        style.borderText.offset ?? 0,
+        box.top,
+      )
+      styledTop =
+        applyStyle(before, topColor, topDim, themeName) +
+        text +
+        applyStyle(after, topColor, topDim, themeName)
+    } else {
+      styledTop = applyStyle(topLine, topColor, topDim, themeName)
+    }
+    output.write(x, y, styledTop, {
       clip,
       noSelect,
     })
@@ -87,15 +153,26 @@ export function renderBorder(
   }
 
   if (showBottom && height > (showTop ? 1 : 0)) {
-    const bottomStr =
+    const bottomLine =
       (showLeft ? box.bottomLeft : '') +
       box.bottom.repeat(innerW) +
       (showRight ? box.bottomRight : '')
-    output.write(
-      x,
-      y + height - 1,
-      applyStyle(bottomStr, bottomColor, bottomDim, themeName),
-      { clip, noSelect },
-    )
+    let styledBottom: string
+    if (style.borderText?.position === 'bottom') {
+      const [before, text, after] = embedTextInBorder(
+        bottomLine,
+        style.borderText.content,
+        style.borderText.align,
+        style.borderText.offset ?? 0,
+        box.bottom,
+      )
+      styledBottom =
+        applyStyle(before, bottomColor, bottomDim, themeName) +
+        text +
+        applyStyle(after, bottomColor, bottomDim, themeName)
+    } else {
+      styledBottom = applyStyle(bottomLine, bottomColor, bottomDim, themeName)
+    }
+    output.write(x, y + height - 1, styledBottom, { clip, noSelect })
   }
 }

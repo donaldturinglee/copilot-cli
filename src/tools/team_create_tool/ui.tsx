@@ -7,7 +7,7 @@ export function renderTeamCreateUseMessage(input: {
   team_name?: string
   description?: string
 }): React.ReactNode {
-  return input.team_name ? `team "${input.team_name}"` : 'team'
+  return input.team_name ? `create team: ${input.team_name}` : 'create team'
 }
 
 export function renderTeamCreateResultMessage(

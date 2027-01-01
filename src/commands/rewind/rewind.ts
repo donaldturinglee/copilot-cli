@@ -26,7 +26,23 @@ export async function call(
     return { type: 'skip' }
   }
 
-  const count = Math.max(1, Number.parseInt(trimmed, 10) || 1)
+  if (trimmed && !/^\d+$/.test(trimmed)) {
+    return {
+      type: 'text',
+      value:
+        'Usage: /rewind [turn-count] — pass a positive integer (e.g. /rewind 1) or run /rewind with no arguments to open checkpoints.',
+    }
+  }
+
+  const parsedCount = trimmed ? Number.parseInt(trimmed, 10) : 1
+  if (trimmed && parsedCount <= 0) {
+    return {
+      type: 'text',
+      value: 'Turn count must be at least 1.',
+    }
+  }
+
+  const count = Math.max(1, parsedCount)
   let removed = 0
   context.setMessages(prev => {
     const next: Message[] = [...prev]

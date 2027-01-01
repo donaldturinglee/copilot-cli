@@ -1,4 +1,5 @@
-import type React from 'react'
+import React from 'react'
+import { TerminalSizeContext } from '../ink/components/terminal_size_context.js'
 import { createNode } from '../ink/dom.js'
 import { LogUpdate } from '../ink/log_update.js'
 import { createInkFiberRoot, inkReconciler } from '../ink/reconciler.js'
@@ -43,8 +44,13 @@ export function renderToScreenSnapshot(
 
   const rootNode = createNode('ink-root')
   const fiberRoot = createInkFiberRoot(rootNode)
+  const wrappedElement = (
+    <TerminalSizeContext.Provider value={{ columns, rows }}>
+      {element}
+    </TerminalSizeContext.Provider>
+  )
 
-  inkReconciler.updateContainerSync(element, fiberRoot, null, null)
+  inkReconciler.updateContainerSync(wrappedElement, fiberRoot, null, null)
   inkReconciler.flushSyncWork()
 
   const stylePool = new StylePool()

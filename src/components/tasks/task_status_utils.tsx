@@ -31,27 +31,37 @@ export function isTerminalStatus(status: TaskStatus): boolean {
   return isTerminalTaskStatus(status)
 }
 
-export function getTaskStatusIcon(status: TaskStatus): string {
+export function getTaskStatusIcon(
+  status: TaskStatus,
+  task?: Partial<InProcessTeammateTaskState> & { shutdownRequested?: boolean },
+): string {
+  if (task?.shutdownRequested) return FIGURES.warning
+  if (task?.awaitingPlanApproval) return '?'
+  if (task?.isIdle && status === 'running') return FIGURES.ellipsis
   switch (status) {
     case 'completed':
       return FIGURES.tick
     case 'failed':
-      return FIGURES.cross
     case 'killed':
-      return FIGURES.squareSmallFilled
+      return FIGURES.cross
     default:
       return PLAY_ICON
   }
 }
 
-export function getTaskStatusColor(status: TaskStatus): keyof Theme {
+export function getTaskStatusColor(
+  status: TaskStatus,
+  task?: Partial<InProcessTeammateTaskState> & { shutdownRequested?: boolean },
+): keyof Theme {
+  if (task?.shutdownRequested || task?.awaitingPlanApproval) return 'warning'
+  if (task?.isIdle && status === 'running') return 'inactive'
   switch (status) {
     case 'completed':
       return 'success'
     case 'failed':
       return 'error'
     case 'killed':
-      return 'inactive'
+      return 'warning'
     default:
       return 'background'
   }
@@ -133,12 +143,12 @@ export function getRunningTeammatesSorted(
  */
 export function shouldHideTasksFooter(
   tasks: Record<string, TaskState>,
-  options?: { isRemoteMode?: boolean },
+  options?: { isRemoteMode?: boolean; showSpinnerTree?: boolean },
 ): boolean {
   if (options?.isRemoteMode) {
     return true
   }
-  const hasVisibleTasks = Object.values(tasks).some(t => {
+  const visibleTasks = Object.values(tasks).filter(t => {
     if (t.status !== 'running' && t.status !== 'pending') {
       return false
     }
@@ -147,5 +157,14 @@ export function shouldHideTasksFooter(
     }
     return true
   })
-  return !hasVisibleTasks
+  if (visibleTasks.length === 0) {
+    return true
+  }
+  if (
+    options?.showSpinnerTree &&
+    visibleTasks.every(t => isInProcessTeammateTask(t))
+  ) {
+    return true
+  }
+  return false
 }

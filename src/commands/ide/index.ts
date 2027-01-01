@@ -1,9 +1,14 @@
+import React from 'react'
 import {
   getLatestIdeSelection,
   publishIdeSelection,
   resetIdeSelectionBusForTests,
 } from '../../hooks/use_ide_selection.js'
-import type { Command, LocalCommandResult } from '../../types/command.js'
+import type {
+  Command,
+  LocalCommandResult,
+  LocalJsxCommandContext,
+} from '../../types/command.js'
 import { getCwd } from '../../utilities/cwd.js'
 import {
   type DetectedIdeInfo,
@@ -11,6 +16,7 @@ import {
   type IdeBridgeCallbacks,
   IdeBridgeClient,
 } from '../../utilities/ide.js'
+import { getCommandRuntime } from '../session_commands.js'
 import {
   IdePicker,
   type IdePickerAction,
@@ -117,11 +123,51 @@ function formatDetectedLine(
   return `  • ${info.name} (port ${info.port}, ${folders})${badge}`
 }
 
-async function callIdeCommand(rawArgs = ''): Promise<LocalCommandResult> {
-  const tokens = rawArgs.trim().split(/\s+/).filter(Boolean)
-  const subcommand = (tokens[0] ?? 'list').toLowerCase()
+async function callIdeCommand(
+  rawArgs = '',
+  context?: LocalJsxCommandContext,
+): Promise<LocalCommandResult> {
+  const trimmed = rawArgs.trim()
+  const runtime = context ? getCommandRuntime(context) : undefined
   const cwd = getCwd()
   const current = getActiveIdeConnection()
+
+  if (!trimmed && runtime?.openCommandOverlay) {
+    const detected = discoverIdeLockfiles(ideLockDirOverride, cwd)
+    runtime.openCommandOverlay(
+      React.createElement(IdePicker, {
+        instances: detected,
+        connectedPort: current?.info.port ?? null,
+        onConnect: info => connectToIdeInstance(info),
+        onDisconnect: () => {
+          disconnectActiveIde()
+        },
+        onOpenDiffTest: async info => {
+          const active =
+            getActiveIdeConnection()?.info.port === info.port
+              ? getActiveIdeConnection()
+              : (await connectToIdeInstance(info))
+                ? getActiveIdeConnection()
+                : null
+          if (!active) return false
+          const res = await active.client.openDiff({
+            oldFilePath: 'preview.ts',
+            newFilePath: 'preview.ts',
+            newFileContents: '// Copilot CLI IDE bridge diff test\n',
+            tabName: 'Copilot Diff Preview',
+          })
+          return Boolean(res)
+        },
+        onDone: summary => runtime.closeCommandOverlay?.(summary),
+        onCancel: () =>
+          runtime.closeCommandOverlay?.(undefined, { display: 'skip' }),
+      }),
+    )
+    return { type: 'skip' }
+  }
+
+  const tokens = trimmed.split(/\s+/).filter(Boolean)
+  const subcommand = (tokens[0] ?? 'list').toLowerCase()
 
   if (subcommand === 'list') {
     const detected = discoverIdeLockfiles(ideLockDirOverride, cwd)
@@ -253,5 +299,7 @@ export const ideCommand: Command = {
     'List, inspect status, connect, or disconnect VS Code / JetBrains IDE integrations',
   argumentHint: '[list|status|connect [port]|disconnect]',
   supportsNonInteractive: true,
-  load: async () => ({ call: args => callIdeCommand(args) }),
+  load: async () => ({
+    call: (args, context) => callIdeCommand(args, context),
+  }),
 }

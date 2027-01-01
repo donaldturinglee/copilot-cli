@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { getOriginalCwd } from '../../../bootstrap/state.js'
+import { FIGURES } from '../../../constants/figures.js'
+import { useTerminalSize } from '../../../hooks/use_terminal_size.js'
 import { Box } from '../../../ink/components/box.js'
 import { useInput } from '../../../ink/hooks/use_input.js'
 import type {
@@ -109,11 +112,19 @@ export function WorkspaceDirectoriesTab({
     [destination, dirInput, onApplyUpdate, setAddingMode],
   )
 
+  const { columns } = useTerminalSize()
+  const inputViewportWidth = Math.max(24, Math.min(52, columns - 18))
+
   useInput(
     (input, key, event) => {
       if (isAdding) {
         if (key.escape) {
           setAddingMode(false)
+          event.stopImmediatePropagation()
+          return
+        }
+        if (key.tab) {
+          setActiveAddField(curr => (curr === 'path' ? 'destination' : 'path'))
           event.stopImmediatePropagation()
           return
         }
@@ -204,10 +215,10 @@ export function WorkspaceDirectoriesTab({
             onSubmit={val => submitNewDirectory(val)}
             placeholder="e.g. ../shared-lib or D:/Projects/common"
             isActive={isActive && activeAddField === 'path'}
-            viewportWidth={52}
+            viewportWidth={inputViewportWidth}
           />
         </Box>
-        <Box flexDirection="row" gap={1}>
+        <Box flexDirection="row" flexWrap="wrap" gap={1}>
           <ThemedText
             bold={activeAddField === 'destination'}
             color={activeAddField === 'destination' ? 'suggestion' : 'inactive'}
@@ -232,25 +243,54 @@ export function WorkspaceDirectoriesTab({
           <ThemedText color="error">{errorMessage}</ThemedText>
         ) : null}
         <ThemedText dimColor>
-          Up/Down switch fields · Left/Right scope · Enter add · Esc cancel
+          Tab/Up/Down switch fields · Left/Right scope · Enter add · Esc cancel
         </ThemedText>
       </Box>
     )
   }
 
+  const MAX_VISIBLE = 8
+  const startIdx = Math.max(
+    0,
+    Math.min(
+      selectedIndex - Math.floor(MAX_VISIBLE / 2),
+      Math.max(0, directories.length - MAX_VISIBLE),
+    ),
+  )
+  const endIdx = Math.min(directories.length, startIdx + MAX_VISIBLE)
+  const visibleDirs = directories.slice(startIdx, endIdx)
+  const hiddenAbove = startIdx
+  const hiddenBelow = Math.max(0, directories.length - endIdx)
+
   return (
     <Box flexDirection="column" gap={1}>
+      <ThemedText dimColor>
+        - {getOriginalCwd()} (Original working directory)
+      </ThemedText>
       {directories.length === 0 ? (
         <ThemedText dimColor>
           No additional workspace directories configured.
         </ThemedText>
       ) : (
         <Box flexDirection="column">
-          {directories.map((dir, idx) => {
+          {hiddenAbove > 0 ? (
+            <Box paddingLeft={2}>
+              <ThemedText dimColor>
+                {FIGURES.arrowUp} {hiddenAbove} more above
+              </ThemedText>
+            </Box>
+          ) : null}
+          {visibleDirs.map((dir, relIdx) => {
+            const idx = startIdx + relIdx
             const focused = isActive && idx === selectedIndex
             const removable = isRemovableRuleSource(dir.source)
             return (
-              <Box key={`${dir.path}:${dir.source}`} flexDirection="row" gap={1}>
+              <Box
+                key={`${dir.path}:${dir.source}`}
+                flexDirection="row"
+                flexWrap="wrap"
+                gap={1}
+              >
                 <ThemedText
                   bold={focused}
                   color={focused ? 'suggestion' : 'inactive'}
@@ -273,9 +313,16 @@ export function WorkspaceDirectoriesTab({
               </Box>
             )
           })}
+          {hiddenBelow > 0 ? (
+            <Box paddingLeft={2}>
+              <ThemedText dimColor>
+                {FIGURES.arrowDown} {hiddenBelow} more below
+              </ThemedText>
+            </Box>
+          ) : null}
         </Box>
       )}
-      <Box flexDirection="row" gap={2}>
+      <Box flexDirection="row" flexWrap="wrap" gap={2}>
         <ThemedText color="suggestion" dimColor={!isActive}>
           + Press &apos;a&apos; to add directory
         </ThemedText>

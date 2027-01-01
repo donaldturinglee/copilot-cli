@@ -1,7 +1,14 @@
 import { spawnSync } from 'child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'fs'
 import { tmpdir } from 'os'
-import { join } from 'path'
+import { dirname, join } from 'path'
 
 export function resolveEditorCommand(): string | null {
   const candidate =
@@ -62,6 +69,56 @@ export function launchExternalEditor(
       rmSync(tempDir, { recursive: true, force: true, maxRetries: 3 })
     } catch {
       // ignore temp cleanup errors
+    }
+  }
+}
+
+export function openFileInExternalEditor(
+  filePath: string,
+  options?: {
+    createIfMissing?: boolean
+    initialContent?: string
+    editorCommand?: string
+    spawnFn?: typeof spawnSync
+    forceInteractive?: boolean
+  },
+): { ok: boolean; error?: string } {
+  const isInteractiveTty =
+    options?.forceInteractive ??
+    Boolean(process.stdin?.isTTY && process.stdout?.isTTY)
+  if (!isInteractiveTty) {
+    return { ok: false, error: 'External editor requires an interactive TTY.' }
+  }
+
+  const editorCmd = options?.editorCommand ?? resolveEditorCommand()
+  if (!editorCmd) {
+    return { ok: false, error: 'No $VISUAL or $EDITOR configured.' }
+  }
+
+  try {
+    mkdirSync(dirname(filePath), { recursive: true })
+    if (options?.createIfMissing && !existsSync(filePath)) {
+      writeFileSync(filePath, options.initialContent ?? '', 'utf8')
+    }
+    const parts = editorCmd.split(/\s+/).filter(Boolean)
+    const bin = parts[0]!
+    const args = [...parts.slice(1), filePath]
+    const runner = options?.spawnFn ?? spawnSync
+    const res = runner(bin, args, {
+      stdio: 'inherit',
+      shell: process.platform === 'win32',
+    })
+    if (res.error) {
+      return { ok: false, error: res.error.message }
+    }
+    if (res.status !== 0 && res.status !== null) {
+      return { ok: false, error: `Editor exited with code ${res.status}` }
+    }
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
     }
   }
 }

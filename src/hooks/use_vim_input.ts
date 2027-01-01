@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { InputEvent } from '../ink/events/input_event.js'
 import type { Key } from '../ink/events/keyboard_event.js'
 import { useInput } from '../ink/hooks/use_input.js'
 import type { VimMode } from '../vim/types.js'
 import { VimEngine } from '../vim/vim_engine.js'
+import { ActiveTextInputContext } from './use_text_input.js'
 
 export type UseVimInputOptions = {
   initialValue?: string
@@ -28,6 +29,12 @@ export function useVimInput({
   }
   const [, setTick] = useState(0)
 
+  const activeTextInputCtx = useContext(ActiveTextInputContext)
+  useEffect(() => {
+    if (!isActive || !activeTextInputCtx) return
+    return activeTextInputCtx.register()
+  }, [activeTextInputCtx, isActive])
+
   const sync = useCallback(
     (prevMode: VimMode) => {
       const eng = engineRef.current!
@@ -44,6 +51,18 @@ export function useVimInput({
     useCallback(
       (input: string, key: Key, event: InputEvent) => {
         if (!isActive || event.immediatePropagationStopped) return
+        // Let parent PromptInput / Dialog / Global handlers intercept bracketed pastes,
+        // Tab / Shift+Tab, Up / Down history/typeahead, Meta shortcuts, and Ctrl+R.
+        if (
+          key.isPasted ||
+          key.tab ||
+          key.upArrow ||
+          key.downArrow ||
+          key.meta ||
+          (key.ctrl && input.toLowerCase() === 'r')
+        ) {
+          return
+        }
         const eng = engineRef.current!
         const prevMode = eng.state.mode
 

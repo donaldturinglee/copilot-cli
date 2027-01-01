@@ -1,25 +1,15 @@
-import { getSessionId } from '../../bootstrap/state.js'
-import { getReplBridgeHandle } from '../../bridge/repl_bridge_handle.js'
-import { getRemoteSessionUrl } from '../../constants/product.js'
-import type { Command, LocalCommandResult } from '../../types/command.js'
+import React from 'react'
+import type { Command, LocalJsxCommandCall } from '../../types/command.js'
+import { SessionInfoPane } from './session_pane.js'
 
-async function callSessionCommand(): Promise<LocalCommandResult> {
-  const localId = getSessionId()
-  const bridge = getReplBridgeHandle()
-  const lines = [`Session ID: ${localId || '(none)'}`]
-  if (bridge) {
-    lines.push(`Bridge Session ID: ${bridge.bridgeSessionId}`)
-    lines.push(
-      `Remote URL: ${getRemoteSessionUrl(bridge.bridgeSessionId, bridge.sessionIngressUrl)}`,
-    )
-  }
-  return { type: 'text', value: lines.join('\n') }
-}
+const callSessionCommand: LocalJsxCommandCall = async onDone =>
+  React.createElement(SessionInfoPane, {
+    onClose: () => onDone(undefined, { display: 'skip' }),
+  })
 
 export const sessionCommand: Command = {
-  type: 'local',
+  type: 'local-jsx',
   name: 'session',
-  description: 'Show current local and remote session identifiers and URLs',
-  supportsNonInteractive: true,
+  description: 'Show current local and remote session identifiers and QR code',
   load: async () => ({ call: callSessionCommand }),
 }

@@ -1,5 +1,6 @@
 import React from 'react'
 import { inferProviderForModelOption } from '../../components/model_picker.js'
+import type { AppState } from '../../state/app_state_store.js'
 import type { Command, LocalJsxCommandContext } from '../../types/command.js'
 import {
   setApiBaseUrlOverride,
@@ -107,12 +108,16 @@ export function resolveActiveProviderState(
 
   const fromEnv = normalizeProviderName(env.COPILOT_CLI_PROVIDER)
   const fromSettings = normalizeProviderName(settingsFields.provider)
+  const hasExplicitModelPrefix = Boolean(
+    activeModel && /^[a-z0-9_-]+:/i.test(activeModel.trim()),
+  )
   const fromModel = activeModel
     ? normalizeProviderName(inferProviderForModelOption(activeModel))
     : null
 
-  const activeProvider: ProviderId =
-    fromEnv ?? fromSettings ?? fromModel ?? 'anthropic'
+  const activeProvider: ProviderId = hasExplicitModelPrefix
+    ? (fromModel ?? fromEnv ?? fromSettings ?? 'anthropic')
+    : (fromEnv ?? fromSettings ?? fromModel ?? 'anthropic')
 
   const customBaseUrl =
     env.COPILOT_CLI_API_BASE_URL?.trim() || settingsFields.apiBaseUrl
@@ -443,7 +448,46 @@ export function formatProviderStatusSummary(opts?: {
   return lines.join('\n')
 }
 
-function applyProviderSwitch(
+export function syncProviderForSelectedModel(
+  modelId: string,
+  setAppState?: (updater: (prev: AppState) => AppState) => void,
+): void {
+  const trimmed = modelId.trim()
+  if (!trimmed) return
+  const hasExplicitPrefix = /^[a-z0-9_-]+:/i.test(trimmed)
+  const isBareClaude = !hasExplicitPrefix && /^claude-/i.test(trimmed)
+  if (!hasExplicitPrefix && !isBareClaude) return
+
+  const targetProvider = isBareClaude
+    ? 'anthropic'
+    : normalizeProviderName(inferProviderForModelOption(trimmed))
+  if (!targetProvider) return
+
+  const prevProvider = normalizeProviderName(process.env.COPILOT_CLI_PROVIDER)
+  if (prevProvider === targetProvider) return
+
+  process.env.COPILOT_CLI_PROVIDER = targetProvider
+  setProviderOverride(targetProvider)
+
+  if (prevProvider && prevProvider !== targetProvider) {
+    delete process.env.COPILOT_CLI_API_BASE_URL
+    setApiBaseUrlOverride(undefined)
+    updateSettingsForSource('userSettings', {
+      provider: targetProvider,
+      apiBaseUrl: undefined,
+    } as unknown as SettingsJson)
+  } else {
+    updateSettingsForSource('userSettings', {
+      provider: targetProvider,
+    } as unknown as SettingsJson)
+  }
+
+  if (setAppState) {
+    applySettingsChange('userSettings', setAppState)
+  }
+}
+
+export function applyProviderSwitch(
   targetProvider: ProviderId,
   explicitBaseUrl: string | undefined,
   context: LocalJsxCommandContext,

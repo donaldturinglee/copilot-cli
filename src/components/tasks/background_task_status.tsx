@@ -96,9 +96,7 @@ export function BackgroundTaskStatus({
             </ThemedText>
           )
         })}
-        <ThemedText dimColor>
-          {FIGURES.bullet} Shift+↑/↓ select
-        </ThemedText>
+        <ThemedText dimColor>· Shift+↑/↓ select</ThemedText>
       </Box>
     )
   }
@@ -118,9 +116,7 @@ export function BackgroundTaskStatus({
       >
         {label}
       </ThemedText>
-      {showManageHint ? (
-        <Text dimColor> {FIGURES.bullet} ↓ to manage</Text>
-      ) : null}
+      {showManageHint ? <Text dimColor> · ↓ to manage</Text> : null}
     </Box>
   )
 }

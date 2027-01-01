@@ -14,18 +14,22 @@ export function DiagnosticsDisplay({
   return (
     <Box flexDirection="column" gap={0}>
       {checks.map(check => (
-        <Box key={check.id} flexDirection="row" gap={1}>
-          <StatusIcon
-            status={
-              check.status === 'pass'
-                ? 'success'
-                : check.status === 'warn'
-                  ? 'warning'
-                  : 'error'
-            }
-          />
-          <ThemedText bold>{check.label}:</ThemedText>
-          <ThemedText dimColor>{check.detail}</ThemedText>
+        <Box key={check.id} flexDirection="row" flexWrap="wrap" gap={1}>
+          <Box flexShrink={0} flexDirection="row" gap={1}>
+            <StatusIcon
+              status={
+                check.status === 'pass'
+                  ? 'success'
+                  : check.status === 'warn'
+                    ? 'warning'
+                    : 'error'
+              }
+            />
+            <ThemedText bold>{check.label}:</ThemedText>
+          </Box>
+          <Box flexShrink={1}>
+            <ThemedText dimColor>{check.detail}</ThemedText>
+          </Box>
         </Box>
       ))}
     </Box>

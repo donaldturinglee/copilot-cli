@@ -135,6 +135,7 @@ export interface SdkToolProgressMessage {
   tool_name: string
   parent_tool_use_id: string | null
   elapsed_time_seconds: number
+  output?: string
   task_id?: string
   uuid: UUID
   session_id: string

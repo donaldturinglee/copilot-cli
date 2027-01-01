@@ -84,7 +84,7 @@ export async function checkEligibleForRemote(): Promise<{
     case 'not_authenticated':
       return {
         eligible: false,
-        reason: 'Remote sessions require Claude.ai OAuth login (/login).',
+        reason: 'Remote sessions require authentication (/login).',
       }
     case 'missing_org_uuid':
       return {

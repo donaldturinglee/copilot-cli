@@ -1,7 +1,7 @@
 import React from 'react'
+import type { ThemeColorKey } from '../../components/design_system/color.js'
+import { ThemedText } from '../../components/design_system/themed_text.js'
 import { Box } from '../../ink/components/box.js'
-import { Text } from '../../ink/components/text.js'
-import type { ColorValue } from '../../ink/styles.js'
 import {
   classifyComputerUseRisk,
   type ComputerUseAction,
@@ -16,10 +16,10 @@ export type ComputerUseActionBadgeProps = {
   showRisk?: boolean
 }
 
-function riskColor(risk: ComputerUseRiskLevel): ColorValue {
-  if (risk === 'high') return 'red'
-  if (risk === 'medium') return 'yellow'
-  return 'green'
+function riskColor(risk: ComputerUseRiskLevel): ThemeColorKey {
+  if (risk === 'high') return 'error'
+  if (risk === 'medium') return 'warning'
+  return 'success'
 }
 
 export function ComputerUseActionBadge({
@@ -27,19 +27,21 @@ export function ComputerUseActionBadge({
   showRisk = true,
 }: ComputerUseActionBadgeProps): React.ReactNode {
   const risk = classifyComputerUseRisk(action)
-  const desc = typeof action === 'string' ? null : describeComputerUseAction(action)
-  const label: string = typeof action === 'string' ? action : (desc?.label ?? action.action)
+  const desc =
+    typeof action === 'string' ? null : describeComputerUseAction(action)
+  const label: string =
+    typeof action === 'string' ? action : (desc?.label ?? action.action)
 
   return (
     <Box flexDirection="row" gap={1}>
-      <Text color="cyan" bold>
+      <ThemedText color="suggestion" bold>
         [Computer Use: {label}]
-      </Text>
-      {desc ? <Text dimColor>{desc.targetSummary}</Text> : null}
+      </ThemedText>
+      {desc ? <ThemedText dimColor>{desc.targetSummary}</ThemedText> : null}
       {showRisk ? (
-        <Text color={riskColor(risk)} bold>
+        <ThemedText color={riskColor(risk)} bold>
           {risk.toUpperCase()}
-        </Text>
+        </ThemedText>
       ) : null}
     </Box>
   )
@@ -57,10 +59,12 @@ export function ComputerUseResultView({
   if (!result.ok) {
     return (
       <Box flexDirection="row" gap={1}>
-        <Text color="red" bold>
+        <ThemedText color="error" bold>
           ✗ {result.abortedByUser ? 'Aborted' : 'Failed'} ({result.action}):
-        </Text>
-        <Text color="red">{result.error ?? 'Unknown Computer Use error'}</Text>
+        </ThemedText>
+        <ThemedText color="error">
+          {result.error ?? 'Unknown Computer Use error'}
+        </ThemedText>
       </Box>
     )
   }
@@ -79,18 +83,18 @@ export function ComputerUseResultView({
   return (
     <Box flexDirection="column">
       <Box flexDirection="row" gap={1}>
-        <Text color="green" bold>
+        <ThemedText color="success" bold>
           ✓ {result.action}
-        </Text>
-        {detail ? <Text dimColor>{detail}</Text> : null}
+        </ThemedText>
+        {detail ? <ThemedText dimColor>{detail}</ThemedText> : null}
       </Box>
       {!compact && result.windows && result.windows.length > 0 ? (
         <Box flexDirection="column" paddingLeft={2}>
           {result.windows.slice(0, 5).map(win => (
-            <Text key={win.id} dimColor>
+            <ThemedText key={win.id} dimColor>
               • {win.title}
               {win.appName ? ` (${win.appName})` : ''}
-            </Text>
+            </ThemedText>
           ))}
         </Box>
       ) : null}

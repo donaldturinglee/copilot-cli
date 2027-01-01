@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { FIGURES } from '../../../constants/figures.js'
 import { Box } from '../../../ink/components/box.js'
 import { useInput } from '../../../ink/hooks/use_input.js'
 import type {
@@ -223,13 +224,34 @@ export function PermissionRuleList({
     { isActive },
   )
 
+  const MAX_VISIBLE = 8
+  const startIdx = Math.max(
+    0,
+    Math.min(
+      selectedIndex - Math.floor(MAX_VISIBLE / 2),
+      Math.max(0, entries.length - MAX_VISIBLE),
+    ),
+  )
+  const endIdx = Math.min(entries.length, startIdx + MAX_VISIBLE)
+  const visibleEntries = entries.slice(startIdx, endIdx)
+  const hiddenAbove = startIdx
+  const hiddenBelow = Math.max(0, entries.length - endIdx)
+
   return (
     <Box flexDirection="column" gap={1}>
       {entries.length === 0 ? (
         <ThemedText dimColor>{emptyMessage}</ThemedText>
       ) : (
         <Box flexDirection="column">
-          {entries.map((entry, idx) => {
+          {hiddenAbove > 0 ? (
+            <Box paddingLeft={2}>
+              <ThemedText dimColor>
+                {FIGURES.arrowUp} {hiddenAbove} more above
+              </ThemedText>
+            </Box>
+          ) : null}
+          {visibleEntries.map((entry, relIdx) => {
+            const idx = startIdx + relIdx
             const focused = isActive && idx === selectedIndex
             const removable = isRemovableRuleSource(entry.source)
             const behaviorColor =
@@ -242,6 +264,7 @@ export function PermissionRuleList({
               <Box
                 key={`${entry.behavior}:${entry.source}:${entry.rawRule}:${idx}`}
                 flexDirection="row"
+                flexWrap="wrap"
                 gap={1}
               >
                 <ThemedText color={focused ? 'suggestion' : 'inactive'} bold={focused}>
@@ -276,9 +299,16 @@ export function PermissionRuleList({
               </Box>
             )
           })}
+          {hiddenBelow > 0 ? (
+            <Box paddingLeft={2}>
+              <ThemedText dimColor>
+                {FIGURES.arrowDown} {hiddenBelow} more below
+              </ThemedText>
+            </Box>
+          ) : null}
         </Box>
       )}
-      <Box flexDirection="row" gap={2}>
+      <Box flexDirection="row" flexWrap="wrap" gap={2}>
         {onRequestAdd ? (
           <ThemedText color="suggestion" dimColor={!isActive}>
             + Press &apos;a&apos; to add a rule

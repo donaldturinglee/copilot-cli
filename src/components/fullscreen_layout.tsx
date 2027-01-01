@@ -83,11 +83,14 @@ export function FullscreenLayout({
   return (
     <ScrollChromeContext.Provider value={chromeValue}>
       <AlternateScreen>
-        {stickyPrompt ? (
+        {stickyPrompt && !overlay ? (
           <ThemedBox
-            paddingX={1}
+            height={1}
+            flexShrink={0}
+            paddingRight={1}
             backgroundColor="userMessageBackground"
             overflow="hidden"
+            onClick={stickyPrompt.scrollTo}
           >
             <ThemedText dimColor wrap="truncate-end">
               ❯ {stickyPrompt.text}
@@ -102,6 +105,18 @@ export function FullscreenLayout({
         >
           {scrollable}
         </ScrollBox>
+        {!stickyBottom && !overlay ? (
+          <Box
+            height={1}
+            flexShrink={0}
+            justifyContent="center"
+            onClick={() => scrollRef?.current?.scrollToBottom()}
+          >
+            <ThemedText color="suggestion" dimColor>
+              ↓ Jump to latest (Ctrl+End / PgDn)
+            </ThemedText>
+          </Box>
+        ) : null}
         {overlay ? (
           <Box
             flexDirection="column"

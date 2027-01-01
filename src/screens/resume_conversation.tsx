@@ -17,9 +17,9 @@ export function ResumeConversation({
   return (
     <Dialog
       title="Resume Conversation (/resume)"
-      subtitle="Select a previous session · Esc to cancel"
-      width={76}
+      subtitle="Type to filter · ↑/↓ select · Enter resume"
       overlayId="resume-screen"
+      dismissOnEnter={logs.length === 0}
       onCancel={onCancel}
     >
       <LogSelector logs={logs} onSelect={onSelect} onCancel={onCancel} />

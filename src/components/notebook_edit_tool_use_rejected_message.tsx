@@ -14,17 +14,13 @@ export const NotebookEditToolUseRejectedMessage = memo(
   function NotebookEditToolUseRejectedMessage({
     notebookPath,
     cellId,
-    reason,
   }: NotebookEditToolUseRejectedMessageProps): React.ReactNode {
     return (
       <MessageResponse>
-        <Box flexDirection="column">
-          <Box flexDirection="row" gap={1}>
-            <ThemedText color="error">User rejected notebook edit to</ThemedText>
-            <FilePathLink filePath={notebookPath} />
-            {cellId ? <ThemedText dimColor>(cell {cellId})</ThemedText> : null}
-          </Box>
-          {reason ? <ThemedText dimColor>{reason}</ThemedText> : null}
+        <Box flexDirection="row" gap={1}>
+          <ThemedText color="subtle">User rejected notebook edit to</ThemedText>
+          <FilePathLink filePath={notebookPath} />
+          {cellId ? <ThemedText dimColor>(cell {cellId})</ThemedText> : null}
         </Box>
       </MessageResponse>
     )

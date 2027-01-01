@@ -1,6 +1,7 @@
 import React from 'react'
+import { Pane } from '../components/design_system/pane.js'
+import { ThemedText } from '../components/design_system/themed_text.js'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 
 export type AutoRunIssueBannerProps = {
   title: string
@@ -12,11 +13,13 @@ export function AutoRunIssueBanner({
   detail,
 }: AutoRunIssueBannerProps): React.ReactNode {
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
-      <Text bold color="yellow">
-        {title}
-      </Text>
-      <Text dimColor>{detail}</Text>
-    </Box>
+    <Pane color="warning">
+      <Box flexDirection="column">
+        <ThemedText bold color="warning">
+          {title}
+        </ThemedText>
+        <ThemedText dimColor>{detail}</ThemedText>
+      </Box>
+    </Pane>
   )
 }

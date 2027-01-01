@@ -1,6 +1,7 @@
 import React from 'react'
+import { Pane } from '../../components/design_system/pane.js'
+import { ThemedText } from '../../components/design_system/themed_text.js'
 import { Box } from '../../ink/components/box.js'
-import { Text } from '../../ink/components/text.js'
 import type { ComputerUseActionKind } from './types.js'
 
 export const COMPUTER_USE_ABORT_HINT =
@@ -27,27 +28,27 @@ export function ComputerUseSessionBanner({
 
   return (
     <Box flexDirection="column" gap={1}>
-      <Box
-        borderStyle="round"
-        borderColor={aborted ? 'red' : 'yellow'}
-        paddingX={1}
-        flexDirection="row"
-        justifyContent="space-between"
-        gap={2}
-      >
-        <Box flexDirection="row" gap={1}>
-          <Text color={aborted ? 'red' : 'yellow'} bold>
-            {aborted
-              ? '■ Computer Use Aborted'
-              : '● Computer Use Active — GUI Control Enabled'}
-          </Text>
-          {sessionId ? <Text dimColor>({sessionId})</Text> : null}
-          {!aborted && currentAction ? (
-            <Text color="cyan">[{currentAction}]</Text>
-          ) : null}
+      <Pane color={aborted ? 'error' : 'warning'}>
+        <Box
+          flexDirection="row"
+          flexWrap="wrap"
+          justifyContent="space-between"
+          gap={2}
+        >
+          <Box flexDirection="row" gap={1}>
+            <ThemedText color={aborted ? 'error' : 'warning'} bold>
+              {aborted
+                ? '■ Computer Use Aborted'
+                : '● Computer Use Active — GUI Control Enabled'}
+            </ThemedText>
+            {sessionId ? <ThemedText dimColor>({sessionId})</ThemedText> : null}
+            {!aborted && currentAction ? (
+              <ThemedText color="suggestion">[{currentAction}]</ThemedText>
+            ) : null}
+          </Box>
+          <ThemedText dimColor>{COMPUTER_USE_ABORT_HINT}</ThemedText>
         </Box>
-        <Text dimColor>{COMPUTER_USE_ABORT_HINT}</Text>
-      </Box>
+      </Pane>
       {children ? <Box flexDirection="column">{children}</Box> : null}
     </Box>
   )

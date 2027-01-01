@@ -111,7 +111,17 @@ export function collapseReadSearchGroups(
       continue
     }
 
-    // Absorb tool_result-only user messages immediately following a collapsed read/search turn
+    // Absorb live progress, silent system metadata, and tool_result-only user messages inside an active read/search run
+    if (
+      activeGroup &&
+      (msg.type === 'progress' ||
+        (msg.type === 'system' &&
+          (msg.isMeta ||
+            msg.subtype === 'file_snapshot' ||
+            msg.subtype === 'api_metrics')))
+    ) {
+      continue
+    }
     if (
       activeGroup &&
       msg.type === 'user' &&
@@ -147,4 +157,26 @@ export function formatCollapsedReadSearchSummary(
     parts.push(`Listed ${group.listCount} ${group.listCount === 1 ? 'dir' : 'dirs'}`)
   }
   return parts.join(', ') || `Ran ${group.toolNames.length} read-only tools`
+}
+
+export function formatActiveCollapsedReadSearchSummary(
+  group: CollapsedReadSearchGroup,
+): string {
+  const parts: string[] = []
+  if (group.readCount > 0) {
+    parts.push(
+      `${parts.length === 0 ? 'Reading' : 'reading'} ${group.readCount} ${group.readCount === 1 ? 'file' : 'files'}`,
+    )
+  }
+  if (group.searchCount > 0) {
+    parts.push(
+      `${parts.length === 0 ? 'Searching for' : 'searching for'} ${group.searchCount} ${group.searchCount === 1 ? 'pattern' : 'patterns'}`,
+    )
+  }
+  if (group.listCount > 0) {
+    parts.push(
+      `${parts.length === 0 ? 'Listing' : 'listing'} ${group.listCount} ${group.listCount === 1 ? 'directory' : 'directories'}`,
+    )
+  }
+  return parts.length > 0 ? `${parts.join(', ')}…` : 'Reading…'
 }

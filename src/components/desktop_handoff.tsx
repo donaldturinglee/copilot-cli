@@ -1,7 +1,8 @@
 import React from 'react'
 import { Box } from '../ink/components/box.js'
-import { Text } from '../ink/components/text.js'
 import { useInput } from '../ink/hooks/use_input.js'
+import { Dialog } from './design_system/dialog.js'
+import { ThemedText } from './design_system/themed_text.js'
 
 export type DesktopHandoffProps = {
   deepLinkUrl: string
@@ -18,27 +19,30 @@ export function DesktopHandoff({
   onConfirm,
   onCancel,
 }: DesktopHandoffProps): React.ReactNode {
-  useInput((_, key) => {
-    if (key.escape) {
-      onCancel()
-      return
-    }
+  useInput((_, key, event) => {
     if (key.return) {
       onConfirm?.()
+      event.stopImmediatePropagation()
     }
   })
 
   return (
-    <Box flexDirection="column" borderStyle="round" paddingX={1}>
-      <Text bold color="cyan">
-        Continue in Desktop App
-      </Text>
-      <Text>Session: {sessionId}</Text>
-      <Text dimColor>Workspace: {cwd}</Text>
-      <Text dimColor>Deep link: {deepLinkUrl}</Text>
-      <Box marginTop={1}>
-        <Text dimColor>[Enter] Launch Desktop · [Esc] Cancel</Text>
+    <Dialog
+      title="Continue in Copilot Desktop (/desktop)"
+      subtitle="Hand off this CLI session to the Desktop app"
+      overlayId="desktop-handoff"
+      onCancel={onCancel}
+    >
+      <Box flexDirection="column" gap={1}>
+        <Box flexDirection="column">
+          <ThemedText>
+            <ThemedText bold>Session: </ThemedText>
+            {sessionId}
+          </ThemedText>
+          <ThemedText dimColor>Workspace: {cwd}</ThemedText>
+          <ThemedText color="suggestion">{deepLinkUrl}</ThemedText>
+        </Box>
       </Box>
-    </Box>
+    </Dialog>
   )
 }

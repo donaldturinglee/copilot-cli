@@ -52,7 +52,7 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
     id: 'gemini',
     label: 'Google Gemini',
     defaultModel: 'gemini:gemini-2.5-pro',
-    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     apiKeyEnvVars: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     baseUrlEnvVars: ['GEMINI_BASE_URL'],
     isKeylessLocal: false,
@@ -278,7 +278,6 @@ export function ProviderPicker({
     <Dialog
       title="Select LLM Provider (/provider)"
       subtitle={`Active: ${resolvedCurrent} (${activeEndpoint})`}
-      width={82}
       overlayId="provider-picker"
       onCancel={onCancel}
     >
@@ -298,9 +297,6 @@ export function ProviderPicker({
           }}
           onCancel={onCancel}
         />
-        <ThemedText dimColor>
-          Enter to switch provider &amp; default model · Esc to cancel
-        </ThemedText>
       </Box>
     </Dialog>
   )

@@ -13,22 +13,36 @@ export type StatusKind =
   | 'warning'
   | 'info'
   | 'pending'
+  | 'loading'
   | 'running'
 
 export type StatusIconProps = {
   status: StatusKind
+  withSpace?: boolean
 }
 
-const STATUS_MAP: Record<StatusKind, { icon: string; color: ThemeColorKey }> = {
+const STATUS_MAP: Record<
+  StatusKind,
+  { icon: string; color?: ThemeColorKey; dimColor?: boolean }
+> = {
   success: { icon: FIGURES.tick, color: 'success' },
   error: { icon: FIGURES.cross, color: 'error' },
   warning: { icon: FIGURES.warning, color: 'warning' },
   info: { icon: FIGURES.info, color: 'suggestion' },
-  pending: { icon: DIAMOND_OPEN, color: 'inactive' },
+  pending: { icon: FIGURES.radioOff, color: 'inactive', dimColor: true },
+  loading: { icon: FIGURES.ellipsis, color: 'inactive', dimColor: true },
   running: { icon: DIAMOND_FILLED, color: 'claude' },
 }
 
-export function StatusIcon({ status }: StatusIconProps): React.ReactNode {
+export function StatusIcon({
+  status,
+  withSpace = false,
+}: StatusIconProps): React.ReactNode {
   const spec = STATUS_MAP[status]
-  return <ThemedText color={spec.color}>{spec.icon}</ThemedText>
+  return (
+    <ThemedText color={spec.color} dimColor={spec.dimColor}>
+      {spec.icon}
+      {withSpace ? ' ' : ''}
+    </ThemedText>
+  )
 }
